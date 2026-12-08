@@ -4,18 +4,18 @@ toc: false
 sidebar: false
 ---
 
-## About this site
+## About This Site
 
-This is where hands-on books on Physical AI and data science are published online, and where notes from the writing process are kept as blog posts.
+This site publishes technical books on Physical AI and data science on the web, and keeps a blog of notes from the writing process.
 
-- **Book**: each book can be read chapter by chapter. Every theory chapter is paired with a hands-on notebook.
-- **Blog**: experiments, tools and thoughts on any topic that didn't fit in the books.
+- **Book**: Each book can be read chapter by chapter. Theory chapters are paired with hands-on notebooks.
+- **Blog**: Experiments, tools, and thoughts that didn't fit in the books, on any topic.
 
-## Writing principles
+## Writing Principles
 
 1. Every claim is checked with code that was actually run.
-2. Public datasets and simulators stand in for real robots, so readers can follow along without hardware.
-3. When a result differs from what was expected, that difference becomes the center of the text.
+2. No physical robot is required to follow along; public datasets and simulators stand in for one.
+3. When results differ from expectations, that difference becomes the center of the text.
 
 ## Contact
 
