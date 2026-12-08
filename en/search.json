@@ -1,12 +1,5 @@
 [
   {
-    "objectID": "blog/index.html",
-    "href": "blog/index.html",
-    "title": "beat by wire",
-    "section": "",
-    "text": "All posts\n    Latest\n    \n    \n      A Pipeline for Publishing Books on the Web\n    \n      MuJoCo Has No Static Friction\n    \n    \n    Topics\n    \n    \n      github-actions 1\n    \n      mujoco 1\n    \n      publishing 1\n    \n      quarto 1\n    \n      sim2real 1\n    \n    \n  \n  \n    \n      Blog\n      Experiments, tools and thoughts that didn't fit in the books\n    \n    \n    \n      \n        publishing\n        Dec 7, 2026\n        A Pipeline for Publishing Books on the Web\n        Pushing Google Docs manuscripts and Jupyter notebooks to a site with a single push\n        publishing · quarto · github-actions\n      \n    \n      \n        sim2real\n        Nov 20, 2026\n        MuJoCo Has No Static Friction\n        Push with just 20% of the friction limit and the object still creeps\n        sim2real · mujoco\n      \n    \n    \n  \n\n\nNo matching items\n Back to top"
-  },
-  {
     "objectID": "blog/posts/2026-11-20-mujoco-static-friction/index.html",
     "href": "blog/posts/2026-11-20-mujoco-static-friction/index.html",
     "title": "MuJoCo Has No Static Friction",
@@ -14,11 +7,39 @@
     "text": "I confirmed this while writing Chapter 2 of the Sim2Real book: MuJoCo’s contact model has no static friction.\n\n\n\nApplied force (relative to friction limit)\nDistance moved in 5 s\n\n\n\n\n20%\n3.06 mm\n\n\n80%\n42.4 mm\n\n\n\nIn the real world both should be zero. If holding an object still, or inserting a part and letting go, quietly falls apart in simulation, this is the first thing to suspect.\nThe full experiment is in Chapter 2 What the Engine Approximates (Korean).\n\n\n\n Back to top"
   },
   {
-    "objectID": "books/index.html",
-    "href": "books/index.html",
+    "objectID": "blog/index.html",
+    "href": "blog/index.html",
     "title": "beat by wire",
     "section": "",
-    "text": "Book\n  Published chapter by chapter. Hands-on notebooks are posted with their outputs saved.\n\n\n\n  \n    \n      Physical AI series, Vol. 3\n      5 parts, 18 chapters · Part 1 available\n      Hands-on Sim2Real for Physical AI\n      Built on MuJoCo, with Isaac Lab for advanced work. Measure the sim-to-real gap with SRCC, MMRV and Pearson r, then close it with system identification, domain randomization and reinforcement learning.\n      Sim2Real · MuJoCo · RL\n    \n    \n      Physical AI series, Vol. 4\n      Coming soon\n      Hands-on Edge Inference and Real-time Control\n    \n  \n\n\n\n\n Back to top"
+    "text": "All posts\n    Latest\n    \n    \n      A Pipeline for Publishing Books on the Web\n    \n      MuJoCo Has No Static Friction\n    \n    \n    Topics\n    \n    \n      github-actions 1\n    \n      mujoco 1\n    \n      publishing 1\n    \n      quarto 1\n    \n      sim2real 1\n    \n    \n  \n  \n    \n      Blog\n      Experiments, tools and thoughts that didn't fit in the books\n    \n    \n    \n      \n        publishing\n        Dec 7, 2026\n        A Pipeline for Publishing Books on the Web\n        Pushing Google Docs manuscripts and Jupyter notebooks to a site with a single push\n        publishing · quarto · github-actions\n      \n    \n      \n        sim2real\n        Nov 20, 2026\n        MuJoCo Has No Static Friction\n        Push with just 20% of the friction limit and the object still creeps\n        sim2real · mujoco\n      \n    \n    \n  \n\n\nNo matching items\n Back to top"
+  },
+  {
+    "objectID": "about.html",
+    "href": "about.html",
+    "title": "About",
+    "section": "",
+    "text": "This site publishes technical books on Physical AI and data science on the web, and keeps a blog of notes from the writing process.\n\nBook: Each book can be read chapter by chapter. Theory chapters are paired with hands-on notebooks.\nBlog: Experiments, tools, and thoughts that didn’t fit in the books, on any topic."
+  },
+  {
+    "objectID": "about.html#about-this-site",
+    "href": "about.html#about-this-site",
+    "title": "About",
+    "section": "",
+    "text": "This site publishes technical books on Physical AI and data science on the web, and keeps a blog of notes from the writing process.\n\nBook: Each book can be read chapter by chapter. Theory chapters are paired with hands-on notebooks.\nBlog: Experiments, tools, and thoughts that didn’t fit in the books, on any topic."
+  },
+  {
+    "objectID": "about.html#writing-principles",
+    "href": "about.html#writing-principles",
+    "title": "About",
+    "section": "Writing Principles",
+    "text": "Writing Principles\n\nEvery claim is checked with code that was actually run.\nNo physical robot is required to follow along; public datasets and simulators stand in for one.\nWhen results differ from expectations, that difference becomes the center of the text."
+  },
+  {
+    "objectID": "about.html#contact",
+    "href": "about.html#contact",
+    "title": "About",
+    "section": "Contact",
+    "text": "Contact\n\nEmail: contact@example.com\nGitHub: github.com/no-wave"
   },
   {
     "objectID": "books/sim2real/index.html",
@@ -49,34 +70,6 @@
     "crumbs": [
       "Hands-on Sim2Real for Physical AI with Python"
     ]
-  },
-  {
-    "objectID": "about.html",
-    "href": "about.html",
-    "title": "About",
-    "section": "",
-    "text": "This is where hands-on books on Physical AI and data science are published online, and where notes from the writing process are kept as blog posts.\n\nBook: each book can be read chapter by chapter. Every theory chapter is paired with a hands-on notebook.\nBlog: experiments, tools and thoughts on any topic that didn’t fit in the books."
-  },
-  {
-    "objectID": "about.html#about-this-site",
-    "href": "about.html#about-this-site",
-    "title": "About",
-    "section": "",
-    "text": "This is where hands-on books on Physical AI and data science are published online, and where notes from the writing process are kept as blog posts.\n\nBook: each book can be read chapter by chapter. Every theory chapter is paired with a hands-on notebook.\nBlog: experiments, tools and thoughts on any topic that didn’t fit in the books."
-  },
-  {
-    "objectID": "about.html#writing-principles",
-    "href": "about.html#writing-principles",
-    "title": "About",
-    "section": "Writing principles",
-    "text": "Writing principles\n\nEvery claim is checked with code that was actually run.\nPublic datasets and simulators stand in for real robots, so readers can follow along without hardware.\nWhen a result differs from what was expected, that difference becomes the center of the text."
-  },
-  {
-    "objectID": "about.html#contact",
-    "href": "about.html#contact",
-    "title": "About",
-    "section": "Contact",
-    "text": "Contact\n\nEmail: contact@example.com\nGitHub: github.com/no-wave"
   },
   {
     "objectID": "books/sim2real/ch03.html",
@@ -110,6 +103,13 @@
       "Part 1 What Simulators Lie About",
       "Chapter 3 Measuring the Gap in Numbers"
     ]
+  },
+  {
+    "objectID": "books/index.html",
+    "href": "books/index.html",
+    "title": "beat by wire",
+    "section": "",
+    "text": "Book\n  Published chapter by chapter. Hands-on notebooks are posted with their outputs saved.\n\n\n\n  \n    \n      Physical AI series, Vol. 3\n      5 parts, 18 chapters · Part 1 available\n      Hands-on Sim2Real for Physical AI\n      Built on MuJoCo, with Isaac Lab for advanced work. Measure the sim-to-real gap with SRCC, MMRV and Pearson r, then close it with system identification, domain randomization and reinforcement learning.\n      Sim2Real · MuJoCo · RL\n    \n    \n      Physical AI series, Vol. 4\n      Coming soon\n      Hands-on Edge Inference and Real-time Control\n    \n  \n\n\n\n\n Back to top"
   },
   {
     "objectID": "index.html",

@@ -1,35 +1,35 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://beatbywire.com/en/blog/index.html</loc>
-    <lastmod>2026-12-08T10:53:32.765Z</lastmod>
-  </url>
-  <url>
     <loc>https://beatbywire.com/en/blog/posts/2026-11-20-mujoco-static-friction/index.html</loc>
-    <lastmod>2026-12-08T10:53:32.767Z</lastmod>
+    <lastmod>2026-12-08T11:07:51.282Z</lastmod>
   </url>
   <url>
-    <loc>https://beatbywire.com/en/books/index.html</loc>
-    <lastmod>2026-12-08T10:53:32.765Z</lastmod>
-  </url>
-  <url>
-    <loc>https://beatbywire.com/en/books/sim2real/index.html</loc>
-    <lastmod>2026-12-08T10:53:32.766Z</lastmod>
+    <loc>https://beatbywire.com/en/blog/index.html</loc>
+    <lastmod>2026-12-08T11:07:51.281Z</lastmod>
   </url>
   <url>
     <loc>https://beatbywire.com/en/about.html</loc>
-    <lastmod>2026-12-08T10:53:32.763Z</lastmod>
+    <lastmod>2026-12-08T11:07:51.280Z</lastmod>
+  </url>
+  <url>
+    <loc>https://beatbywire.com/en/books/sim2real/index.html</loc>
+    <lastmod>2026-12-08T11:07:51.281Z</lastmod>
   </url>
   <url>
     <loc>https://beatbywire.com/en/books/sim2real/ch03.html</loc>
-    <lastmod>2026-12-08T10:53:32.766Z</lastmod>
+    <lastmod>2026-12-08T11:07:51.281Z</lastmod>
+  </url>
+  <url>
+    <loc>https://beatbywire.com/en/books/index.html</loc>
+    <lastmod>2026-12-08T11:07:51.281Z</lastmod>
   </url>
   <url>
     <loc>https://beatbywire.com/en/index.html</loc>
-    <lastmod>2026-12-08T10:53:32.764Z</lastmod>
+    <lastmod>2026-12-08T11:07:51.280Z</lastmod>
   </url>
   <url>
     <loc>https://beatbywire.com/en/blog/posts/2026-12-07-book-web-publishing/index.html</loc>
-    <lastmod>2026-12-08T10:53:32.767Z</lastmod>
+    <lastmod>2026-12-08T11:07:51.282Z</lastmod>
   </url>
 </urlset>
