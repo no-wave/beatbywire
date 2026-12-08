@@ -1,0 +1,149 @@
+[
+  {
+    "objectID": "blog/index.html",
+    "href": "blog/index.html",
+    "title": "beat by wire",
+    "section": "",
+    "text": "All posts\n    Latest\n    \n    \n      A Pipeline for Publishing Books on the Web\n    \n      MuJoCo Has No Static Friction\n    \n    \n    Topics\n    \n    \n      github-actions 1\n    \n      mujoco 1\n    \n      publishing 1\n    \n      quarto 1\n    \n      sim2real 1\n    \n    \n  \n  \n    \n      Blog\n      Experiments, tools and thoughts that didn't fit in the books\n    \n    \n    \n      \n        publishing\n        Dec 7, 2026\n        A Pipeline for Publishing Books on the Web\n        Pushing Google Docs manuscripts and Jupyter notebooks to a site with a single push\n        publishing · quarto · github-actions\n      \n    \n      \n        sim2real\n        Nov 20, 2026\n        MuJoCo Has No Static Friction\n        Push with just 20% of the friction limit and the object still creeps\n        sim2real · mujoco\n      \n    \n    \n  \n\n\nNo matching items\n Back to top"
+  },
+  {
+    "objectID": "blog/posts/2026-11-20-mujoco-static-friction/index.html",
+    "href": "blog/posts/2026-11-20-mujoco-static-friction/index.html",
+    "title": "MuJoCo Has No Static Friction",
+    "section": "",
+    "text": "I confirmed this while writing Chapter 2 of the Sim2Real book: MuJoCo’s contact model has no static friction.\n\n\n\nApplied force (relative to friction limit)\nDistance moved in 5 s\n\n\n\n\n20%\n3.06 mm\n\n\n80%\n42.4 mm\n\n\n\nIn the real world both should be zero. If holding an object still, or inserting a part and letting go, quietly falls apart in simulation, this is the first thing to suspect.\nThe full experiment is in Chapter 2 What the Engine Approximates (Korean).\n\n\n\n Back to top"
+  },
+  {
+    "objectID": "books/index.html",
+    "href": "books/index.html",
+    "title": "beat by wire",
+    "section": "",
+    "text": "Book\n  Published chapter by chapter. Hands-on notebooks are posted with their outputs saved.\n\n\n\n  \n    \n      Physical AI series, Vol. 3\n      5 parts, 18 chapters · Part 1 available\n      Hands-on Sim2Real for Physical AI\n      Built on MuJoCo, with Isaac Lab for advanced work. Measure the sim-to-real gap with SRCC, MMRV and Pearson r, then close it with system identification, domain randomization and reinforcement learning.\n      Sim2Real · MuJoCo · RL\n    \n    \n      Physical AI series, Vol. 4\n      Coming soon\n      Hands-on Edge Inference and Real-time Control\n    \n  \n\n\n\n\n Back to top"
+  },
+  {
+    "objectID": "books/sim2real/index.html",
+    "href": "books/sim2real/index.html",
+    "title": "Hands-on Sim2Real for Physical AI with Python",
+    "section": "",
+    "text": "A book about measuring, in numbers, why a policy that works in simulation falls apart on a real robot, and about closing that gap by running every method yourself.",
+    "crumbs": [
+      "Hands-on Sim2Real for Physical AI with Python"
+    ]
+  },
+  {
+    "objectID": "books/sim2real/index.html#contents",
+    "href": "books/sim2real/index.html#contents",
+    "title": "Hands-on Sim2Real for Physical AI with Python",
+    "section": "Contents",
+    "text": "Contents\n\n\n\nPart\nTitle\nChapters\n\n\n\n\nPart 1\nWhat Simulators Lie About\n1–3\n\n\nPart 2\nClosing the Gap (Korean)\n4–7\n\n\nPart 3\nRL Fed by Simulation\n8–11\n\n\nPart 4\nMaking Data\n12–15\n\n\nPart 5\nHanding Off to the Real Robot\n16–18\n\n\n\n\n\n\n\n\n\nNoteEnglish edition in progress\n\n\n\nChapter 3 is available in English. Chapters 1 and 2 are currently in Korean only.",
+    "crumbs": [
+      "Hands-on Sim2Real for Physical AI with Python"
+    ]
+  },
+  {
+    "objectID": "books/sim2real/index.html#running-the-notebooks",
+    "href": "books/sim2real/index.html#running-the-notebooks",
+    "title": "Hands-on Sim2Real for Physical AI with Python",
+    "section": "Running the notebooks",
+    "text": "Running the notebooks\npip install mujoco==3.13.0 koreanize-matplotlib\nEach chapter’s notebook is posted with its outputs saved. Download the .ipynb from the link at the top of the page to run it yourself.",
+    "crumbs": [
+      "Hands-on Sim2Real for Physical AI with Python"
+    ]
+  },
+  {
+    "objectID": "about.html",
+    "href": "about.html",
+    "title": "About",
+    "section": "",
+    "text": "This is where hands-on books on Physical AI and data science are published online, and where notes from the writing process are kept as blog posts.\n\nBook: each book can be read chapter by chapter. Every theory chapter is paired with a hands-on notebook.\nBlog: experiments, tools and thoughts on any topic that didn’t fit in the books."
+  },
+  {
+    "objectID": "about.html#about-this-site",
+    "href": "about.html#about-this-site",
+    "title": "About",
+    "section": "",
+    "text": "This is where hands-on books on Physical AI and data science are published online, and where notes from the writing process are kept as blog posts.\n\nBook: each book can be read chapter by chapter. Every theory chapter is paired with a hands-on notebook.\nBlog: experiments, tools and thoughts on any topic that didn’t fit in the books."
+  },
+  {
+    "objectID": "about.html#writing-principles",
+    "href": "about.html#writing-principles",
+    "title": "About",
+    "section": "Writing principles",
+    "text": "Writing principles\n\nEvery claim is checked with code that was actually run.\nPublic datasets and simulators stand in for real robots, so readers can follow along without hardware.\nWhen a result differs from what was expected, that difference becomes the center of the text."
+  },
+  {
+    "objectID": "about.html#contact",
+    "href": "about.html#contact",
+    "title": "About",
+    "section": "Contact",
+    "text": "Contact\n\nEmail: contact@example.com\nGitHub: github.com/no-wave"
+  },
+  {
+    "objectID": "books/sim2real/ch03.html",
+    "href": "books/sim2real/ch03.html",
+    "title": "Chapter 3 Measuring the Gap in Numbers",
+    "section": "",
+    "text": "The purpose of a simulator is not to predict the real success rate but to predict which policy is better. So we run several policies both in simulation and on the real robot, and measure how well the two rankings agree.\n\nPearson r: linear correlation between the two success-rate vectors\nSRCC: rank correlation (Spearman)\nMMRV (Mean Maximum Rank Violation): for every pair of policies whose order the simulator flips, the difference in real success rate is counted as a penalty; the largest penalty for each policy is then averaged. Lower is better\n\n\\[\n\\mathrm{MMRV} = \\frac{1}{N}\\sum_{i=1}^{N} \\max_{j}\\; |r_i - r_j| \\cdot \\mathbb{1}\\left[(s_i - s_j)(r_i - r_j) &lt; 0\\right]\n\\]",
+    "crumbs": [
+      "Part 1 What Simulators Lie About",
+      "Chapter 3 Measuring the Gap in Numbers"
+    ]
+  },
+  {
+    "objectID": "books/sim2real/ch03.html#look-at-rankings-not-success-rates",
+    "href": "books/sim2real/ch03.html#look-at-rankings-not-success-rates",
+    "title": "Chapter 3 Measuring the Gap in Numbers",
+    "section": "",
+    "text": "The purpose of a simulator is not to predict the real success rate but to predict which policy is better. So we run several policies both in simulation and on the real robot, and measure how well the two rankings agree.\n\nPearson r: linear correlation between the two success-rate vectors\nSRCC: rank correlation (Spearman)\nMMRV (Mean Maximum Rank Violation): for every pair of policies whose order the simulator flips, the difference in real success rate is counted as a penalty; the largest penalty for each policy is then averaged. Lower is better\n\n\\[\n\\mathrm{MMRV} = \\frac{1}{N}\\sum_{i=1}^{N} \\max_{j}\\; |r_i - r_j| \\cdot \\mathbb{1}\\left[(s_i - s_j)(r_i - r_j) &lt; 0\\right]\n\\]",
+    "crumbs": [
+      "Part 1 What Simulators Lie About",
+      "Chapter 3 Measuring the Gap in Numbers"
+    ]
+  },
+  {
+    "objectID": "books/sim2real/ch03.html#matching-the-physics-more-closely-does-not-always-help",
+    "href": "books/sim2real/ch03.html#matching-the-physics-more-closely-does-not-always-help",
+    "title": "Chapter 3 Measuring the Gap in Numbers",
+    "section": "Matching the physics more closely does not always help",
+    "text": "Matching the physics more closely does not always help\nWe built the same MuJoCo model twice with different parameters, called one the “real robot” and the other the “simulator”, and ran six rule-based policies 150 times each.\n\n\n\nSimulator setting\nMMRV\nPearson r\n\n\n\n\nS0 defaults\n0.422\n0.147\n\n\nS1 friction matched\n0.471\n0.541\n\n\nS2 friction + gain\n0.471\n0.541\n\n\nS3 + latency\n0.142\n0.910\n\n\n\nOnce friction was matched, five policies all saturated at a success rate of 1.000 and the ranking information disappeared. That is why S1 is worse than S0. Adding latency alone, in S3, cut MMRV to a third.\n\n\n\n\n\n\nImportantThe ceiling is not 1\n\n\n\nEven a simulator with identical parameters and only a different seed gives MMRV 0.007 and r 0.997. The goal of system identification is this ceiling, not 1.\n\n\nWork through the actual calculation in the Chapter 3 notebook (Korean).",
+    "crumbs": [
+      "Part 1 What Simulators Lie About",
+      "Chapter 3 Measuring the Gap in Numbers"
+    ]
+  },
+  {
+    "objectID": "index.html",
+    "href": "index.html",
+    "title": "beat by wire",
+    "section": "",
+    "text": "Physical AI booksyou follow in code, end to end\n  One chapter of theory, one hands-on notebook. From simulators to real robots,every chapter is verified with runnable Python code.\n  \n    Browse the books\n    Blog\n  \n\n\n\n  The seriesAll books →\n  \n    \n      Vol. 1\n      Published\n      World Foundation Model Cookbook\n      A cookbook for working with World Foundation Models in Python.\n    \n    \n      Vol. 2\n      Published\n      Hands-on Vision Language Action Models\n      Train ACT and Diffusion Policy, then VLA models, yourself.\n    \n    \n      Vol. 3 · Free online\n      Part 1 available\n      Hands-on Sim2Real\n      Measure the gap between simulation and the real robot in numbers, then close it.\n    \n  \n\n\n\n  Recent postsAll posts →\n\n\n\n  \n    \n    publishing\n    \n    Dec 7, 2026\n    A Pipeline for Publishing Books on the Web\n    Pushing Google Docs manuscripts and Jupyter notebooks to a site with a single push\n  \n\n  \n    \n    sim2real\n    \n    Nov 20, 2026\n    MuJoCo Has No Static Friction\n    Push with just 20% of the friction limit and the object still creeps\n  \n\n\nNo matching items\n\n\n\n\n\n\n Back to top"
+  },
+  {
+    "objectID": "blog/posts/2026-12-07-book-web-publishing/index.html",
+    "href": "blog/posts/2026-12-07-book-web-publishing/index.html",
+    "title": "A Pipeline for Publishing Books on the Web",
+    "section": "",
+    "text": "This post lays out how to publish books on the web while keeping the existing workflow: manuscripts in Google Docs, hands-on code on GitHub."
+  },
+  {
+    "objectID": "blog/posts/2026-12-07-book-web-publishing/index.html#structure",
+    "href": "blog/posts/2026-12-07-book-web-publishing/index.html#structure",
+    "title": "A Pipeline for Publishing Books on the Web",
+    "section": "Structure",
+    "text": "Structure\nGoogle Docs ─(docx → pandoc)─┐\nGitHub notebooks ─────────────┼→ Quarto repo → git push → Actions → GitHub Pages\nNew drafts from Claude Code ──┘"
+  },
+  {
+    "objectID": "blog/posts/2026-12-07-book-web-publishing/index.html#key-decisions",
+    "href": "blog/posts/2026-12-07-book-web-publishing/index.html#key-decisions",
+    "title": "A Pipeline for Publishing Books on the Web",
+    "section": "Key decisions",
+    "text": "Key decisions\n\nQuarto as the generator: Markdown and notebooks can be mixed in one book, and the same source also produces PDF and docx.\nNotebooks are committed with their outputs saved: Actions never re-runs them, so even GPU-heavy exercises deploy on the free build servers.\nSeveral books on one site: each book gets its own sidebar, chosen from the Book menu at the top."
+  },
+  {
+    "objectID": "blog/posts/2026-12-07-book-web-publishing/index.html#writing-a-new-post",
+    "href": "blog/posts/2026-12-07-book-web-publishing/index.html#writing-a-new-post",
+    "title": "A Pipeline for Publishing Books on the Web",
+    "section": "Writing a new post",
+    "text": "Writing a new post\nCreate a folder under blog/posts/ whose name starts with the date, put an index.md in it and push. The post then appears in this list."
+  }
+]

@@ -1,0 +1,292 @@
+[
+  {
+    "objectID": "books/sim2real/nb03_measuring_the_gap.html",
+    "href": "books/sim2real/nb03_measuring_the_gap.html",
+    "title": "3장 실습: 간극을 숫자로 재기",
+    "section": "",
+    "text": "시범 사이트용 축약판이다. 본편 노트북은 MuJoCo로 실제 정책을 돌리지만, 여기서는 성공률 벡터만으로 지표를 계산한다.",
+    "crumbs": [
+      "1부 시뮬레이터는 무엇을 거짓말하는가",
+      "3장 실습: 간극을 숫자로 재기"
+    ]
+  },
+  {
+    "objectID": "books/sim2real/nb03_measuring_the_gap.html#지표-정의",
+    "href": "books/sim2real/nb03_measuring_the_gap.html#지표-정의",
+    "title": "3장 실습: 간극을 숫자로 재기",
+    "section": "지표 정의",
+    "text": "지표 정의\nPearson r, Spearman 순위 상관(SRCC), MMRV를 numpy만으로 구현한다.\n\nimport numpy as np\nimport matplotlib.pyplot as plt\n\ndef rank(x):\n    return np.argsort(np.argsort(x))\n\ndef srcc(s, r):\n    return np.corrcoef(rank(s), rank(r))[0, 1]\n\ndef mmrv(s, r):\n    flip = (s[:, None] - s[None]) * (r[:, None] - r[None]) &lt; 0\n    gap = np.abs(r[:, None] - r[None]) * flip\n    return gap.max(axis=1).mean()",
+    "crumbs": [
+      "1부 시뮬레이터는 무엇을 거짓말하는가",
+      "3장 실습: 간극을 숫자로 재기"
+    ]
+  },
+  {
+    "objectID": "books/sim2real/nb03_measuring_the_gap.html#정책-6개의-실기-성공률과-시뮬-성공률",
+    "href": "books/sim2real/nb03_measuring_the_gap.html#정책-6개의-실기-성공률과-시뮬-성공률",
+    "title": "3장 실습: 간극을 숫자로 재기",
+    "section": "정책 6개의 실기 성공률과 시뮬 성공률",
+    "text": "정책 6개의 실기 성공률과 시뮬 성공률\n실기 성공률은 본문 3장의 값이다. 시뮬 두 개는 포화된 시뮬(S1)과 지연을 넣은 시뮬(S3)을 흉내 낸 예시 값이다.\n\nnames = [\"straight\", \"gentle\", \"push-back\",\n         \"rush\", \"fast-servo\", \"precise\"]\nreal = np.array([.693, .327, .507, .060, .033, .673])\nsims = {\n    \"S1 saturated\": np.array([.99, 1., .98, 1., .99, .97]),\n    \"S3 +delay\":    np.array([.74, .36, .48, .14, .05, .78]),\n}\nfor k, s in sims.items():\n    print(f\"{k:&lt;13} MMRV={mmrv(s, real):.3f}  \"\n          f\"r={np.corrcoef(s, real)[0, 1]:.3f}  \"\n          f\"SRCC={srcc(s, real):.3f}\")\n\nS1 saturated  MMRV=0.564  r=-0.636  SRCC=-0.314\nS3 +delay     MMRV=0.007  r=0.988  SRCC=0.943\n\n\n포화된 시뮬은 성공률이 모두 1 근처라 잡음 수준의 차이가 순위를 정한다. 그래서 실기에서 가장 약한 정책이 시뮬에서는 1등이 되기도 한다. 물리를 더 맞췄는데도 MMRV가 나빠지는 이유다.\n\nfig, axes = plt.subplots(1, 2, figsize=(9, 3.6),\n                         sharey=True)\nfor ax, (k, s) in zip(axes, sims.items()):\n    ax.scatter(s, real, color=\"#19C690\", s=50)\n    for n, x, y in zip(names, s, real):\n        ax.annotate(n, (x, y), fontsize=8,\n                    xytext=(4, 4), textcoords=\"offset points\")\n    ax.set(title=k, xlabel=\"sim success\",\n           xlim=(-.05, 1.1))\naxes[0].set_ylabel(\"real success\")\nplt.tight_layout()",
+    "crumbs": [
+      "1부 시뮬레이터는 무엇을 거짓말하는가",
+      "3장 실습: 간극을 숫자로 재기"
+    ]
+  },
+  {
+    "objectID": "books/sim2real/nb03_measuring_the_gap.html#시드만-다른-시뮬의-상한",
+    "href": "books/sim2real/nb03_measuring_the_gap.html#시드만-다른-시뮬의-상한",
+    "title": "3장 실습: 간극을 숫자로 재기",
+    "section": "시드만 다른 시뮬의 상한",
+    "text": "시드만 다른 시뮬의 상한\n같은 파라미터라도 시행 수가 유한하면 성공률에 표본 잡음이 생긴다. 150판 이항 잡음만 넣어 상한을 본다.\n\nrng = np.random.default_rng(0)\ntwin = rng.binomial(150, real) / 150\nprint(f\"twin  MMRV={mmrv(twin, real):.3f}  \"\n      f\"r={np.corrcoef(twin, real)[0, 1]:.3f}\")\n\ntwin  MMRV=0.007  r=0.987",
+    "crumbs": [
+      "1부 시뮬레이터는 무엇을 거짓말하는가",
+      "3장 실습: 간극을 숫자로 재기"
+    ]
+  },
+  {
+    "objectID": "blog/posts/2026-11-20-mujoco-static-friction/index.html",
+    "href": "blog/posts/2026-11-20-mujoco-static-friction/index.html",
+    "title": "MuJoCo에는 정지 마찰이 없다",
+    "section": "",
+    "text": "Sim2Real 책 2장을 쓰다가 확인한 사실이다. MuJoCo의 접촉 모델에는 정지 마찰이 없다.\n\n\n\n가한 힘 (마찰 한계 대비)\n5초 동안 이동 거리\n\n\n\n\n20%\n3.06 mm\n\n\n80%\n42.4 mm\n\n\n\n현실이라면 둘 다 0이어야 한다. 물체를 쥐고 가만히 있는 동작이나 부품을 끼우고 손을 떼는 동작이 시뮬에서 조용히 무너진다면 이것부터 의심해 볼 만하다.\n자세한 실험은 2장 엔진은 무엇을 근사하는가에 있다.\n\n\n\n 맨 위로"
+  },
+  {
+    "objectID": "books/sim2real/part2.html",
+    "href": "books/sim2real/part2.html",
+    "title": "2부 간극을 좁힌다",
+    "section": "",
+    "text": "노트\n\n\n\n2부는 순차 공개 예정이다.\n\n\n\n4장 시스템 식별\n5장 잔차로 메우기\n6장 도메인 랜덤화의 원전과 배신\n7장 폭을 정하는 법\n\n\n\n\n 맨 위로",
+    "crumbs": [
+      "2부 간극을 좁힌다",
+      "2부 간극을 좁힌다"
+    ]
+  },
+  {
+    "objectID": "books/sim2real/ch03.html",
+    "href": "books/sim2real/ch03.html",
+    "title": "3장 간극을 숫자로 재는 법",
+    "section": "",
+    "text": "시뮬의 목적은 실기 성공률을 맞히는 것이 아니라 어느 정책이 더 나은지 맞히는 것이다. 그래서 정책 여러 개를 시뮬과 실기에서 각각 돌리고 두 순위가 얼마나 일치하는지 잰다.\n\nPearson r: 두 성공률 벡터의 선형 상관\nSRCC: 순위 상관(Spearman)\nMMRV(Mean Maximum Rank Violation): 시뮬이 순서를 뒤집은 정책 쌍마다 실기 성공률 차이를 벌점으로 매기고, 정책별 최대 벌점을 평균한다. 낮을수록 좋다\n\n\\[\n\\mathrm{MMRV} = \\frac{1}{N}\\sum_{i=1}^{N} \\max_{j}\\; |r_i - r_j| \\cdot \\mathbb{1}\\left[(s_i - s_j)(r_i - r_j) &lt; 0\\right]\n\\]",
+    "crumbs": [
+      "1부 시뮬레이터는 무엇을 거짓말하는가",
+      "3장 간극을 숫자로 재는 법"
+    ]
+  },
+  {
+    "objectID": "books/sim2real/ch03.html#성공률이-아니라-순위를-본다",
+    "href": "books/sim2real/ch03.html#성공률이-아니라-순위를-본다",
+    "title": "3장 간극을 숫자로 재는 법",
+    "section": "",
+    "text": "시뮬의 목적은 실기 성공률을 맞히는 것이 아니라 어느 정책이 더 나은지 맞히는 것이다. 그래서 정책 여러 개를 시뮬과 실기에서 각각 돌리고 두 순위가 얼마나 일치하는지 잰다.\n\nPearson r: 두 성공률 벡터의 선형 상관\nSRCC: 순위 상관(Spearman)\nMMRV(Mean Maximum Rank Violation): 시뮬이 순서를 뒤집은 정책 쌍마다 실기 성공률 차이를 벌점으로 매기고, 정책별 최대 벌점을 평균한다. 낮을수록 좋다\n\n\\[\n\\mathrm{MMRV} = \\frac{1}{N}\\sum_{i=1}^{N} \\max_{j}\\; |r_i - r_j| \\cdot \\mathbb{1}\\left[(s_i - s_j)(r_i - r_j) &lt; 0\\right]\n\\]",
+    "crumbs": [
+      "1부 시뮬레이터는 무엇을 거짓말하는가",
+      "3장 간극을 숫자로 재는 법"
+    ]
+  },
+  {
+    "objectID": "books/sim2real/ch03.html#물리를-더-맞추는-것이-언제나-이득은-아니다",
+    "href": "books/sim2real/ch03.html#물리를-더-맞추는-것이-언제나-이득은-아니다",
+    "title": "3장 간극을 숫자로 재는 법",
+    "section": "물리를 더 맞추는 것이 언제나 이득은 아니다",
+    "text": "물리를 더 맞추는 것이 언제나 이득은 아니다\n같은 MuJoCo 모델을 파라미터만 다르게 두 번 세워 하나를 “실기”, 하나를 “시뮬”로 부르고 규칙 기반 정책 6개를 150판씩 돌렸다.\n\n\n\n시뮬 설정\nMMRV\nPearson r\n\n\n\n\nS0 기본값\n0.422\n0.147\n\n\nS1 마찰 맞춤\n0.471\n0.541\n\n\nS2 마찰 + 게인\n0.471\n0.541\n\n\nS3 + 지연\n0.142\n0.910\n\n\n\n마찰을 맞추자 다섯 정책이 나란히 성공률 1.000으로 포화해 순위 정보가 사라졌다. 그래서 S1이 S0보다 나쁘다. 지연 하나를 넣은 S3이 MMRV를 3분의 1로 떨어뜨렸다.\n\n\n\n\n\n\n중요상한은 1이 아니다\n\n\n\n파라미터가 완전히 같고 시드만 다른 시뮬도 MMRV 0.007, r 0.997이다. 시스템 식별의 목표는 1이 아니라 이 상한이다.\n\n\n실제 계산은 3장 실습 노트북에서 직접 해 본다.",
+    "crumbs": [
+      "1부 시뮬레이터는 무엇을 거짓말하는가",
+      "3장 간극을 숫자로 재는 법"
+    ]
+  },
+  {
+    "objectID": "books/sim2real/ch01.html",
+    "href": "books/sim2real/ch01.html",
+    "title": "1장 시뮬레이터라는 실험대",
+    "section": "",
+    "text": "CPU 코어 하나에서 MuJoCo는 초당 약 15만 스텝을 돈다. 실시간의 626배이고, 7초짜리 한 판이 11ms에 끝난다. 한 시간이면 33만 판이다. 이 속도가 시뮬레이터를 쓰는 이유이고, 동시에 시뮬레이터를 의심해야 하는 이유다. 빠르게 틀리면 그만큼 빠르게 잘못된 정책을 얻는다.",
+    "crumbs": [
+      "1부 시뮬레이터는 무엇을 거짓말하는가",
+      "1장 시뮬레이터라는 실험대"
+    ]
+  },
+  {
+    "objectID": "books/sim2real/ch01.html#왜-시뮬레이터부터인가",
+    "href": "books/sim2real/ch01.html#왜-시뮬레이터부터인가",
+    "title": "1장 시뮬레이터라는 실험대",
+    "section": "",
+    "text": "CPU 코어 하나에서 MuJoCo는 초당 약 15만 스텝을 돈다. 실시간의 626배이고, 7초짜리 한 판이 11ms에 끝난다. 한 시간이면 33만 판이다. 이 속도가 시뮬레이터를 쓰는 이유이고, 동시에 시뮬레이터를 의심해야 하는 이유다. 빠르게 틀리면 그만큼 빠르게 잘못된 정책을 얻는다.",
+    "crumbs": [
+      "1부 시뮬레이터는 무엇을 거짓말하는가",
+      "1장 시뮬레이터라는 실험대"
+    ]
+  },
+  {
+    "objectID": "books/sim2real/ch01.html#네-가지-간극",
+    "href": "books/sim2real/ch01.html#네-가지-간극",
+    "title": "1장 시뮬레이터라는 실험대",
+    "section": "네 가지 간극",
+    "text": "네 가지 간극\n정책이 시뮬과 실기에서 다르게 움직이는 원인을 넷으로 나눈다.\n\n\n\n간극\n예시\n갭 없음 대비 평균 최종 거리\n\n\n\n\n동역학\n마찰 0.6 → 0.35\n1.16배\n\n\n인식\n관측 잡음 4mm\n9.58배\n\n\n구동\n게인 120 → 300\n0.93배\n\n\n시스템\n제어 지연 2스텝\n3.31배\n\n\n\n구동 간극은 오히려 과제를 쉽게 만든다. 시뮬에서 더 잘 되는 방향의 간극이 가장 위험하다. 성공률만 보면 다섯 정책 중 넷이 0.98~1.00으로 나와 이 차이를 거의 잡지 못한다.",
+    "crumbs": [
+      "1부 시뮬레이터는 무엇을 거짓말하는가",
+      "1장 시뮬레이터라는 실험대"
+    ]
+  },
+  {
+    "objectID": "books/sim2real/ch01.html#적분기는-생각보다-중요하지-않다",
+    "href": "books/sim2real/ch01.html#적분기는-생각보다-중요하지-않다",
+    "title": "1장 시뮬레이터라는 실험대",
+    "section": "적분기는 생각보다 중요하지 않다",
+    "text": "적분기는 생각보다 중요하지 않다\n참값이 있는 문제(초기 속도를 준 원반의 미끄러짐 거리, \\(d = v_0^2 / 2\\mu g\\))로 적분기를 비교하면 Euler·implicitfast·implicit이 소수점까지 같은 값을 낸다. 접촉 마찰은 적분기가 아니라 제약 솔버가 처리하기 때문이다. RK4는 2~4배 비싸지만 더 정확하지 않다.\n\n\n\n\n\n\n노트실습 설계 교훈\n\n\n\n밀기 과제로 수렴 연구를 하면 실패한다. 접촉과 피드백이 섞여 오차가 타임스텝과 무관하게 널뛴다. 참값이 있는 문제로 바꿔야 깨끗하게 수렴한다.",
+    "crumbs": [
+      "1부 시뮬레이터는 무엇을 거짓말하는가",
+      "1장 시뮬레이터라는 실험대"
+    ]
+  },
+  {
+    "objectID": "blog/index.html",
+    "href": "blog/index.html",
+    "title": "beat by wire",
+    "section": "",
+    "text": "전체 게시글\n    최신\n    \n    \n      책을 웹으로 배포하는 파이프라인\n    \n      MuJoCo에는 정지 마찰이 없다\n    \n    \n    주제\n    \n    \n      github-actions 1\n    \n      mujoco 1\n    \n      publishing 1\n    \n      quarto 1\n    \n      sim2real 1\n    \n    \n  \n  \n    \n      블로그\n      책에 다 담지 못한 실험, 도구, 생각\n    \n    \n    \n      \n        publishing\n        2026.12.07\n        책을 웹으로 배포하는 파이프라인\n        Google Docs 원고와 Jupyter 노트북을 push 한 번으로 사이트에 올리는 구조\n        publishing · quarto · github-actions\n      \n    \n      \n        sim2real\n        2026.11.20\n        MuJoCo에는 정지 마찰이 없다\n        마찰 한계의 20% 힘만 줘도 물체가 기어간다\n        sim2real · mujoco\n      \n    \n    \n  \n\n\n일치 없음\n 맨 위로"
+  },
+  {
+    "objectID": "about.html",
+    "href": "about.html",
+    "title": "소개",
+    "section": "",
+    "text": "피지컬 AI와 데이터 사이언스 기술서를 웹으로 공개하고, 집필 과정에서 생긴 기록을 블로그로 남기는 공간이다.\n\nBook: 책마다 장 단위로 읽을 수 있다. 이론 장과 실습 노트북이 짝을 이룬다.\n블로그: 책에 다 담지 못한 실험, 도구, 생각을 자유 주제로 쓴다."
+  },
+  {
+    "objectID": "about.html#이-사이트는",
+    "href": "about.html#이-사이트는",
+    "title": "소개",
+    "section": "",
+    "text": "피지컬 AI와 데이터 사이언스 기술서를 웹으로 공개하고, 집필 과정에서 생긴 기록을 블로그로 남기는 공간이다.\n\nBook: 책마다 장 단위로 읽을 수 있다. 이론 장과 실습 노트북이 짝을 이룬다.\n블로그: 책에 다 담지 못한 실험, 도구, 생각을 자유 주제로 쓴다."
+  },
+  {
+    "objectID": "about.html#집필-원칙",
+    "href": "about.html#집필-원칙",
+    "title": "소개",
+    "section": "집필 원칙",
+    "text": "집필 원칙\n\n모든 주장은 실행한 코드로 확인한다.\n실기 로봇이 없어도 따라올 수 있게 공개 데이터셋과 시뮬레이터로 대신한다.\n결과가 예상과 다르면 그 차이를 본문의 중심에 둔다."
+  },
+  {
+    "objectID": "about.html#연락",
+    "href": "about.html#연락",
+    "title": "소개",
+    "section": "연락",
+    "text": "연락\n\n이메일: contact@example.com\nGitHub: github.com/no-wave"
+  },
+  {
+    "objectID": "books/index.html",
+    "href": "books/index.html",
+    "title": "beat by wire",
+    "section": "",
+    "text": "Book\n  장 단위로 공개한다. 실습 노트북은 실행 결과가 저장된 채로 게시된다.\n\n\n\n  \n    \n      Physical AI 시리즈 3권\n      5부 18장 · 1부 공개 중\n      Physical AI 핸즈온 Sim2Real\n      MuJoCo 중심, Isaac Lab 심화. 시뮬레이터와 실기 사이의 간극을 SRCC·MMRV·Pearson r로 재고, 시스템 식별·도메인 랜덤화·강화학습으로 좁힌다.\n      Sim2Real · MuJoCo · RL\n    \n    \n      Physical AI 시리즈 4권\n      준비 중\n      핸즈온 엣지 추론과 실시간 제어\n    \n  \n\n\n\n\n 맨 위로"
+  },
+  {
+    "objectID": "books/sim2real/ch02.html",
+    "href": "books/sim2real/ch02.html",
+    "title": "2장 엔진은 무엇을 근사하는가",
+    "section": "",
+    "text": "MuJoCo의 기본값 cone=\"pyramidal\"은 마찰 원뿔을 각뿔로 근사한다. 그 결과 대각선 방향 마찰이 정확히 \\(1/\\sqrt{2}\\)로 줄어든다.\n\n\n\n밀어낸 방향\n미끄러진 거리\n0도 대비\n\n\n\n\n0도\n123.38 mm\n1.000\n\n\n45도\n173.34 mm\n1.417\n\n\n\n\\(\\sqrt{2} = 1.4142\\)이다. 모델에는 마찰계수를 0.6이라고 한 번 적었지만 실제로 작용한 마찰은 방향에 따라 0.42~0.6을 오간다. cone=\"elliptic\"으로 바꾸면 각도 편차는 0.53mm로 사라지고, 접촉이 하나뿐인 장면에서는 오히려 더 빠르다.",
+    "crumbs": [
+      "1부 시뮬레이터는 무엇을 거짓말하는가",
+      "2장 엔진은 무엇을 근사하는가"
+    ]
+  },
+  {
+    "objectID": "books/sim2real/ch02.html#마찰-각뿔이-대각선을-깎는다",
+    "href": "books/sim2real/ch02.html#마찰-각뿔이-대각선을-깎는다",
+    "title": "2장 엔진은 무엇을 근사하는가",
+    "section": "",
+    "text": "MuJoCo의 기본값 cone=\"pyramidal\"은 마찰 원뿔을 각뿔로 근사한다. 그 결과 대각선 방향 마찰이 정확히 \\(1/\\sqrt{2}\\)로 줄어든다.\n\n\n\n밀어낸 방향\n미끄러진 거리\n0도 대비\n\n\n\n\n0도\n123.38 mm\n1.000\n\n\n45도\n173.34 mm\n1.417\n\n\n\n\\(\\sqrt{2} = 1.4142\\)이다. 모델에는 마찰계수를 0.6이라고 한 번 적었지만 실제로 작용한 마찰은 방향에 따라 0.42~0.6을 오간다. cone=\"elliptic\"으로 바꾸면 각도 편차는 0.53mm로 사라지고, 접촉이 하나뿐인 장면에서는 오히려 더 빠르다.",
+    "crumbs": [
+      "1부 시뮬레이터는 무엇을 거짓말하는가",
+      "2장 엔진은 무엇을 근사하는가"
+    ]
+  },
+  {
+    "objectID": "books/sim2real/ch02.html#정지-마찰이-없다",
+    "href": "books/sim2real/ch02.html#정지-마찰이-없다",
+    "title": "2장 엔진은 무엇을 근사하는가",
+    "section": "정지 마찰이 없다",
+    "text": "정지 마찰이 없다\nMuJoCo에는 정지 마찰이 없다. 마찰 한계의 20% 힘만 줘도 5초에 3.06mm, 80%면 42.4mm를 기어간다. 현실이라면 모두 0이다. 물체를 쥐고 가만히 있기, 부품을 끼우고 손 떼기처럼 정지 마찰에 기대는 동작이 시뮬에서 조용히 무너지는 이유다.",
+    "crumbs": [
+      "1부 시뮬레이터는 무엇을 거짓말하는가",
+      "2장 엔진은 무엇을 근사하는가"
+    ]
+  },
+  {
+    "objectID": "books/sim2real/ch02.html#접촉-강성과-솔버-반복수",
+    "href": "books/sim2real/ch02.html#접촉-강성과-솔버-반복수",
+    "title": "2장 엔진은 무엇을 근사하는가",
+    "section": "접촉 강성과 솔버 반복수",
+    "text": "접촉 강성과 솔버 반복수\n\nsolref를 기본 0.02에서 0.005로 네 배 단단하게 하면 오차가 +1.05mm에서 +0.38mm로 줄어든다. 완전히 없어지지는 않는다. 없앨 오차가 아니라 4장에서 실기에 맞출 파라미터다.\n접촉 하나짜리 장면은 iterations=2면 수렴한다. 값보다 절차가 교훈이다. 쓰려는 장면에서 직접 훑는다.",
+    "crumbs": [
+      "1부 시뮬레이터는 무엇을 거짓말하는가",
+      "2장 엔진은 무엇을 근사하는가"
+    ]
+  },
+  {
+    "objectID": "books/sim2real/index.html",
+    "href": "books/sim2real/index.html",
+    "title": "Physical AI 핸즈온 Sim2Real with Python",
+    "section": "",
+    "text": "시뮬레이터에서 잘 되던 정책이 실기에서 무너지는 이유를 숫자로 재고, 그 간극을 좁히는 방법을 직접 실행하며 익히는 책이다.",
+    "crumbs": [
+      "Physical AI 핸즈온 Sim2Real with Python"
+    ]
+  },
+  {
+    "objectID": "books/sim2real/index.html#목차",
+    "href": "books/sim2real/index.html#목차",
+    "title": "Physical AI 핸즈온 Sim2Real with Python",
+    "section": "목차",
+    "text": "목차\n\n\n\n부\n제목\n장\n\n\n\n\n1부\n시뮬레이터는 무엇을 거짓말하는가\n1~3장\n\n\n2부\n간극을 좁힌다\n4~7장\n\n\n3부\n시뮬이 먹여 살리는 RL\n8~11장\n\n\n4부\n데이터를 만든다\n12~15장\n\n\n5부\n실기로 넘긴다\n16~18장",
+    "crumbs": [
+      "Physical AI 핸즈온 Sim2Real with Python"
+    ]
+  },
+  {
+    "objectID": "books/sim2real/index.html#실습-노트북-실행",
+    "href": "books/sim2real/index.html#실습-노트북-실행",
+    "title": "Physical AI 핸즈온 Sim2Real with Python",
+    "section": "실습 노트북 실행",
+    "text": "실습 노트북 실행\npip install mujoco==3.13.0 koreanize-matplotlib\n각 장의 실습 노트북은 실행 결과가 저장된 채로 게시된다. 페이지 상단의 다운로드 링크로 .ipynb를 받아 직접 실행할 수 있다.",
+    "crumbs": [
+      "Physical AI 핸즈온 Sim2Real with Python"
+    ]
+  },
+  {
+    "objectID": "index.html",
+    "href": "index.html",
+    "title": "beat by wire",
+    "section": "",
+    "text": "코드로 끝까지 따라가는피지컬 AI 기술서\n  이론 한 장, 실습 노트북 한 편. 시뮬레이터부터 실기 이전까지,모든 장을 실행 가능한 Python 코드로 검증한다.\n  \n    책 보러 가기\n    블로그\n  \n\n\n\n  시리즈전체 책 →\n  \n    \n      1권\n      출간 완료\n      월드 파운데이션 모델 쿡북\n      World Foundation Model을 Python으로 다루는 쿡북이다.\n    \n    \n      2권\n      출간 완료\n      핸즈온 Vision Language Action 모델\n      ACT·Diffusion Policy부터 VLA까지 직접 학습시킨다.\n    \n    \n      3권 · 웹 공개\n      1부 공개 중\n      핸즈온 Sim2Real\n      시뮬레이터와 실기 사이의 간극을 숫자로 재고 좁힌다.\n    \n  \n\n\n\n  최근 글전체 글 →\n\n\n\n  \n    \n    publishing\n    \n    2026.12.07\n    책을 웹으로 배포하는 파이프라인\n    Google Docs 원고와 Jupyter 노트북을 push 한 번으로 사이트에 올리는 구조\n  \n\n  \n    \n    sim2real\n    \n    2026.11.20\n    MuJoCo에는 정지 마찰이 없다\n    마찰 한계의 20% 힘만 줘도 물체가 기어간다\n  \n\n\n일치 없음\n\n\n\n\n\n\n 맨 위로"
+  },
+  {
+    "objectID": "blog/posts/2026-12-07-book-web-publishing/index.html",
+    "href": "blog/posts/2026-12-07-book-web-publishing/index.html",
+    "title": "책을 웹으로 배포하는 파이프라인",
+    "section": "",
+    "text": "원고는 Google Docs에, 실습 코드는 GitHub에 두는 방식을 그대로 살리면서 웹에 책을 공개하는 구조를 정리한다."
+  },
+  {
+    "objectID": "blog/posts/2026-12-07-book-web-publishing/index.html#구조",
+    "href": "blog/posts/2026-12-07-book-web-publishing/index.html#구조",
+    "title": "책을 웹으로 배포하는 파이프라인",
+    "section": "구조",
+    "text": "구조\nGoogle Docs ─(docx → pandoc)─┐\nGitHub 노트북 ────────────────┼→ Quarto 저장소 → git push → Actions → GitHub Pages\nClaude Code에서 새로 쓴 원고 ──┘"
+  },
+  {
+    "objectID": "blog/posts/2026-12-07-book-web-publishing/index.html#핵심-결정",
+    "href": "blog/posts/2026-12-07-book-web-publishing/index.html#핵심-결정",
+    "title": "책을 웹으로 배포하는 파이프라인",
+    "section": "핵심 결정",
+    "text": "핵심 결정\n\n생성기는 Quarto: md와 ipynb를 한 책에 섞을 수 있고, 같은 원고로 PDF·docx도 뽑는다.\n노트북은 실행 결과를 저장한 채로 커밋: Actions에서 다시 실행하지 않으므로 GPU가 필요한 실습도 무료 빌드 서버로 배포된다.\n사이트 하나에 책 여러 권: 책마다 사이드바를 따로 두고, 상단 Book 메뉴에서 고른다."
+  },
+  {
+    "objectID": "blog/posts/2026-12-07-book-web-publishing/index.html#새-글을-쓰는-법",
+    "href": "blog/posts/2026-12-07-book-web-publishing/index.html#새-글을-쓰는-법",
+    "title": "책을 웹으로 배포하는 파이프라인",
+    "section": "새 글을 쓰는 법",
+    "text": "새 글을 쓰는 법\nblog/posts/ 아래에 날짜로 시작하는 폴더를 만들고 index.md를 넣은 뒤 push하면 이 목록에 나타난다."
+  }
+]

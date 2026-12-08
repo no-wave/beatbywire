@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss  xmlns:atom="http://www.w3.org/2005/Atom" 
+      xmlns:media="http://search.yahoo.com/mrss/" 
+      xmlns:content="http://purl.org/rss/1.0/modules/content/" 
+      xmlns:dc="http://purl.org/dc/elements/1.1/" 
+      version="2.0">
+<channel>
+<title>beat by wire</title>
+<link>https://beatbywire.com/en/blog/</link>
+<atom:link href="https://beatbywire.com/en/blog/index.xml" rel="self" type="application/rss+xml"/>
+<description>Hands-on books and notes on Physical AI and data science</description>
+<generator>quarto-1.11.9</generator>
+<lastBuildDate>Mon, 07 Dec 2026 00:00:00 GMT</lastBuildDate>
+<item>
+  <title>A Pipeline for Publishing Books on the Web</title>
+  <dc:creator>NOWAVE </dc:creator>
+  <link>https://beatbywire.com/en/blog/posts/2026-12-07-book-web-publishing/</link>
+  <description><![CDATA[ 
+
+
+
+
+
+<p>This post lays out how to publish books on the web while keeping the existing workflow: manuscripts in Google Docs, hands-on code on GitHub.</p>
+<section id="structure" class="level2">
+<h2 class="anchored" data-anchor-id="structure">Structure</h2>
+<pre><code>Google Docs ─(docx → pandoc)─┐
+GitHub notebooks ─────────────┼→ Quarto repo → git push → Actions → GitHub Pages
+New drafts from Claude Code ──┘</code></pre>
+</section>
+<section id="key-decisions" class="level2">
+<h2 class="anchored" data-anchor-id="key-decisions">Key decisions</h2>
+<ul>
+<li><strong>Quarto as the generator</strong>: Markdown and notebooks can be mixed in one book, and the same source also produces PDF and docx.</li>
+<li><strong>Notebooks are committed with their outputs saved</strong>: Actions never re-runs them, so even GPU-heavy exercises deploy on the free build servers.</li>
+<li><strong>Several books on one site</strong>: each book gets its own sidebar, chosen from the Book menu at the top.</li>
+</ul>
+</section>
+<section id="writing-a-new-post" class="level2">
+<h2 class="anchored" data-anchor-id="writing-a-new-post">Writing a new post</h2>
+<p>Create a folder under <code>blog/posts/</code> whose name starts with the date, put an <code>index.md</code> in it and push. The post then appears in this list.</p>
+
+
+</section>
+
+<a onclick="window.scrollTo(0, 0); return false;" id="quarto-back-to-top"><i class="bi bi-arrow-up"></i> Back to top</a> ]]></description>
+  <category>publishing</category>
+  <category>quarto</category>
+  <category>github-actions</category>
+  <guid>https://beatbywire.com/en/blog/posts/2026-12-07-book-web-publishing/</guid>
+  <pubDate>Mon, 07 Dec 2026 00:00:00 GMT</pubDate>
+</item>
+<item>
+  <title>MuJoCo Has No Static Friction</title>
+  <dc:creator>NOWAVE </dc:creator>
+  <link>https://beatbywire.com/en/blog/posts/2026-11-20-mujoco-static-friction/</link>
+  <description><![CDATA[ 
+
+
+
+
+
+<p>I confirmed this while writing Chapter 2 of the Sim2Real book: MuJoCo’s contact model has no static friction.</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Applied force (relative to friction limit)</th>
+<th>Distance moved in 5 s</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>20%</td>
+<td>3.06 mm</td>
+</tr>
+<tr class="even">
+<td>80%</td>
+<td>42.4 mm</td>
+</tr>
+</tbody>
+</table>
+<p>In the real world both should be zero. If holding an object still, or inserting a part and letting go, quietly falls apart in simulation, this is the first thing to suspect.</p>
+<p>The full experiment is in <a href="../../../../books/sim2real/ch02.html">Chapter 2 What the Engine Approximates</a> (Korean).</p>
+
+
+
+<a onclick="window.scrollTo(0, 0); return false;" id="quarto-back-to-top"><i class="bi bi-arrow-up"></i> Back to top</a> ]]></description>
+  <category>sim2real</category>
+  <category>mujoco</category>
+  <guid>https://beatbywire.com/en/blog/posts/2026-11-20-mujoco-static-friction/</guid>
+  <pubDate>Fri, 20 Nov 2026 00:00:00 GMT</pubDate>
+</item>
+</channel>
+</rss>
