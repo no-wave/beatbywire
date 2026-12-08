@@ -43,10 +43,11 @@ def sources():
 
 def claude(text):
     import anthropic
-    msg = anthropic.Anthropic().messages.create(
-        model=MODEL, max_tokens=32000, system=PROMPT,
-        messages=[{"role": "user", "content": text}])
-    return msg.content[0].text
+    # 긴 출력은 스트리밍이어야 SDK 가 받아 준다
+    with anthropic.Anthropic().messages.stream(
+            model=MODEL, max_tokens=32000, system=PROMPT,
+            messages=[{"role": "user", "content": text}]) as stream:
+        return stream.get_final_text()
 
 
 def translate_file(src, dst, tr=claude):
