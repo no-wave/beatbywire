@@ -1,0 +1,35 @@
+---
+title: "Chapter 3 Measuring the Gap in Numbers"
+---
+
+## Look at rankings, not success rates
+
+The purpose of a simulator is not to predict the real success rate but to **predict which policy is better**. So we run several policies both in simulation and on the real robot, and measure how well the two rankings agree.
+
+- **Pearson r**: linear correlation between the two success-rate vectors
+- **SRCC**: rank correlation (Spearman)
+- **MMRV** (Mean Maximum Rank Violation): for every pair of policies whose order the simulator flips, the difference in real success rate is counted as a penalty; the largest penalty for each policy is then averaged. Lower is better
+
+$$
+\mathrm{MMRV} = \frac{1}{N}\sum_{i=1}^{N} \max_{j}\; |r_i - r_j| \cdot \mathbb{1}\left[(s_i - s_j)(r_i - r_j) < 0\right]
+$$
+
+## Matching the physics more closely does not always help
+
+We built the same MuJoCo model twice with different parameters, called one the "real robot" and the other the "simulator", and ran six rule-based policies 150 times each.
+
+| Simulator setting | MMRV | Pearson r |
+|---|---|---|
+| S0 defaults | 0.422 | 0.147 |
+| S1 friction matched | 0.471 | 0.541 |
+| S2 friction + gain | 0.471 | 0.541 |
+| S3 + latency | **0.142** | **0.910** |
+
+Once friction was matched, five policies all saturated at a success rate of 1.000 and the ranking information disappeared. That is why S1 is worse than S0. Adding latency alone, in S3, cut MMRV to a third.
+
+::: {.callout-important}
+## The ceiling is not 1
+Even a simulator with identical parameters and only a different seed gives MMRV 0.007 and r 0.997. The goal of system identification is this ceiling, not 1.
+:::
+
+Work through the actual calculation in the [Chapter 3 notebook](../../../books/sim2real/nb03_measuring_the_gap.html) (Korean).

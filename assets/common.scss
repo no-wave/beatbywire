@@ -1,0 +1,157 @@
+/* 라이트·다크 공통 레이아웃. 색은 light.scss / dark.scss 의 변수에서 온다. */
+/*-- scss:defaults --*/
+
+/*-- scss:rules --*/
+@import url("https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css");
+
+body { letter-spacing: -0.01em; word-break: keep-all; overflow-wrap: anywhere; }
+
+/* ── 상단 바: 로고 왼쪽, 메뉴 가운데 알약, 오른쪽 검색과 버튼 ── */
+.navbar { height: 64px; border-bottom: 0; box-shadow: none !important; padding: 0 .5rem; }
+.navbar .navbar-brand .navbar-title { font-weight: 700; font-size: 1.15rem; letter-spacing: -0.02em; }
+#navbarCollapse > ul.me-auto { margin: 0 auto !important; gap: .15rem; }
+.navbar .nav-link {
+  font-size: 14px; color: $ink !important;
+  padding: .32rem .75rem !important; border-radius: 8px;
+}
+.navbar .nav-link:hover { background: $soft; }
+.navbar .nav-link.active, .navbar .nav-link.show { background: $soft; font-weight: 500; }
+.navbar .dropdown-menu { border: 1px solid $line; border-radius: 12px; box-shadow: $shadow; padding: .4rem; font-size: 14px; }
+.navbar .dropdown-item { border-radius: 8px; padding: .4rem .7rem; }
+.navbar .dropdown-item:hover, .navbar .dropdown-item.active { background: $soft; color: $ink; }
+.navbar ul.ms-auto .nav-link {
+  background: $theme; color: $on-theme !important; font-weight: 600;
+  border-radius: 999px; padding: .38rem 1rem !important; margin-left: .4rem;
+}
+.navbar ul.ms-auto .nav-link:hover { background: darken($theme, 6%); }
+
+/* ── 왼쪽 사이드바: 작은 글씨, 현재 항목은 회색 알약 ── */
+#quarto-sidebar { border-right: 0 !important; }
+.sidebar-navigation { font-size: 14px; }
+.sidebar-navigation .sidebar-title { font-size: 14px; font-weight: 600; color: $ink; }
+.sidebar-item .sidebar-link { border-radius: 8px; padding: .3rem .6rem; color: $ink2; }
+.sidebar-item .sidebar-link:hover { background: $soft; color: $ink; }
+.sidebar-item .sidebar-link.active { background: $soft; color: $ink !important; font-weight: 600; }
+.sidebar-section > .sidebar-item-container .sidebar-item-text { font-weight: 600; color: $ink; }
+
+/* ── 본문 ── */
+#title-block-header .title { font-size: 2rem; font-weight: 700; letter-spacing: -0.03em; }
+main h2 { font-size: 1.45rem; font-weight: 700; border-bottom: 0; margin-top: 2.4rem; }
+main h3 { font-weight: 600; }
+.breadcrumb { font-size: 13px; }
+.breadcrumb a { color: $muted; }
+div.sourceCode, pre { border-radius: 12px; border: 0; }
+.callout { border-radius: 12px; border: 1px solid $line !important; border-left: 4px solid $theme !important; }
+table { font-size: .95rem; }
+#TOC, .sidebar nav[role=doc-toc] { font-size: 13px; }
+#TOC .nav-link.active { color: $ink; font-weight: 600; border-left-color: $theme; }
+.nav-footer { color: $muted; font-size: 13px; }
+.nav-footer a { color: $muted; }
+
+/* ── 공통 알약 버튼 ── */
+.pill-row { display: flex; gap: .5rem; justify-content: center; flex-wrap: wrap; }
+.pill {
+  display: inline-block; padding: .6rem 1.25rem; border-radius: 999px;
+  background: $soft; color: $ink; font-weight: 600; font-size: 15px; text-decoration: none;
+}
+.pill:hover { background: $soft-hover; color: $ink; }
+.pill-accent { background: $theme; color: $on-theme; }
+.pill-accent:hover { background: darken($theme, 6%); color: $on-theme; }
+
+/* ── 홈, 페이지 머리 ── */
+.home-hero, .page-head { text-align: center; padding: 4.5rem 1rem 3rem; }
+.home-hero .h1 { font-size: clamp(2rem, 4.6vw, 3.1rem); font-weight: 700; line-height: 1.2; letter-spacing: -0.035em; margin-bottom: 1rem; }
+.page-head .h1 { font-size: 1.9rem; font-weight: 600; letter-spacing: -0.03em; }
+.home-hero p, .page-head p { color: $muted; font-size: 1.08rem; margin-bottom: 1.8rem; }
+.home-section { max-width: 1120px; margin: 0 auto 4rem; }
+.home-section.narrow { max-width: 760px; }
+.sec-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 1.2rem; }
+.sec-head h2 { margin: 0; font-size: 1.35rem; }
+.sec-head a { color: $muted; font-size: 14px; text-decoration: none; }
+.sec-head a:hover { color: $ink; }
+
+/* ── 글·책 카드: 넓은 그라데이션 배너 + 날짜 + 제목 + 요약 ── */
+.pf-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 2.2rem 1.6rem; }
+.pf-list { display: flex; flex-direction: column; gap: 3rem; }
+.pf-item { display: block; color: $ink; text-decoration: none; }
+.pf-item:hover { color: $ink; }
+.pf-item:hover .pf-thumb { transform: scale(1.01); }
+.pf-item:hover .pf-title { color: $accent-text; }
+.pf-item.is-soon { opacity: .5; }
+.pf-thumb {
+  position: relative; aspect-ratio: 800 / 295; border-radius: 12px; overflow: hidden;
+  margin-bottom: 1rem; transition: transform .25s ease; background: $soft;
+  img { width: 100%; height: 100%; object-fit: cover; }
+  span {
+    position: absolute; left: 14px; bottom: 12px; font-size: 12px; font-weight: 600;
+    background: $chip; backdrop-filter: blur(6px); color: $ink;
+    padding: .2rem .65rem; border-radius: 999px;
+  }
+  &::after {
+    content: ""; position: absolute; inset: 0;
+    background-image: linear-gradient(rgba(255,255,255,.12) 1px, transparent 1px),
+                      linear-gradient(90deg, rgba(255,255,255,.12) 1px, transparent 1px);
+    background-size: 22px 22px;
+    mask-image: linear-gradient(120deg, transparent 30%, #000 75%);
+  }
+}
+.pf-grid .pf-thumb { aspect-ratio: 16 / 9; }
+.pf-g0 { background: radial-gradient(120% 140% at 85% 10%, #b9f3df 0%, transparent 55%), radial-gradient(90% 120% at 10% 90%, #0b7a58 0%, transparent 60%), linear-gradient(120deg, #19C690, #4fd8ae 60%, #d8f8ec); }
+.pf-g1 { background: radial-gradient(100% 120% at 20% 20%, #e9fbf4 0%, transparent 55%), linear-gradient(135deg, #8fe6c9, #19C690 55%, #0f8f68); }
+.pf-g2 { background: radial-gradient(120% 120% at 80% 80%, #19C690 0%, transparent 60%), linear-gradient(160deg, #0f3d33, #136b55 55%, #19C690); }
+.pf-g3 { background: radial-gradient(110% 130% at 15% 15%, #ffffff 0%, transparent 50%), linear-gradient(110deg, #dff7ee, #9fe8cf 50%, #4fd1a8); }
+.pf-date { color: $muted; font-size: 13px; margin-bottom: .2rem; }
+.pf-title { font-size: 1.18rem; font-weight: 600; letter-spacing: -0.02em; line-height: 1.4; margin-bottom: .35rem; transition: color .15s; }
+.pf-list .pf-title { font-size: 1.3rem; }
+.pf-desc { color: $ink2; font-size: .97rem; margin: 0 0 .45rem; }
+.pf-cat { color: $muted; font-size: 13px; }
+
+/* ── 블로그 목록: 왼쪽 사이드바 + 가운데 한 줄 목록 ── */
+.pf-layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 3rem; max-width: 1180px; margin: 0 auto; }
+.pf-side {
+  position: sticky; top: 84px; align-self: start; font-size: 14px; padding-top: 1.5rem;
+  .pf-side-h { font-size: 13px; font-weight: 600; color: $ink; margin: 1.6rem 0 .4rem .6rem; }
+  ul { list-style: none; padding: 0; margin: 0; }
+  a { display: block; padding: .32rem .6rem; border-radius: 8px; color: $ink2; text-decoration: none; line-height: 1.45; }
+  a:hover { background: $soft; color: $ink; }
+  a.active { background: $soft; color: $ink; font-weight: 600; }
+  small { color: $muted; margin-left: .2rem; }
+}
+.pf-main { max-width: 720px; width: 100%; margin: 0 auto; }
+.pf-head { text-align: center; padding: 2.5rem 0 3rem; }
+.pf-head .h1 { font-size: 1.9rem; font-weight: 600; letter-spacing: -0.03em; margin-bottom: .4rem; }
+.pf-head p { color: $muted; margin: 0; }
+.pf-list .pf-item { padding: 0 .5rem; }
+
+@media (max-width: 900px) {
+  .pf-layout { grid-template-columns: 1fr; gap: 0; }
+  .pf-side { position: static; padding-top: 0; }
+  .pf-side .pf-side-h, .pf-side ul:not(.pf-cats) { display: none; }
+  .pf-side .pf-cats { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .5rem; }
+  .pf-side .pf-side-all { display: inline-block; }
+}
+
+/* ── 블로그 글 본문: 가운데 좁은 칼럼 ── */
+.quarto-title-meta { font-size: 13px; color: $muted; }
+.quarto-categories .quarto-category {
+  border: 0; background: $soft; color: $ink; border-radius: 999px; font-size: 12px; text-transform: none; padding: .2rem .65rem;
+}
+
+@media (min-width: 992px) {
+  #navbarCollapse > ul.me-auto { position: absolute; left: 50%; transform: translateX(-50%); margin: 0 !important; }
+}
+
+/* ── 언어 전환과 AI 번역 안내 ── */
+.navbar ul.ms-auto .nav-link.lang-switch {
+  background: transparent; border: 1px solid $line; font-weight: 500; color: $ink !important;
+}
+.navbar ul.ms-auto .nav-link.lang-switch:hover { background: $soft; }
+.ai-notice {
+  font-size: 13px; color: $muted; background: $soft; border-radius: 10px;
+  padding: .55rem .9rem; margin: 1rem 0 1.5rem; text-align: center;
+}
+.ai-notice a { color: $ink; text-decoration: underline; }
+
+/* ── 라이트/다크 토글 ── */
+.quarto-color-scheme-toggle { margin: 0 .25rem 0 .5rem; opacity: .75; }
+.quarto-color-scheme-toggle:hover { opacity: 1; }

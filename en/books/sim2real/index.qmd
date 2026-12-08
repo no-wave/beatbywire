@@ -1,0 +1,34 @@
+---
+title: "Hands-on Sim2Real for Physical AI with Python"
+subtitle: "Physical AI series, Vol. 3"
+toc: false
+---
+
+A book about measuring, in numbers, why a policy that works in simulation falls apart on a real robot, and about closing that gap by running every method yourself.
+
+- **Environment**: built on MuJoCo, with Isaac Lab for advanced work
+- **No real robot required**: public datasets (DROID, LeRobot) and real-to-sim evaluation stand in for hardware
+- **Structure**: 5 parts, 18 chapters. The last cell of every technique notebook answers one question: "How much did this technique lower MMRV?"
+
+## Contents
+
+| Part | Title | Chapters |
+|---|---|---|
+| Part 1 | [What Simulators Lie About](ch03.html) | 1–3 |
+| Part 2 | [Closing the Gap](../../../books/sim2real/part2.html) (Korean) | 4–7 |
+| Part 3 | RL Fed by Simulation | 8–11 |
+| Part 4 | Making Data | 12–15 |
+| Part 5 | Handing Off to the Real Robot | 16–18 |
+
+::: {.callout-note}
+## English edition in progress
+Chapter 3 is available in English. Chapters [1](../../../books/sim2real/ch01.html) and [2](../../../books/sim2real/ch02.html) are currently in Korean only.
+:::
+
+## Running the notebooks
+
+```bash
+pip install mujoco==3.13.0 koreanize-matplotlib
+```
+
+Each chapter's notebook is posted with its outputs saved. Download the `.ipynb` from the link at the top of the page to run it yourself.

@@ -1,0 +1,66 @@
+# main 에 push 하면 영어 번역 → 빌드 → gh-pages 배포까지 한다.
+name: publish
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 파이썬 패키지 설치
+        run: pip install pyyaml nbformat anthropic jupyter
+
+      # 키가 없으면 번역은 건너뛰고 링크만 정리한다
+      - name: 영어 번역
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if [ -n "$ANTHROPIC_API_KEY" ]; then
+            python tools/translate.py
+          else
+            echo "ANTHROPIC_API_KEY 가 없어 번역을 건너뛴다"
+            python tools/translate.py --links-only
+          fi
+
+      # 번역 결과를 main 에 되돌려 커밋한다 (GITHUB_TOKEN 커밋은 워크플로를 다시 띄우지 않는다)
+      - name: 번역 결과 커밋
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add en
+          if ! git diff --cached --quiet; then
+            git commit -m "영어 번역 갱신"
+            git push
+          fi
+
+      - uses: quarto-dev/quarto-actions/setup@v2
+
+      # 노트북은 저장된 결과를 쓰고 다시 실행하지 않는다
+      - name: 빌드
+        run: |
+          quarto render
+          quarto render en
+
+      - name: gh-pages 배포
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_branch: gh-pages
+          publish_dir: ./_site
+          cname: beatbywire.com

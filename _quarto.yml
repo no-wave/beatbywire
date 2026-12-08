@@ -1,0 +1,78 @@
+project:
+  type: website
+  output-dir: _site
+  render:
+    - "**/*.qmd"
+    - "**/*.md"
+    - "**/*.ipynb"
+    - "!en/"
+    - "!README.md"
+    - "!CLAUDE.md"
+    - "!sources/"
+    - "!tools/"
+
+lang: ko
+
+website:
+  title: "beat by wire"
+  description: "피지컬 AI와 데이터 사이언스를 손으로 익히는 책과 기록"
+  site-url: https://beatbywire.com
+  repo-url: https://github.com/no-wave/beatbywire
+  page-navigation: true
+  back-to-top-navigation: true
+  search:
+    location: navbar
+    type: overlay
+  navbar:
+    left:
+      - href: about.qmd
+        text: 소개
+      - text: Book
+        menu:
+          - href: books/index.qmd
+            text: 전체 책
+          - text: "---"
+          - href: books/sim2real/index.qmd
+            text: "Physical AI 핸즈온 Sim2Real"
+      - href: blog/index.qmd
+        text: 블로그
+    right:
+      - text: "GitHub ↗"
+        href: https://github.com/no-wave
+  sidebar:
+    - id: sim2real
+      title: "Physical AI 핸즈온 Sim2Real"
+      style: docked
+      contents:
+        - books/sim2real/index.qmd
+        - section: "1부 시뮬레이터는 무엇을 거짓말하는가"
+          contents:
+            - books/sim2real/ch01.qmd
+            - books/sim2real/ch02.qmd
+            - books/sim2real/ch03.qmd
+            - books/sim2real/nb03_measuring_the_gap.ipynb
+        - section: "2부 간극을 좁힌다"
+          contents:
+            - books/sim2real/part2.qmd
+  page-footer:
+    left: "© 2026 NOWAVE"
+    right: "Built with [Quarto](https://quarto.org)"
+    border: false
+
+format:
+  html:
+    theme:
+      light: [cosmo, assets/light.scss, assets/common.scss]
+      dark: [cosmo, assets/dark.scss, assets/common.scss]
+    respect-user-color-scheme: true
+    toc: true
+    toc-title: "이 페이지에서"
+    include-after-body: assets/lang.html
+    code-copy: true
+    code-overflow: wrap
+    highlight-style:
+      light: github
+      dark: github-dark
+
+execute:
+  freeze: auto

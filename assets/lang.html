@@ -1,0 +1,35 @@
+<script>
+// 한국어 ↔ English 전환. 영어판은 en/ 아래에 같은 경로로 있다.
+{
+  const off = document.querySelector('meta[name="quarto:offset"]').content;
+  const root = new URL(off, location.href);
+  const isEn = document.documentElement.lang === 'en';
+  const koRoot = isEn ? new URL('../', root) : root;
+  const rel = location.href.split('#')[0].slice(root.href.length) || 'index.html';
+  const target = isEn ? new URL(rel, koRoot) : new URL('en/' + rel, koRoot);
+  const fallback = isEn ? koRoot : new URL('en/', koRoot);
+  const store = (v) => { try { localStorage.setItem('site-lang', v); } catch (e) {} };
+  const saved = (() => { try { return localStorage.getItem('site-lang'); } catch (e) { return null; } })();
+
+  const go = async () => {
+    const ok = await fetch(target, { method: 'HEAD' }).then(r => r.ok, () => false);
+    location.href = ok ? target : fallback;
+  };
+
+  const ul = document.querySelector('#navbarCollapse ul.ms-auto');
+  const li = document.createElement('li');
+  li.className = 'nav-item';
+  li.innerHTML = `<a class="nav-link lang-switch" href="${target}" hreflang="${isEn ? 'ko' : 'en'}">${isEn ? '한국어' : 'EN'}</a>`;
+  li.firstChild.addEventListener('click', (e) => { e.preventDefault(); store(isEn ? 'ko' : 'en'); go(); });
+  ul.prepend(li);
+
+  if (isEn) {
+    const note = document.createElement('div');
+    note.className = 'ai-notice';
+    note.innerHTML = `This page was translated from Korean with AI. See the <a href="${target}">Korean original</a> for the most accurate version.`;
+    (document.querySelector('main') || document.body).prepend(note);
+  }
+
+  if (!isEn && !saved && !navigator.language.toLowerCase().startsWith('ko')) go();
+}
+</script>

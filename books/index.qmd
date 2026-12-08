@@ -1,0 +1,32 @@
+---
+title: ""
+pagetitle: "Book"
+page-layout: full
+toc: false
+title-block-style: none
+sidebar: false
+---
+
+```{=html}
+<section class="page-head">
+  <div class="h1">Book</div>
+  <p>장 단위로 공개한다. 실습 노트북은 실행 결과가 저장된 채로 게시된다.</p>
+</section>
+
+<section class="home-section narrow">
+  <div class="pf-list">
+    <a class="pf-item" href="sim2real/index.html">
+      <div class="pf-thumb pf-g0"><span>Physical AI 시리즈 3권</span></div>
+      <div class="pf-date">5부 18장 · 1부 공개 중</div>
+      <div class="pf-title">Physical AI 핸즈온 Sim2Real</div>
+      <p class="pf-desc">MuJoCo 중심, Isaac Lab 심화. 시뮬레이터와 실기 사이의 간극을 SRCC·MMRV·Pearson r로 재고, 시스템 식별·도메인 랜덤화·강화학습으로 좁힌다.</p>
+      <div class="pf-cat">Sim2Real · MuJoCo · RL</div>
+    </a>
+    <div class="pf-item is-static is-soon">
+      <div class="pf-thumb pf-g3"><span>Physical AI 시리즈 4권</span></div>
+      <div class="pf-date">준비 중</div>
+      <div class="pf-title">핸즈온 엣지 추론과 실시간 제어</div>
+    </div>
+  </div>
+</section>
+```

@@ -1,0 +1,16 @@
+```{=html}
+<div class="list pf-grid">
+<% items.forEach((it, i) => { %>
+  <a class="pf-item" href="<%- it.path %>" <%= metadataAttrs(it) %>>
+    <% if (it.image) { %>
+    <div class="pf-thumb"><img src="<%- it.image %>" alt=""></div>
+    <% } else { %>
+    <div class="pf-thumb pf-g<%= i % 4 %>"><span><%= (it.categories || [''])[0] %></span></div>
+    <% } %>
+    <div class="pf-date"><%= it.date %></div>
+    <div class="pf-title"><%= it.title %></div>
+    <% if (it.description) { %><p class="pf-desc"><%= it.description %></p><% } %>
+  </a>
+<% }) %>
+</div>
+```

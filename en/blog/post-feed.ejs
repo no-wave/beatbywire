@@ -1,0 +1,55 @@
+<%
+const cats = {};
+for (const it of items) for (const c of (it.categories || [])) cats[c] = (cats[c] || 0) + 1;
+const thumb = (it, i) => it.image
+  ? `<div class="pf-thumb"><img src="${it.image}" alt=""></div>`
+  : `<div class="pf-thumb pf-g${i % 4}"><span>${(it.categories || [''])[0]}</span></div>`;
+%>
+
+```{=html}
+<div class="pf-layout">
+  <div class="pf-side">
+    <a class="pf-side-all" href="#category=">All posts</a>
+    <div class="pf-side-h">Latest</div>
+    <ul>
+    <% for (const it of items.slice(0, 5)) { %>
+      <li><a href="<%- it.path %>"><%= it.title %></a></li>
+    <% } %>
+    </ul>
+    <div class="pf-side-h">Topics</div>
+    <ul class="pf-cats">
+    <% for (const c of Object.keys(cats).sort()) { %>
+      <li><a href="#category=<%= encodeURIComponent(c) %>" data-cat="<%= c %>"><%= c %> <small><%= cats[c] %></small></a></li>
+    <% } %>
+    </ul>
+  </div>
+  <div class="pf-main">
+    <header class="pf-head">
+      <div class="h1">Blog</div>
+      <p>Experiments, tools and thoughts that didn't fit in the books</p>
+    </header>
+    <div class="list pf-list">
+    <% items.forEach((it, i) => { %>
+      <a class="pf-item" href="<%- it.path %>" <%= metadataAttrs(it) %>>
+        <%= thumb(it, i) %>
+        <div class="pf-date"><%= it.date %></div>
+        <div class="pf-title"><%= it.title %></div>
+        <% if (it.description) { %><p class="pf-desc"><%= it.description %></p><% } %>
+        <div class="pf-cat"><%= (it.categories || []).join(' · ') %></div>
+      </a>
+    <% }) %>
+    </div>
+  </div>
+</div>
+<script>
+{
+  const mark = () => {
+    const h = decodeURIComponent((location.hash.match(/category=([^&]*)/) || [, ''])[1]);
+    document.querySelectorAll('.pf-cats a').forEach(a => a.classList.toggle('active', a.dataset.cat === h));
+    document.querySelector('.pf-side-all').classList.toggle('active', h === '');
+  };
+  addEventListener('hashchange', mark);
+  addEventListener('DOMContentLoaded', mark);
+}
+</script>
+```

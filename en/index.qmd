@@ -1,0 +1,59 @@
+---
+title: ""
+page-layout: full
+toc: false
+title-block-style: none
+sidebar: false
+listing:
+  id: recent-posts
+  contents: blog/posts
+  sort: "date desc"
+  max-items: 3
+  template: blog/post-mini.ejs
+  date-format: "MMM D, YYYY"
+---
+
+```{=html}
+<section class="home-hero">
+  <div class="h1">Physical AI books<br>you follow in code, end to end</div>
+  <p>One chapter of theory, one hands-on notebook. From simulators to real robots,<br>every chapter is verified with runnable Python code.</p>
+  <div class="pill-row">
+    <a class="pill pill-accent" href="books/index.html">Browse the books</a>
+    <a class="pill" href="blog/index.html">Blog</a>
+  </div>
+</section>
+
+<section class="home-section">
+  <div class="sec-head"><h2>The series</h2><a href="books/index.html">All books →</a></div>
+  <div class="pf-grid">
+    <div class="pf-item is-static">
+      <div class="pf-thumb pf-g1"><span>Vol. 1</span></div>
+      <div class="pf-date">Published</div>
+      <div class="pf-title">World Foundation Model Cookbook</div>
+      <p class="pf-desc">A cookbook for working with World Foundation Models in Python.</p>
+    </div>
+    <div class="pf-item is-static">
+      <div class="pf-thumb pf-g2"><span>Vol. 2</span></div>
+      <div class="pf-date">Published</div>
+      <div class="pf-title">Hands-on Vision Language Action Models</div>
+      <p class="pf-desc">Train ACT and Diffusion Policy, then VLA models, yourself.</p>
+    </div>
+    <a class="pf-item" href="books/sim2real/index.html">
+      <div class="pf-thumb pf-g0"><span>Vol. 3 · Free online</span></div>
+      <div class="pf-date">Part 1 available</div>
+      <div class="pf-title">Hands-on Sim2Real</div>
+      <p class="pf-desc">Measure the gap between simulation and the real robot in numbers, then close it.</p>
+    </a>
+  </div>
+</section>
+
+<section class="home-section">
+  <div class="sec-head"><h2>Recent posts</h2><a href="blog/index.html">All posts →</a></div>
+```
+
+::: {#recent-posts}
+:::
+
+```{=html}
+</section>
+```

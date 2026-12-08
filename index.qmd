@@ -1,0 +1,59 @@
+---
+title: ""
+page-layout: full
+toc: false
+title-block-style: none
+sidebar: false
+listing:
+  id: recent-posts
+  contents: blog/posts
+  sort: "date desc"
+  max-items: 3
+  template: blog/post-mini.ejs
+  date-format: "YYYY.MM.DD"
+---
+
+```{=html}
+<section class="home-hero">
+  <div class="h1">코드로 끝까지 따라가는<br>피지컬 AI 기술서</div>
+  <p>이론 한 장, 실습 노트북 한 편. 시뮬레이터부터 실기 이전까지,<br>모든 장을 실행 가능한 Python 코드로 검증한다.</p>
+  <div class="pill-row">
+    <a class="pill pill-accent" href="books/index.html">책 보러 가기</a>
+    <a class="pill" href="blog/index.html">블로그</a>
+  </div>
+</section>
+
+<section class="home-section">
+  <div class="sec-head"><h2>시리즈</h2><a href="books/index.html">전체 책 →</a></div>
+  <div class="pf-grid">
+    <div class="pf-item is-static">
+      <div class="pf-thumb pf-g1"><span>1권</span></div>
+      <div class="pf-date">출간 완료</div>
+      <div class="pf-title">월드 파운데이션 모델 쿡북</div>
+      <p class="pf-desc">World Foundation Model을 Python으로 다루는 쿡북이다.</p>
+    </div>
+    <div class="pf-item is-static">
+      <div class="pf-thumb pf-g2"><span>2권</span></div>
+      <div class="pf-date">출간 완료</div>
+      <div class="pf-title">핸즈온 Vision Language Action 모델</div>
+      <p class="pf-desc">ACT·Diffusion Policy부터 VLA까지 직접 학습시킨다.</p>
+    </div>
+    <a class="pf-item" href="books/sim2real/index.html">
+      <div class="pf-thumb pf-g0"><span>3권 · 웹 공개</span></div>
+      <div class="pf-date">1부 공개 중</div>
+      <div class="pf-title">핸즈온 Sim2Real</div>
+      <p class="pf-desc">시뮬레이터와 실기 사이의 간극을 숫자로 재고 좁힌다.</p>
+    </a>
+  </div>
+</section>
+
+<section class="home-section">
+  <div class="sec-head"><h2>최근 글</h2><a href="blog/index.html">전체 글 →</a></div>
+```
+
+::: {#recent-posts}
+:::
+
+```{=html}
+</section>
+```

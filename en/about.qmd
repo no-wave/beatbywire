@@ -1,0 +1,23 @@
+---
+title: "About"
+toc: false
+sidebar: false
+---
+
+## About this site
+
+This is where hands-on books on Physical AI and data science are published online, and where notes from the writing process are kept as blog posts.
+
+- **Book**: each book can be read chapter by chapter. Every theory chapter is paired with a hands-on notebook.
+- **Blog**: experiments, tools and thoughts on any topic that didn't fit in the books.
+
+## Writing principles
+
+1. Every claim is checked with code that was actually run.
+2. Public datasets and simulators stand in for real robots, so readers can follow along without hardware.
+3. When a result differs from what was expected, that difference becomes the center of the text.
+
+## Contact
+
+- Email: contact@example.com
+- GitHub: [github.com/no-wave](https://github.com/no-wave)

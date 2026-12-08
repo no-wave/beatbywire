@@ -1,0 +1,20 @@
+# 빌드 결과
+_site/
+.quarto/
+_freeze/
+/.luarc.json
+**/*.quarto_ipynb
+
+# 원고 원본·비밀값 (커밋하지 않는다)
+sources/*
+!sources/.gitkeep
+.env
+*.env
+config.env
+
+# 기타
+.DS_Store
+__pycache__/
+.ipynb_checkpoints/
+
+/.quarto/

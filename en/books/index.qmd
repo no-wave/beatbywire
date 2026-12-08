@@ -1,0 +1,32 @@
+---
+title: ""
+pagetitle: "Book"
+page-layout: full
+toc: false
+title-block-style: none
+sidebar: false
+---
+
+```{=html}
+<section class="page-head">
+  <div class="h1">Book</div>
+  <p>Published chapter by chapter. Hands-on notebooks are posted with their outputs saved.</p>
+</section>
+
+<section class="home-section narrow">
+  <div class="pf-list">
+    <a class="pf-item" href="sim2real/index.html">
+      <div class="pf-thumb pf-g0"><span>Physical AI series, Vol. 3</span></div>
+      <div class="pf-date">5 parts, 18 chapters · Part 1 available</div>
+      <div class="pf-title">Hands-on Sim2Real for Physical AI</div>
+      <p class="pf-desc">Built on MuJoCo, with Isaac Lab for advanced work. Measure the sim-to-real gap with SRCC, MMRV and Pearson r, then close it with system identification, domain randomization and reinforcement learning.</p>
+      <div class="pf-cat">Sim2Real · MuJoCo · RL</div>
+    </a>
+    <div class="pf-item is-static is-soon">
+      <div class="pf-thumb pf-g3"><span>Physical AI series, Vol. 4</span></div>
+      <div class="pf-date">Coming soon</div>
+      <div class="pf-title">Hands-on Edge Inference and Real-time Control</div>
+    </div>
+  </div>
+</section>
+```

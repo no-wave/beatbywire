@@ -1,0 +1,14 @@
+---
+title: ""
+pagetitle: "블로그"
+page-layout: full
+toc: false
+title-block-style: none
+sidebar: false
+listing:
+  contents: posts
+  sort: "date desc"
+  template: post-feed.ejs
+  date-format: "YYYY.MM.DD"
+  feed: true
+---

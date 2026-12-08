@@ -1,0 +1,31 @@
+/* 라이트 모드 색. 테마 색 #19C690 은 두 모드에서 같다. */
+/*-- scss:defaults --*/
+$theme: #19C690;
+$accent-text: #0E9B6E;   // 흰 배경의 작은 글자용 (가독성)
+$on-theme: #0d0d0d;      // 초록 버튼 위 글자
+$ink: #0d0d0d;
+$ink2: #3c3c43;
+$muted: #6e6e80;
+$line: #ececf1;
+$soft: #f4f4f6;
+$soft-hover: #e9e9ee;
+$chip: rgba(255, 255, 255, .78);
+$shadow: 0 8px 28px rgba(0, 0, 0, .08);
+
+$primary: $theme;
+$body-bg: #ffffff;
+$body-color: $ink;
+$font-family-sans-serif: "Pretendard", "Noto Sans KR", -apple-system, sans-serif;
+$font-size-root: 16px;
+$navbar-bg: $body-bg;
+$navbar-fg: $ink;
+$navbar-hl: $ink;
+$link-color: $accent-text;
+$sidebar-bg: $body-bg;
+$sidebar-fg: $ink;
+$sidebar-hl: $ink;
+$footer-bg: $body-bg;
+$code-block-bg: $soft;
+$border-radius: 8px;
+
+/*-- scss:rules --*/

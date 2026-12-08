@@ -1,0 +1,9 @@
+# 영어로 번역할 한국어 원본 (프로젝트 루트 기준 glob, 한 줄에 하나)
+# 책 전체를 열려면 books/sim2real/*.qmd 처럼 넓히면 된다.
+index.qmd
+about.qmd
+books/index.qmd
+blog/index.qmd
+books/sim2real/index.qmd
+books/sim2real/ch03.qmd
+blog/posts/*/index.md

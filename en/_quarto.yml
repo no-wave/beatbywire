@@ -1,0 +1,61 @@
+# 영어판. 본문은 tools/translate.py 가 한국어 원본에서 만든다.
+# 이 파일과 blog/*.ejs 만 사람이 관리한다.
+project:
+  type: website
+  output-dir: ../_site/en
+
+lang: en
+
+website:
+  title: "beat by wire"
+  description: "Hands-on books and notes on Physical AI and data science"
+  site-url: https://beatbywire.com/en
+  page-navigation: true
+  back-to-top-navigation: true
+  search:
+    location: navbar
+    type: overlay
+  navbar:
+    left:
+      - href: about.qmd
+        text: About
+      - text: Book
+        menu:
+          - href: books/index.qmd
+            text: All books
+          - text: "---"
+          - href: books/sim2real/index.qmd
+            text: "Hands-on Sim2Real for Physical AI"
+      - href: blog/index.qmd
+        text: Blog
+    right:
+      - text: "GitHub ↗"
+        href: https://github.com/no-wave
+  sidebar:
+    - id: sim2real
+      title: "Hands-on Sim2Real for Physical AI"
+      style: docked
+      contents:
+        - books/sim2real/index.qmd
+        - section: "Part 1 What Simulators Lie About"
+          contents:
+            - books/sim2real/ch03.qmd
+  page-footer:
+    left: "© 2026 NOWAVE"
+    right: "Built with [Quarto](https://quarto.org)"
+    border: false
+
+format:
+  html:
+    theme:
+      light: [cosmo, ../assets/light.scss, ../assets/common.scss]
+      dark: [cosmo, ../assets/dark.scss, ../assets/common.scss]
+    respect-user-color-scheme: true
+    toc: true
+    toc-title: "On this page"
+    include-after-body: ../assets/lang.html
+    code-copy: true
+    code-overflow: wrap
+    highlight-style:
+      light: github
+      dark: github-dark

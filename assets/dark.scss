@@ -1,0 +1,44 @@
+/* 다크 모드 색. 검은 배경에서는 #19C690 을 글자에도 그대로 쓴다. */
+/*-- scss:defaults --*/
+$theme: #19C690;
+$accent-text: #19C690;
+$on-theme: #0d0d0d;
+$ink: #ececf1;
+$ink2: #c5c5d2;
+$muted: #8e8ea0;
+$line: #2a2a30;
+$soft: #1c1c20;
+$soft-hover: #26262b;
+$chip: rgba(13, 13, 13, .62);
+$shadow: 0 8px 28px rgba(0, 0, 0, .5);
+
+$primary: $theme;
+$body-bg: #0b0b0c;
+$body-color: $ink;
+$font-family-sans-serif: "Pretendard", "Noto Sans KR", -apple-system, sans-serif;
+$font-size-root: 16px;
+$navbar-bg: $body-bg;
+$navbar-fg: $ink;
+$navbar-hl: $ink;
+$link-color: $accent-text;
+$sidebar-bg: $body-bg;
+$sidebar-fg: $ink;
+$sidebar-hl: $ink;
+$footer-bg: $body-bg;
+$code-block-bg: #141417;
+$border-radius: 8px;
+$table-border-color: $line;
+$dropdown-bg: #151518;
+$dropdown-link-color: $ink;
+$input-bg: #151518;
+
+/*-- scss:rules --*/
+// 가장 밝은 배너는 검은 배경에서 튀므로 한 단계 가라앉힌다
+.pf-g3 { background: radial-gradient(110% 130% at 15% 15%, #3fd9a8 0%, transparent 50%), linear-gradient(110deg, #0f3d33, #137a5c 50%, #19C690); }
+.pf-thumb span { color: #ececf1; }
+
+// 실행 결과 그림은 흰 배경으로 저장돼 있어 둥근 흰 카드로 감싼다
+.cell-output-display img { background: #fff; border-radius: 12px; padding: 10px; }
+
+// 실행 결과 글자(print 출력)
+.cell-output pre, .cell-output code, .cell-output-stdout pre { color: $ink2; background: transparent; }
