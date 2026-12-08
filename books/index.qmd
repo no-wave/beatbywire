@@ -7,6 +7,8 @@ title-block-style: none
 sidebar: false
 ---
 
+<!-- tools/books.py 가 books/_books.yml 로 만든다. 직접 고치지 않는다. -->
+
 ```{=html}
 <section class="page-head">
   <div class="h1">Book</div>
@@ -14,7 +16,20 @@ sidebar: false
 </section>
 
 <section class="home-section narrow">
+  <div class="sec-head"><h2>Physical AI 시리즈</h2></div>
   <div class="pf-list">
+    <div class="pf-item is-static">
+      <div class="pf-thumb pf-g1"><span>Physical AI 시리즈 1권</span></div>
+      <div class="pf-date">출간 완료</div>
+      <div class="pf-title">월드 파운데이션 모델 쿡북</div>
+      <p class="pf-desc">World Foundation Model을 Python으로 다루는 쿡북이다.</p>
+    </div>
+    <div class="pf-item is-static">
+      <div class="pf-thumb pf-g2"><span>Physical AI 시리즈 2권</span></div>
+      <div class="pf-date">출간 완료</div>
+      <div class="pf-title">핸즈온 Vision Language Action 모델</div>
+      <p class="pf-desc">ACT·Diffusion Policy부터 VLA까지 직접 학습시킨다.</p>
+    </div>
     <a class="pf-item" href="sim2real/index.html">
       <div class="pf-thumb pf-g0"><span>Physical AI 시리즈 3권</span></div>
       <div class="pf-date">5부 18장 · 1부 공개 중</div>

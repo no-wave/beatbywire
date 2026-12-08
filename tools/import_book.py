@@ -8,6 +8,11 @@
   # 장별 파일 폴더 (bookforge/redbook 의 장별 .html, .md, .docx)
   python tools/import_book.py vla --title "핸즈온 VLA" --chapters ~/books/vla/docs
 
+  # 시리즈 책: 원고를 sources/<시리즈>/<권번호>-<slug>/ 에 두면 시리즈·권 번호를 경로에서 읽는다
+  python tools/import_book.py sim2real --title "Physical AI 핸즈온 Sim2Real" \
+      --docx sources/physical-ai/03-sim2real/sim2real.docx --chapter-level 2
+  # 경로와 다르게 주려면 --series physical-ai --volume 3
+
   # 노트북: 로컬 폴더 또는 GitHub 레포 (원고와 함께 또는 따로)
   python tools/import_book.py sim2real --notebooks ~/books/sim2real/jupyter
   python tools/import_book.py sim2real --notebooks https://github.com/no-wave/sim2real
@@ -17,7 +22,9 @@
   books/<slug>/chNN.qmd         장 (front matter 에 제목)
   books/<slug>/media/           원고 속 그림
   books/<slug>/nbNN_*.ipynb     노트북 (실행 결과 그대로)
-  _quarto.yml                   Book 메뉴와 책 사이드바를 갱신 (장 뒤에 같은 번호의 노트북)
+  _quarto.yml                   책 사이드바를 갱신 (장 뒤에 같은 번호의 노트북)
+  books/_books.yml              책 항목을 넣거나 고친다 (시리즈·권 번호·제목)
+  Book 메뉴(한·영), books/index.qmd  tools/books.py 로 다시 만든다
 
 --chapter-level: 장 제목의 제목 수준. 부(Part)가 제목1, 장이 제목2 이면 2.
 """
@@ -25,11 +32,15 @@ import argparse
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
 import nbformat
 import yaml
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import books as catalog  # noqa: E402  tools/books.py
 
 ROOT = Path(__file__).resolve().parent.parent
 HEAD = re.compile(r"^(#{1,6})\s+(.*?)\s*(\{[^}]*\})?\s*$")
@@ -135,14 +146,54 @@ def sidebar(slug, title, book):
 
 
 def update_config(slug, title, book):
+    """website.sidebar 블록만 바꾼다. 파일의 나머지 서식은 건드리지 않는다."""
     cfg_path = ROOT / "_quarto.yml"
-    cfg = yaml.safe_load(cfg_path.read_text())
-    site = cfg["website"]
-    site["sidebar"] = [s for s in site.get("sidebar", []) if s["id"] != slug] + [sidebar(slug, title, book)]
-    menu = next(i for i in site["navbar"]["left"] if i.get("text") == "Book")["menu"]
-    href = f"books/{slug}/index.qmd"
-    any(i.get("href") == href for i in menu) or menu.append({"href": href, "text": title})
-    cfg_path.write_text(yaml.safe_dump(cfg, allow_unicode=True, sort_keys=False, width=1000))
+    text = cfg_path.read_text()
+    bars = yaml.safe_load(text)["website"].get("sidebar", [])
+    bars = [s for s in bars if s["id"] != slug] + [sidebar(slug, title, book)]
+    start = next(i for i, l in enumerate(text.splitlines()) if re.match(r"  sidebar:\s*$", l))
+    cfg_path.write_text(catalog.replace_block(text, start, bars))
+
+
+def from_sources(path):
+    """sources/<시리즈>/<NN>-<slug>/... 이면 (시리즈, 권 번호), sources/<slug>/... 이면 (None, None)."""
+    try:
+        parts = Path(path).expanduser().resolve().relative_to(ROOT / "sources").parts
+    except ValueError:
+        return None, None
+    dirs = parts if Path(path).expanduser().is_dir() else parts[:-1]
+    m = re.match(r"(\d+)[-_ ]", dirs[1]) if len(dirs) >= 2 else None
+    return (dirs[0], int(m[1])) if m else (None, None)
+
+
+def update_catalog(slug, title, series, volume, fallback):
+    """books/_books.yml 의 책 항목을 넣거나 고친다. 없는 시리즈는 id 를 제목 삼아 만든다."""
+    data = catalog.load()
+    if series and not any(s["id"] == series for s in data["series"]):
+        data["series"].append({"id": series, "title": series})
+        print(f"새 시리즈 '{series}' 를 books/_books.yml 에 넣었다. title·title_en 을 고쳐 두자")
+    entry = next((b for b in data["books"] if b.get("slug") == slug), None)
+    if entry is None and series and volume:
+        # 웹에 올리기 전부터 목록에 있던 같은 권(링크 없는 카드)을 이어받는다
+        entry = next((b for b in data["books"] if b.get("series") == series
+                      and b.get("volume") == volume and not b.get("slug")), None)
+    if entry is None:
+        entry = {}
+        data["books"].append(entry)
+        print("books/_books.yml 에 새 책을 넣었다. status·desc·tags·title_en 을 채워 두자")
+    if not entry.get("slug"):
+        entry["status"] = "공개 중"  # 웹에 처음 올라가는 책 (준비 중·출간 완료 카드였어도)
+    series and entry.update(series=series)
+    volume and entry.update(volume=volume)
+    # --title 을 주면 그것을, 아니면 목록의 제목을, 그것도 없으면 표지 제목을 쓴다
+    entry.update(slug=slug, title=title or entry.get("title") or fallback)
+    entry.pop("soon", None)
+    order = ["series", "volume", "slug", "title", "title_en", "status", "soon", "desc", "tags", "thumb"]
+    new = {k: entry[k] for k in order if k in entry} | {k: v for k, v in entry.items() if k not in order}
+    entry.clear()
+    entry.update(new)
+    catalog.save(data)
+    catalog.main()
 
 
 def main():
@@ -153,6 +204,8 @@ def main():
     ap.add_argument("--chapter-level", type=int, default=1)
     ap.add_argument("--chapters", type=Path, help="장별 파일 폴더 (.html/.md/.docx)")
     ap.add_argument("--notebooks", help="노트북 폴더 또는 GitHub 레포 주소")
+    ap.add_argument("--series", help="시리즈 id (books/_books.yml). 없으면 sources/ 경로에서 읽는다")
+    ap.add_argument("--volume", type=int, help="시리즈 안 권 번호. 없으면 sources/ 경로에서 읽는다")
     a = ap.parse_args()
 
     book = ROOT / "books" / a.slug
@@ -172,7 +225,9 @@ def main():
         print("노트북:")
         import_notebooks(book, a.notebooks)
     update_config(a.slug, title, book)
-    print("_quarto.yml 의 Book 메뉴와 사이드바를 갱신했다. books/index.qmd 와 홈의 책 카드는 직접 추가한다.")
+    series, volume = from_sources(a.docx or a.chapters or ".")
+    update_catalog(a.slug, a.title, a.series or series, a.volume or volume, title)
+    print("책 사이드바·books/_books.yml·Book 메뉴·책 목록을 갱신했다. 홈의 시리즈 카드는 직접 고친다.")
 
 
 if __name__ == "__main__":

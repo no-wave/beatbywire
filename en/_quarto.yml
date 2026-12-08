@@ -23,9 +23,10 @@ website:
         menu:
           - href: books/index.qmd
             text: All books
-          - text: "---"
+          - text: '---'
+          - text: Physical AI series
           - href: books/sim2real/index.qmd
-            text: "Hands-on Sim2Real for Physical AI"
+            text: Vol. 3 · Hands-on Sim2Real for Physical AI
       - href: blog/index.qmd
         text: Blog
     right:

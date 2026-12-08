@@ -31,16 +31,29 @@ quarto preview
 ## 책 추가 (Google Docs / Word + 노트북)
 
 ```bash
-# 원고: Google Docs 는 파일 > 다운로드 > .docx 로 받아 sources/ 에 둔다
+# 원고: Google Docs 는 파일 > 다운로드 > .docx 로 받아 sources/ 아래 책 폴더에 둔다
 python tools/import_book.py sim2real --title "Physical AI 핸즈온 Sim2Real" \
-    --docx sources/sim2real.docx --chapter-level 2 \
+    --docx sources/physical-ai/03-sim2real/sim2real.docx --chapter-level 2 \
     --notebooks https://github.com/no-wave/<노트북 레포>    # 또는 로컬 폴더
 ```
+
+원고 폴더는 책마다 하나씩 만든다.
+
+```
+sources/physical-ai/03-sim2real/   시리즈 책: <시리즈 id>/<권 번호>-<slug>
+sources/robot-notes/               단권 책: <slug>
+```
+
+- 시리즈 경로에서 시리즈와 권 번호를 읽어 `books/_books.yml` 에 적는다. 경로와 다르게 주려면 `--series`, `--volume` 을 쓴다.
+- 사이트에는 시리즈와 상관없이 `books/<slug>/` 로 들어간다. 시리즈를 바꿔도 책 주소는 그대로다.
+- Book 메뉴는 시리즈 이름을 소제목으로 묶고 권 순서로 놓는다. 책 목록 페이지(`books/index.qmd`)도 시리즈별 카드로 다시 만든다.
+- 웹에 올리지 않은 책(출간 완료·준비 중)도 `books/_books.yml` 에 넣으면 링크 없는 카드로 보인다. 같은 시리즈·권 번호의 책을 가져오면 그 카드를 이어받는다.
+- 카드 문구(`status`, `desc`, `tags`)와 영어 제목(`title_en`)은 `books/_books.yml` 에서 고치고 `python tools/books.py` 를 실행한다.
 
 - 제목1(또는 `--chapter-level` 수준) 마다 장 하나(`chNN.qmd`)로 나눈다. 장 제목의 "N장"을 파일 번호로 쓴다.
 - 부(장보다 한 단계 위 제목)는 사이드바 섹션이 된다. 그림은 `media/` 로, 수식은 LaTeX 로 바뀐다.
 - 노트북은 실행 결과 그대로 복사하고, 같은 번호의 장 바로 뒤에 붙인다 (`nb03_*.ipynb` → 3장 뒤).
-- `_quarto.yml` 의 Book 메뉴와 사이드바는 자동으로 갱신된다. 책 카드(`books/index.qmd`, 홈)는 직접 추가한다.
+- 책 사이드바, Book 메뉴(한·영), 책 목록 카드는 자동으로 갱신된다. 홈의 시리즈 카드만 직접 고친다.
 - 장별 파일 폴더(.html/.md/.docx)는 `--chapters <폴더>` 로 가져온다.
 - Claude Code 에서는 `/import-book` 명령으로 이 과정을 한 번에 진행한다.
 

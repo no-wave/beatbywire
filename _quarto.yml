@@ -31,9 +31,10 @@ website:
         menu:
           - href: books/index.qmd
             text: 전체 책
-          - text: "---"
+          - text: '---'
+          - text: Physical AI 시리즈
           - href: books/sim2real/index.qmd
-            text: "Physical AI 핸즈온 Sim2Real"
+            text: 3권 · Physical AI 핸즈온 Sim2Real
       - href: blog/index.qmd
         text: 블로그
     right:
