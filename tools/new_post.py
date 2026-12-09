@@ -5,7 +5,7 @@
   python tools/new_post.py sources/blog/friction-test.md --slug friction-test --date 2026-12-09
 
   # 글 폴더에 Word 를 직접 넣었으면 그 자리에서 바꾼다 (날짜·slug 는 폴더 이름에서)
-  python tools/new_post.py blog/posts/2026-12-08-xster-enterprise/원고.docx --masthead
+  python tools/new_post.py blog/posts/2026-12-09-llmd-routing/원고.docx --masthead
 
 결과
   blog/posts/<날짜>-<slug>/index.md   front matter(title·description·date·categories·image) + 본문
