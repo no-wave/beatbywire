@@ -114,28 +114,28 @@
     "href": "about.html",
     "title": "About",
     "section": "",
-    "text": "This site publishes technical books on Physical AI and data science online, and hosts a blog that records what comes up during the writing process.\n\nBook: Each book can be read chapter by chapter. Theory chapters are paired with hands-on notebooks.\nBlog: Experiments, tools, and thoughts that did not fit in the books, on any topic."
+    "text": "This site publishes technical books on Physical AI and data science on the web, and hosts a blog that records what comes up during the writing process.\n\nBook: Each book can be read chapter by chapter. Every theory chapter is paired with a hands-on notebook.\nBlog: Experiments, tools, and thoughts that did not fit in the books, on any topic."
   },
   {
     "objectID": "about.html#about-this-site",
     "href": "about.html#about-this-site",
     "title": "About",
     "section": "",
-    "text": "This site publishes technical books on Physical AI and data science online, and hosts a blog that records what comes up during the writing process.\n\nBook: Each book can be read chapter by chapter. Theory chapters are paired with hands-on notebooks.\nBlog: Experiments, tools, and thoughts that did not fit in the books, on any topic."
+    "text": "This site publishes technical books on Physical AI and data science on the web, and hosts a blog that records what comes up during the writing process.\n\nBook: Each book can be read chapter by chapter. Every theory chapter is paired with a hands-on notebook.\nBlog: Experiments, tools, and thoughts that did not fit in the books, on any topic."
   },
   {
     "objectID": "about.html#writing-principles",
     "href": "about.html#writing-principles",
     "title": "About",
-    "section": "Writing principles",
-    "text": "Writing principles\n\nEvery claim is checked with code that has actually been run.\nYou can follow along without a physical robot, because public datasets and simulators stand in for one.\nWhen a result differs from what was expected, that difference becomes the focus of the text."
+    "section": "Writing Principles",
+    "text": "Writing Principles\n\nEvery claim is verified with code that has actually been run.\nYou can follow along without a physical robot, because public datasets and simulators stand in for one.\nWhen a result differs from what was expected, that difference becomes the center of the text."
   },
   {
     "objectID": "about.html#contact",
     "href": "about.html#contact",
     "title": "About",
     "section": "Contact",
-    "text": "Contact\n\nEmail: jangleviva9@me.com\nGitHub: github.com/no-wave\nLinkedIn: [LinkedIn/josh-ko-kr] (https://www.linkedin.com/in/josh-ko-kr)"
+    "text": "Contact\n\nEmail: jangleviva9@me.com\nGitHub: github.com/no-wave\nLinkedIn: LinkedIn/josh-ko-kr"
   },
   {
     "objectID": "books/sim2real/index.html",
