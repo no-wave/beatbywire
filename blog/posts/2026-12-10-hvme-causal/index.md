@@ -296,14 +296,14 @@ hvme가 만능은 아니다. 쓰기 전에 네 가지를 알아 두어야 한다
 앞으로는 한국어 문장을 읽는 힘을 키우는 학습과 평가셋 검수를 이어 갈 계획이다. 각 팀의 문제에 맞춘 시연이나 사내 에이전트 연동을 상의하려면 아래로 연락하면 된다.
 
 
-### 참고 자료
+## References
 
-hvme 저장소 v0.1.2(github.com/namuax/hvme) · PyPI(pypi.org/project/hvme)
+* hvme 저장소 v0.1.2 (<https://github.com/namuax/hvme>) · PyPI (<https://pypi.org/project/hvme>)
 
-hvme 모델(huggingface.co/namuax) --- hvme-lm-9b, hvme-lm-4b, hvme-fast-4b, hvme-router-4b
+* hvme 모델 (<https://huggingface.co/namuax>) --- hvme-lm-9b, hvme-lm-4b, hvme-fast-4b, hvme-router-4b
 
-Qwen, Qwen3.5 모델 카드(huggingface.co/Qwen)
+* Qwen, Qwen3.5 모델 카드 (<https://huggingface.co/Qwen>)
 
-Jin et al., \"CLadder: Assessing Causal Reasoning in Language Models\" (NeurIPS 2023)
+* Jin et al., "CLadder: Assessing Causal Reasoning in Language Models" (NeurIPS 2023)
 
-Chen et al., \"Causal Evaluation of Language Models\" (arXiv:2405.00622, 2024)
+* Chen et al., "Causal Evaluation of Language Models" (arXiv:2405.00622, 2024)

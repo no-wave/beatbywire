@@ -169,12 +169,12 @@ Xster가 푸는 문제는 분명하다. 이미 있는 GPU를 여러 사람이 �
 
 지금은 서버 한 대까지다. 이 범위 안에서 나눠 쓰는 규칙을 먼저 자리 잡게 하면, 다루는 자원이 늘어도 같은 방식으로 넓혀 갈 수 있다. Xster는 GPU 서버와 함께 설치된 일체형(Xster Appliance)으로도, 보유한 서버에 올리는 소프트웨어로도 쓸 수 있다. 에이전트 플랫폼 NAA와 결합하면 NAAX가 된다.
 
-**문의** --- www.namuax.com
+**문의** --- <https://www.namuax.com>
 
-### 참고 자료
+## References
 
-나무에이엑스 AI본부, 「llm-d: GPU를 늘리기 전에 라우터부터」(2026년 11월 TECH News Letter)
+* 나무에이엑스 AI본부, 「llm-d: GPU를 늘리기 전에 라우터부터」(2026년 11월 TECH News Letter)
 
-NVIDIA, Multi-Instance GPU User Guide(docs.nvidia.com/datacenter/tesla/mig-user-guide)
+* NVIDIA, Multi-Instance GPU User Guide (<https://docs.nvidia.com/datacenter/tesla/mig-user-guide>)
 
-llm-d 프로젝트(llm-d.ai) · vLLM 프로젝트(docs.vllm.ai)
+* llm-d 프로젝트 (<https://llm-d.ai>) · vLLM 프로젝트 (<https://docs.vllm.ai>)

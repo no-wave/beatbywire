@@ -187,7 +187,7 @@ llm-d 에는 기본 라우팅 말고도 더 정교한 라우팅, KV 캐시를 CP
 <tr>
 <td><p><strong>나무AX 와 함께 시작하기</strong></p>
 <p>나무AX 는 이번과 같은 실측 체계로 고객 환경의 <strong>요청 공유 비율과 GPU 연결 조건</strong>을 먼저 진단하고, 효과가 확인된 기능부터 단계적으로 적용하는 llm-d 도입을 지원한다. AI 인프라 운영 솔루션 Xster 와 연계하면 MIG 기반 GPU 할당 위에서 llm-d 분산 추론을 함께 운영할 수 있다.</p>
-<p>도입 상담은 나무AX 영업 담당자 또는 www.namuax.com 으로 문의해 주시기 바란다.</p></td>
+<p>도입 상담은 나무AX 영업 담당자 또는 <a href="https://www.namuax.com">www.namuax.com</a> 으로 문의하면 된다.</p></td>
 </tr>
 </tbody>
 </table>

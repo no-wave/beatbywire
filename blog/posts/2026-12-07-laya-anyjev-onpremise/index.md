@@ -226,18 +226,18 @@ STAGE 1은 생각보다 강했고, STAGE 2는 생각보다 약했으며, STAGE 3
 
 나무에이엑스는 이번 실측을 바탕으로 NAA 라우터의 confidence 경로를 첫 토큰 확률로 바꾸고, 실제 라우팅 로그로 평가셋과 증류(distillation) 데이터를 쌓는 중이다.
 
-### 참고 자료
+## References
 
-NAMUAX Engineering Note 2026년 9월호, \"말하지 않고 결정하는 AI, Jev 활용법\"
+* NAMUAX Engineering Note 2026년 9월호, "말하지 않고 결정하는 AI, Jev 활용법"
 
-TypeSafe AI 공식 문서 docs.typesafe.ai --- Jev 1.13.0 요청·응답 형식과 요금
+* TypeSafe AI 공식 문서 <https://docs.typesafe.ai> --- Jev 1.13.0 요청·응답 형식과 요금
 
-Convai Innovations, Laya 저장소와 모델 카드(huggingface.co/convaiinnovations/laya-multilingual)
+* Convai Innovations, Laya 저장소와 모델 카드 (<https://huggingface.co/convaiinnovations/laya-multilingual>)
 
-Qwen, Qwen3.5-4B 모델 카드(huggingface.co/Qwen/Qwen3.5-4B)
+* Qwen, Qwen3.5-4B 모델 카드 (<https://huggingface.co/Qwen/Qwen3.5-4B>)
 
-Nokia Applied Research, AnyJev 저장소(github.com/nokia-applied-research/AnyJev)
+* Nokia Applied Research, AnyJev 저장소 (<https://github.com/nokia-applied-research/AnyJev>)
 
-KLUE 벤치마크(github.com/KLUE-benchmark/KLUE) · NSMC(github.com/e9t/nsmc)
+* KLUE 벤치마크 (<https://github.com/KLUE-benchmark/KLUE>) · NSMC (<https://github.com/e9t/nsmc>)
 
-Guo et al., \"On Calibration of Modern Neural Networks\" (ICML 2017)
+* Guo et al., "On Calibration of Modern Neural Networks" (ICML 2017)
