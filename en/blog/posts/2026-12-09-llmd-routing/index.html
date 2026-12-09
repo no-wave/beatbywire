@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 <meta name="author" content="NOWAVE">
-<meta name="description" content="llm-d distributed inference serving, with efficiency measured directly on the same four H200 GPUs">
+<meta name="description" content="llm-d distributed inference serving, with efficiency measured on the same four H200s">
 
 <title>llm-d: Fix the Router Before Adding GPUs – beat by wire</title>
 <style>
@@ -340,7 +340,7 @@ ul.task-list li input[type="checkbox"] {
 
 <div>
   <div class="description">
-    llm-d distributed inference serving, with efficiency measured directly on the same four H200 GPUs
+    llm-d distributed inference serving, with efficiency measured on the same four H200s
   </div>
 </div>
 
@@ -369,9 +369,9 @@ ul.task-list li input[type="checkbox"] {
 </header>
 
 
-<p>Anyone running a generative AI service hits the same problem every time usage grows. When responses start to slow down, the first fix that comes to mind is buying more GPUs. But GPUs are expensive, and they take time to procure. So we asked a slightly different question: is there a way to handle more requests with the GPUs we already have?</p>
-<p>We deployed <strong>llm-d 1.0</strong>, a Kubernetes-based distributed inference stack, on a single GPU server and measured it side by side with a <strong>standalone vLLM deployment</strong>, the setup many companies use: several vLLM servers behind an ordinary Kubernetes Service. The point of this measurement is how much the results change when only the way requests are distributed changes, with the same GPUs, the same model, and the same load.</p>
-<p>The short version: without adding a single GPU, just by swapping the router, throughput that meets the quality targets (goodput) rose by 46%. We also found a feature that actually made things worse in this environment. Knowing under which conditions a feature doesn’t help matters just as much when deciding whether to adopt it, so we have included those results as well.</p>
+<p>Anyone running a generative AI service hits the same problem every time users grow. When responses slow down, the first fix that comes to mind is adding more GPUs. But GPUs are expensive, and they take time to procure. So we reframed the question: is there a way to handle more requests with the GPUs we already have?</p>
+<p>We deployed <strong>llm-d 1.0</strong>, a Kubernetes-based distributed inference stack, on a single GPU server and measured it side by side with a <strong>standalone vLLM deployment</strong>, the setup many companies use: several vLLM servers behind a plain Kubernetes Service. The core question of this test is how much the results change when only the way requests are distributed changes, with the same GPUs, the same model, and the same load.</p>
+<p>The short version: without adding a single GPU, and by changing only the router, goodput (throughput that meets the quality targets) rose by 46%. We also found features that actually hurt in this environment. Knowing the conditions under which a feature does not help matters just as much when deciding whether to adopt it, so we include those results as well.</p>
 <table>
 <colgroup>
 <col style="width: 24%">
@@ -428,7 +428,7 @@ ul.task-list li input[type="checkbox"] {
 </tr>
 </tbody>
 </table>
-<p>llm-d default routing vs.&nbsp;standalone vLLM, on the same 4 GPUs, the same model, and the same load</p>
+<p>llm-d default routing vs.&nbsp;standalone vLLM, with the same 4 GPUs, the same model, and the same load</p>
 <table>
 <colgroup>
 <col style="width: 100%">
@@ -437,28 +437,28 @@ ul.task-list li input[type="checkbox"] {
 <tr>
 <td>
 <p>
-<strong>AI Division in-house measurement environment</strong>
+<strong>In-house measurement environment, AI Division</strong>
 </p>
 <p>
-Measurements were run on a single server with four NVIDIA H200 NVL GPUs (141 GB each). The server has no NVLink between GPUs and no RDMA, so all GPU-to-GPU communication goes over PCIe. This matters later when interpreting the results of some features.
+We ran the measurements on a single server with four NVIDIA H200 NVL GPUs (141 GB each). The server has no NVLink between GPUs and no RDMA, so all GPU-to-GPU communication goes over PCIe. This condition is an important clue when interpreting the results of some features later on.
 </p>
 <p>
-The software was llm-d 1.0 (EPP 1.0.0), vLLM 0.31.0, k3s v1.37.2, NVIDIA GPU Operator v26.7.2, and Gateway API Inference Extension v1.6.2. The model was Qwen3-32B-FP8, deployed as two replicas (TP2). Qwen3-30B-A3B was used only for the MoE comparison.
+The software was llm-d 1.0 (EPP 1.0.0), vLLM 0.31.0, k3s v1.37.2, NVIDIA GPU Operator v26.7.2, and Gateway API Inference Extension v1.6.2. The model was Qwen3-32B-FP8, split across two replicas (TP2). Qwen3-30B-A3B was used only for the MoE comparison.
 </p>
 <p>
-The workload matches the nightly measurement of the benchmark published by llm-d (Prism). Each request consists of one of 150 distinct 6000-token system prompts plus a 1200-token question, and produces 1000 output tokens. The load was raised in 12 steps from 1 to 9 requests per second, holding each step for 5 minutes.
+The workload matches the nightly measurements of the benchmark published by llm-d (Prism). Each request consists of a 6000-token system prompt (one of 150 variants) and a 1200-token question, and produces 1000 output tokens. The load rises through 12 steps from 1 to 9 requests per second, with each step lasting 5 minutes.
 </p>
 <p>
-The most important metric in this article is <strong>goodput</strong>. It counts only requests whose first token arrived within 2 seconds and whose subsequent tokens followed within 100 ms each, and reports how many such requests were served per second. High throughput means nothing to users if responses arrive late.
+The most important metric in this article is <strong>goodput</strong>. It counts only requests whose first token arrives within 2 seconds and whose subsequent tokens each follow within 100 ms, and reports how many such requests were handled per second. High throughput means nothing to users if responses are late.
 </p>
 </td>
 </tr>
 </tbody>
 </table>
-<p><strong>01 Why a plain Service isn’t enough</strong></p>
-<p>Ordinary web requests are short and don’t need to carry memory of earlier requests. Spreading them evenly across several servers, as a Kubernetes Service does, works well enough. LLM requests are different. Length and processing time vary widely from request to request, and each server keeps the context it has already read in GPU memory as a KV cache. If a request goes to a server that has already read the same system prompt, that part doesn’t need to be recomputed. A Service knows nothing of this and distributes connections at random.</p>
-<p>As a result, each server computes the same prompt separately, and when cache space runs short, in-flight requests get evicted and recomputed. llm-d targets exactly this point by placing in front a router that looks at both the request content and the server state when choosing where to send a request. The default routing (optimized-baseline) first picks as candidates the servers whose cache already holds the beginning of the request, then sends the request to the one with the least work in progress. <strong>The GPU and vLLM settings are untouched; only the way requests are routed changes.</strong></p>
-<p>The figure below shows the three serving approaches compared in this measurement, with representative numbers for each.</p>
+<p><strong>01 Why a plain Service is not enough</strong></p>
+<p>An ordinary web request is short and does not need to carry memory of earlier requests. So simply spreading requests evenly across servers, as a Kubernetes Service does, works well enough. LLM requests are different. Length and processing time vary widely from request to request, and servers keep previously read context in GPU memory as a KV cache. Sending a request to a server that has already read the same system prompt means that part need not be recomputed, but a Service knows nothing about this and distributes connections at random.</p>
+<p>As a result, each server computes the same prompt separately, and when cache space runs short, requests already in progress get evicted and recomputed. llm-d targets exactly this point by placing in front a router that looks at both the request content and server state to pick a destination. The default routing (optimized-baseline) first picks as candidates the servers whose cache already holds the beginning of the request, then sends the request to the one with the least work in progress. <strong>The GPUs and vLLM settings stay the same; only the way requests are routed changes.</strong></p>
+<p>The figure below summarizes the three serving approaches compared in this test and a representative number for each.</p>
 <div class="quarto-figure quarto-figure-center">
 <figure class="figure">
 <p><img src="./media/image1.png" title="Representative numbers for three serving approaches on the same four GPUs" class="img-fluid figure-img"></p>
@@ -466,8 +466,8 @@ The most important metric in this article is <strong>goodput</strong>. It counts
 </figure>
 </div>
 <p><strong>Figure 1</strong> Representative numbers for three serving approaches on the same four GPUs</p>
-<p><strong>02 What changed with only the router swapped</strong></p>
-<p>At 3 requests per second, where the load is comfortable, the two configurations have almost the same goodput. Even so, users already feel a difference: llm-d’s time to first token (TTFT) was less than a third, and the interval between streamed tokens (TPOT) was about half. The real difference appeared as load increased. The table below lines up the two configurations at each load step.</p>
+<p><strong>02 What changed when only the router changed</strong></p>
+<p>At 3 requests per second, where the load is comfortable, the goodput of the two setups is almost identical. Even so, users already feel a difference in speed: llm-d’s time to first token (TTFT) was less than a third, and the interval between streamed tokens (TPOT) was about half. The real difference appeared as load increased. The table below puts the two setups side by side at each load step.</p>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 13%">
@@ -480,7 +480,7 @@ The most important metric in this article is <strong>goodput</strong>. It counts
 <thead>
 <tr class="header">
 <th><strong>Target load</strong></th>
-<th><strong>Configuration</strong></th>
+<th><strong>Setup</strong></th>
 <th><strong>Output tokens/s</strong></th>
 <th><strong>TTFT median / p99</strong></th>
 <th><strong>TPOT median</strong></th>
@@ -538,26 +538,26 @@ The most important metric in this article is <strong>goodput</strong>. It counts
 </tr>
 </tbody>
 </table>
-<p>At 4 requests per second, the standalone vLLM configuration took 11 seconds on average to deliver the first token, and only 29% of requests met the quality targets. At 4.5 requests per second that share fell to 18%. Under the same load, llm-d kept TTFT in the 0.2-second range and served 92% of requests within the targets. In other words, <strong>the point where the service starts to break down moved from 3~4 requests per second to 5~6.</strong> Figure 2 shows this shift across the full range of load.</p>
+<p>At 4 requests per second, the standalone vLLM setup took a median of 11 seconds to deliver the first token, and only 29% of requests met the quality targets. At 4.5 requests per second, that share fell to 18%. Under the same load, llm-d kept TTFT in the 0.2-second range and handled 92% of requests within the targets. In other words, <strong>the point where the service starts to break down moved from 3~4 requests per second to 5~6</strong>. Figure 2 shows this change across the full load range.</p>
 <div class="quarto-figure quarto-figure-center">
 <figure class="figure">
-<p><img src="./media/image2.png" title="Median TTFT by target load (left, log axis) and output throughput (right). Red: standalone vLLM; blue and green: llm-d default routing (default and calibrated values)" class="img-fluid figure-img"></p>
-<figcaption>Median TTFT by target load (left, log axis) and output throughput (right). Red: standalone vLLM; blue and green: llm-d default routing (default and calibrated values)</figcaption>
+<p><img src="./media/image2.png" title="Median TTFT by target load (left, log scale) and output throughput (right). Red is standalone vLLM; blue and green are llm-d default routing (default and calibrated values)" class="img-fluid figure-img"></p>
+<figcaption>Median TTFT by target load (left, log scale) and output throughput (right). Red is standalone vLLM; blue and green are llm-d default routing (default and calibrated values)</figcaption>
 </figure>
 </div>
-<p><strong>Figure 2</strong> Median TTFT by target load (left, log axis) and output throughput (right). Red: standalone vLLM; blue and green: llm-d default routing (default and calibrated values)</p>
-<p><strong>The source of the improvement is the cache hit rate</strong></p>
-<p>When requests are spread randomly, every server would have to hold all 150 system prompts in its cache, and GPU memory doesn’t have that much room. llm-d groups requests that use the same prompt onto the same server, raising the rate at which the beginning of a request is found directly in the cache from 53% to 83%. In this workload, 6000 of a request’s 7200 tokens are the shared prompt, so 83% is effectively the maximum attainable.</p>
-<p>This is not specific to our server. In the same measurement that llm-d published on eight H100 GPUs, a plain Service pushed time to first token past 4 seconds from 7 requests per second, while llm-d default routing held it at 0.17 seconds up to 8 requests per second. Regardless of hardware scale, for any service whose requests share a common beginning, routing alone raises the load the system can handle. Figure 3 shows the difference in the wait users actually experience at 5 requests per second, where the baseline has already collapsed.</p>
+<p><strong>Figure 2</strong> Median TTFT by target load (left, log scale) and output throughput (right). Red is standalone vLLM; blue and green are llm-d default routing (default and calibrated values)</p>
+<p><strong>The source of the gain is cache hit rate</strong></p>
+<p>If requests are spread at random, every server has to hold all 150 system prompts in its cache, but GPU memory has no room for that. llm-d groups requests that use the same prompt onto the same server, raising the share of requests whose beginning is found directly in the cache from 53% to 83%. In this workload, 6000 of the 7200 request tokens are the shared prompt, so 83% is effectively the maximum attainable.</p>
+<p>This is not specific to our server. In the same measurement that llm-d published on eight H100s, the plain Service’s time to first token exceeded 4 seconds from 7 requests per second, while llm-d default routing held 0.17 seconds up to 8 requests per second. Regardless of hardware scale, any service whose requests share a common beginning can handle a larger load through routing alone. Figure 3 shows the difference in wait time users actually experience at 5 requests per second, where the baseline has already collapsed.</p>
 <div class="quarto-figure quarto-figure-center">
 <figure class="figure">
-<p><img src="./media/image3.png" title="Median TTFT at 5 QPS, where the baseline has collapsed (seconds, log axis). Standalone vLLM 67.6 s; llm-d variants 0.3~0.5 s" class="img-fluid figure-img"></p>
-<figcaption>Median TTFT at 5 QPS, where the baseline has collapsed (seconds, log axis). Standalone vLLM 67.6 s; llm-d variants 0.3~0.5 s</figcaption>
+<p><img src="./media/image3.png" title="Median TTFT at 5 QPS, where the baseline collapses (seconds, log scale). Standalone vLLM 67.6 s; the llm-d variants 0.3~0.5 s" class="img-fluid figure-img"></p>
+<figcaption>Median TTFT at 5 QPS, where the baseline collapses (seconds, log scale). Standalone vLLM 67.6 s; the llm-d variants 0.3~0.5 s</figcaption>
 </figure>
 </div>
-<p><strong>Figure 3</strong> Median TTFT at 5 QPS, where the baseline has collapsed (seconds, log axis). Standalone vLLM 67.6 s; llm-d variants 0.3~0.5 s</p>
+<p><strong>Figure 3</strong> Median TTFT at 5 QPS, where the baseline collapses (seconds, log scale). Standalone vLLM 67.6 s; the llm-d variants 0.3~0.5 s</p>
 <p><strong>03 Which features actually helped</strong></p>
-<p>Besides default routing, llm-d offers other options: more sophisticated routing, a feature that extends the KV cache into CPU memory, and a feature that splits prompt processing and token generation onto different GPUs. We turned these features on one at a time under the same conditions. The versus-baseline column in the table below gives ratios against standalone vLLM (goodput 2.81, 3080 tokens per second). Each setting was measured once, so please keep in mind that differences of a few percent may fall within measurement error.</p>
+<p>Besides default routing, llm-d offers several other options: more sophisticated routing, a feature that extends the KV cache into CPU memory, and a feature that splits prompt processing and token generation across different GPUs. We turned these features on one at a time under the same conditions. The “vs.&nbsp;baseline” column in the table below is the ratio against standalone vLLM (goodput 2.81, 3080 tokens per second). Because each configuration was measured once, differences of a few percent may fall within measurement error, so please keep that in mind.</p>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 30%">
@@ -568,7 +568,7 @@ The most important metric in this article is <strong>goodput</strong>. It counts
 </colgroup>
 <thead>
 <tr class="header">
-<th><strong>Configuration</strong></th>
+<th><strong>Setup</strong></th>
 <th><strong>Max output tokens/s</strong></th>
 <th><strong>Peak goodput (QPS)</strong></th>
 <th><strong>Goodput / tokens vs.&nbsp;baseline</strong></th>
@@ -657,16 +657,16 @@ The most important metric in this article is <strong>goodput</strong>. It counts
 </table>
 <div class="quarto-figure quarto-figure-center">
 <figure class="figure">
-<p><img src="./media/image4.png" title="Max output tokens/s and peak goodput by configuration. The dotted line is the standalone vLLM baseline. Prefill/decode disaggregation, with goodput 0, is omitted" class="img-fluid figure-img"></p>
-<figcaption>Max output tokens/s and peak goodput by configuration. The dotted line is the standalone vLLM baseline. Prefill/decode disaggregation, with goodput 0, is omitted</figcaption>
+<p><img src="./media/image4.png" title="Max output tokens/s and peak goodput by setup. The dotted line is the standalone vLLM baseline. Prefill/decode disaggregation, with goodput 0, is omitted" class="img-fluid figure-img"></p>
+<figcaption>Max output tokens/s and peak goodput by setup. The dotted line is the standalone vLLM baseline. Prefill/decode disaggregation, with goodput 0, is omitted</figcaption>
 </figure>
 </div>
-<p><strong>Figure 4</strong> Max output tokens/s and peak goodput by configuration. The dotted line is the standalone vLLM baseline. Prefill/decode disaggregation, with goodput 0, is omitted</p>
-<p>The results fall into three groups. First, <strong>most of the improvement came from routing.</strong> The routing-family features (default routing, hardware calibration, precise indexing, predicted latency) all clustered between 4.1 and 4.4 goodput, and the differences among them were too small to rank from single measurements. Default routing alone captures most of the available gain.</p>
-<p>Second, <strong>features that widen the KV cache</strong>, such as LMCache offload and the token-aware CPU tier, stayed at a level similar to routing but did not push beyond it. In this workload, routing alone had already brought the cache hit rate close to its ceiling, so widening the cache seems to have had little left to gain.</p>
-<p>Third, <strong>features that move the KV cache out of the GPU actually hurt on this server.</strong> vLLM’s built-in CPU offload stayed at 3.23 goodput, and prefill/decode disaggregation scored 0. In the disaggregated setup, the GPU handling only token generation had a token interval of 11.4 ms, the fastest in the table, so the advantage of disaggregation itself was clear. The problem was the cost of moving the cache. Without RDMA, the cache traveled through host memory and TCP, taking about 6.5 seconds per request and several minutes to reach the first token. The effective bandwidth was 0.29 GB per second, only 0.5% of the theoretical PCIe figure. These features are designed on the assumption of a high-speed interconnect, so the first step before adopting them is to check the hardware connectivity.</p>
-<p><strong>04 MoE models were faster with expert-parallel placement</strong></p>
-<p>We also compared deployment layouts for mixture-of-experts (MoE) models, which are increasingly common. With the Qwen3-30B-A3B model on the same four GPUs, we compared tensor parallelism (TP4), which ties the four GPUs together as one, against data/expert parallelism (DP4/EP4), where each GPU runs attention independently and the expert layers are split among them, under the same load.</p>
+<p><strong>Figure 4</strong> Max output tokens/s and peak goodput by setup. The dotted line is the standalone vLLM baseline. Prefill/decode disaggregation, with goodput 0, is omitted</p>
+<p>The results fall into three groups. First, <strong>most of the improvement came from routing.</strong> All the routing-family features, including default routing, hardware calibration, precise indexing, and predicted latency, clustered between 4.1 and 4.4 goodput, and the differences among them were too small to rank from a single measurement. Default routing alone captures most of the available gain.</p>
+<p>Second, <strong>features that expand the KV cache</strong>, such as LMCache offload and the token-aware CPU tier, held roughly the same level as routing but did not push it higher. In this workload, routing alone had already brought the cache hit rate close to its ceiling, so expanding the cache further apparently had little left to give.</p>
+<p>Finally, <strong>features that move the KV cache off the GPU actually hurt on this server.</strong> vLLM’s built-in CPU offload stayed at 3.23 goodput, and prefill/decode disaggregation scored 0. In the disaggregated setup, the GPU that handled only token generation had a token interval of 11.4 ms, the fastest in the table, so the benefit of disaggregation itself was clear. The problem was the cost of moving the cache. Without RDMA, the cache traveled through host memory and TCP, taking about 6.5 seconds per request and pushing time to first token to several minutes. The effective bandwidth was 0.29 GB per second, only 0.5% of the theoretical PCIe figure. These features are designed on the assumption of a high-speed interconnect, so the right order is to check the hardware connectivity before adopting them.</p>
+<p><strong>04 MoE models ran faster with expert-parallel placement</strong></p>
+<p>We also compared placement strategies for mixture-of-experts (MoE) models, which are widely used these days. With the Qwen3-30B-A3B model on the same four GPUs, we compared tensor parallelism (TP4), which binds all four GPUs into one, against data/expert parallelism (DP4/EP4), where each GPU runs attention independently and the GPUs split only the expert layers, under the same load.</p>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 24%">
@@ -677,9 +677,9 @@ The most important metric in this article is <strong>goodput</strong>. It counts
 </colgroup>
 <thead>
 <tr class="header">
-<th><strong>Configuration</strong></th>
+<th><strong>Setup</strong></th>
 <th><strong>Max output tokens/s</strong></th>
-<th><strong>Max requests served/s</strong></th>
+<th><strong>Max requests handled/s</strong></th>
 <th><strong>Peak goodput</strong></th>
 <th><strong>TTFT / TPOT at 3 QPS</strong></th>
 </tr>
@@ -701,9 +701,9 @@ The most important metric in this article is <strong>goodput</strong>. It counts
 </tr>
 </tbody>
 </table>
-<p>Expert-parallel placement delivered <strong>43% higher output throughput, 41% more requests served, and 28% higher goodput</strong>, and stayed within the quality targets up to 9 requests per second, the highest load we measured. With tensor parallelism, the four GPUs must combine their results at every layer of the model, and on a server without NVLink all of that communication goes over PCIe, which becomes a heavy burden. With expert parallelism, communication happens only at the expert layers, so this cost is much smaller. If you serve MoE models, we recommend trying expert-parallel placement before tying GPUs together with tensor parallelism.</p>
-<p><strong>05 For operational features, the settings make or break the result</strong></p>
-<p>In real services, stable operation matters as much as performance. We therefore also measured operational scenarios separately: a mix of customer tiers, load that rises in steps, interactive requests mixed with batch jobs, and updates during live service. Load and metrics differ across scenarios, so they cannot be compared directly with the earlier tables.</p>
+<p>Expert-parallel placement delivered <strong>43% higher output throughput, 41% more requests handled, and 28% higher goodput</strong>, and stayed within the quality targets up to the highest measured load of 9 requests per second. Tensor parallelism requires the four GPUs to combine their results at every layer of the model, and on a server without NVLink all of this communication goes over PCIe, which is a heavy burden. With expert parallelism, communication happens only in the expert layers, so this cost is much smaller. If you serve MoE models, we recommend trying expert-parallel placement before binding the GPUs with tensor parallelism.</p>
+<p><strong>05 For operational features, the settings decide success or failure</strong></p>
+<p>In real services, stable operation matters as much as performance. So we also measured operational scenarios separately: split customer tiers, load that rises in steps, interactive requests mixed with batch jobs, and updates during live service. Load and metrics differ by scenario, so they cannot be compared directly with the tables above.</p>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 26%">
@@ -719,17 +719,17 @@ The most important metric in this article is <strong>goodput</strong>. It counts
 </thead>
 <tbody>
 <tr class="odd">
-<td><strong>Simultaneous load from two customer tiers (premium and standard)</strong></td>
+<td><strong>Simultaneous load from two tiers (premium and standard)</strong></td>
 <td>Priority queue only / plus eviction of in-flight requests</td>
 <td>Premium median TTFT 14.8~19.1 s → 1.47 s. In exchange, 768 standard requests were aborted mid-generation</td>
 </tr>
 <tr class="even">
 <td><strong>Autoscaling under stepped load (1→4 replicas)</strong></td>
-<td>Scale-up wait of 300 s / 0 s</td>
-<td>Time to 4 replicas running 539 s → 256 s, timeouts 1309 → 117. Number of requests meeting the 2 s TTFT was similar</td>
+<td>Scale-up wait 300 s / 0 s</td>
+<td>Time with 4 replicas running 539 s → 256 s, timeouts 1309 → 117. Number of requests meeting the 2 s TTFT was similar</td>
 </tr>
 <tr class="odd">
-<td><strong>Interactive + batch coexistence</strong></td>
+<td><strong>Interactive + batch jobs coexisting</strong></td>
 <td>No protection / eviction / priority reservation</td>
 <td>Interactive SLO attainment 0% → 83% → 98%. The reservation approach also had the highest batch throughput (1966 tokens per second)</td>
 </tr>
@@ -741,14 +741,14 @@ The most important metric in this article is <strong>goodput</strong>. It counts
 <tr class="odd">
 <td><strong>Multi-turn agents (128 concurrent sessions)</strong></td>
 <td>First-come-first-served / turn priority</td>
-<td>Requests served +12%. Short of the +150% reported in the public guide</td>
+<td>Requests handled +12%. Falls short of the +150% reported in the public guide</td>
 </tr>
 </tbody>
 </table>
-<p>The notable point in these results is that the same feature can produce very different outcomes depending on its settings. For flow control, the concurrency limit (99) suggested by the tuning tool was set lower than what the GPUs can actually handle (about 150 per server), so requests sat in the queue while the GPUs were left idle. Autoscaling brought the scale-up decision forward by as much as 280 seconds, but a new server took about 210 seconds to load the model and become ready, so the number of requests meeting the targets barely increased.</p>
-<p>So <strong>limits and thresholds should be set from measured capacity rather than left at defaults</strong>, and in environments where starting a model takes minutes, keeping a comfortable minimum number of servers running at all times works better than speeding up scale-out. We also confirmed that when requests of different importance are handled together, merely reordering the queue is not enough; you need a mechanism that also adjusts requests that are already running.</p>
+<p>The notable point in these results is that the same feature can give very different results depending on its settings. For flow control, the concurrency limit suggested by the tuning tool (99) was set lower than what the GPUs can actually handle (about 150 per server), so requests sat in the queue while GPUs idled. Autoscaling moved the scale-up decision earlier by 280 seconds, but a new server needs about 210 seconds to load the model and become ready, so the number of requests meeting the targets barely increased.</p>
+<p>Therefore <strong>limits and thresholds should be set according to measured capacity rather than left at defaults</strong>, and in environments where model startup takes minutes, keeping a generous minimum server count at all times works better than speeding up scaling. We also confirmed that when requests of different importance are handled together, merely reordering the queue is not enough; you need a mechanism that also adjusts requests already running.</p>
 <p><strong>06 Will it work for our service?</strong></p>
-<p>The gains we observed depend heavily on the nature of the workload and the hardware. If you are considering adoption, we recommend checking the four items below first. How much the beginnings of requests are shared in particular can easily be estimated from production logs alone, making it the best metric to check first.</p>
+<p>The gains we measured depend heavily on the nature of the workload and the hardware conditions. If you are considering adoption, we recommend checking the four items below first. In particular, how much of the beginning of your requests is shared can be estimated easily from operational logs alone, making it the first metric worth checking.</p>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 34%">
@@ -757,31 +757,31 @@ The most important metric in this article is <strong>goodput</strong>. It counts
 <thead>
 <tr class="header">
 <th><strong>What to check</strong></th>
-<th><strong>Criteria</strong></th>
+<th><strong>Criterion</strong></th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td><strong>How much do requests share their beginning?</strong></td>
-<td>The more the beginning is shared, as with common RAG instructions, long tool descriptions for agents, or the accumulated context of multi-turn conversations, the larger the gain. Measure the sharing ratio from production logs first</td>
+<td><strong>How much of the request beginning is shared</strong></td>
+<td>The more the beginning is shared, as with common RAG instructions, long agent tool descriptions, or accumulated context in multi-turn conversations, the greater the gain. Measure the sharing ratio from operational logs first</td>
 </tr>
 <tr class="even">
-<td><strong>Are there two or more replicas?</strong></td>
-<td>With a single replica there is nothing to route between, so routing brings no gain</td>
+<td><strong>Are there two or more replicas</strong></td>
+<td>With only one replica there is nothing to route between, so routing yields no gain</td>
 </tr>
 <tr class="odd">
-<td><strong>What connects GPUs and nodes?</strong></td>
-<td>Without NVLink or RDMA, P/D disaggregation, KV offload, and peer-to-peer sharing may be a net loss. Measure the break-even point with the calibration procedure first</td>
+<td><strong>What are the GPU-to-GPU and node-to-node connections</strong></td>
+<td>Without NVLink or RDMA, P/D disaggregation, KV offload, and peer-to-peer sharing can be a net loss. Measure the break-even with the calibration procedure first</td>
 </tr>
 <tr class="even">
-<td><strong>Do you use MoE models?</strong></td>
+<td><strong>Do you use an MoE model</strong></td>
 <td>Compare TP and DP/EP placement directly on the same GPUs</td>
 </tr>
 </tbody>
 </table>
-<p>Conversely, for a service where every request has completely different input, cache hits, the source of the gain, become rarer, so the expected benefit shrinks. With only one server, there is nothing for the router to choose between, so there is no routing effect either.</p>
+<p>Conversely, for a service where every request has entirely different input, the source of the gain, cache hits, shrinks, and so does the benefit you can expect. If there is only one server, the router has nothing to choose between, so there is no routing effect either.</p>
 <p><strong>Recommended adoption order</strong></p>
-<p>Based on these measurements, we suggest adopting features in stages, starting with those that have the largest effect and the lowest risk. Stage 1’s default routing alone captures most of the gain we saw in this measurement.</p>
+<p>Based on these measurements, we suggest adopting features in stages, starting with those that have large effects and low risk. Default routing in stage 1 alone captures most of the gain we obtained in this test.</p>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 12%">
@@ -791,20 +791,20 @@ The most important metric in this article is <strong>goodput</strong>. It counts
 <thead>
 <tr class="header">
 <th><strong>Stage</strong></th>
-<th><strong>What to adopt</strong></th>
+<th><strong>Item to adopt</strong></th>
 <th><strong>Expected effect and what to check</strong></th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
 <td><strong>Stage 1</strong></td>
-<td>llm-d default routing, observability metrics, graceful shutdown for model servers</td>
-<td>Large gains in goodput and maximum sustainable load, plus zero-downtime updates. Compare prefix cache hit rate and TTFT against the baseline</td>
+<td>llm-d default routing, observability metrics, graceful shutdown of model servers</td>
+<td>Large improvement in goodput and load ceiling, zero-downtime updates. Compare prefix cache hit rate and TTFT against the baseline</td>
 </tr>
 <tr class="even">
 <td><strong>Stage 2</strong></td>
 <td>Hardware calibration values; flow control, autoscaling, and batch coexistence as the service requires</td>
-<td>Set thresholds and limits from measured capacity. Do not leave defaults as they are</td>
+<td>Set thresholds and limits from measured capacity. Do not leave them at defaults</td>
 </tr>
 <tr class="odd">
 <td><strong>Stage 3</strong></td>
@@ -814,13 +814,13 @@ The most important metric in this article is <strong>goodput</strong>. It counts
 <tr class="even">
 <td><strong>Stage 4</strong></td>
 <td>Prefill/decode disaggregation, KV offload, peer-to-peer sharing</td>
-<td>Consider only when a high-speed interconnect such as NVLink or RDMA is available. Check the break-even point between transfer and recomputation first</td>
+<td>Consider only when a high-speed interconnect such as NVLink or RDMA is available. Check the break-even between transfer and recomputation first</td>
 </tr>
 </tbody>
 </table>
 <p><strong>07 Caveats when interpreting the results</strong></p>
-<p>Before carrying these results over to a customer environment, please keep a few conditions in mind. Most settings were measured only once, so differences of a few percent in goodput can fall within run-to-run variation. The workload was a single type with a high share of common prefixes; loads with little sharing or very long outputs were not measured.</p>
-<p>The hardware was also a single server without NVLink or RDMA, so we could not reproduce the network cost of linking multiple servers, and the features that move the cache were measured under unfavorable conditions. The models were just two, Qwen3-32B-FP8 and Qwen3-30B-A3B, so absolute numbers may differ for other models or sizes. Even so, the direction, “before adding GPUs, change the router first, the most cost-effective first step,” is consistent with published measurements, and we consider it a conclusion worth drawing on.</p>
+<p>Before carrying these results over directly to a customer environment, please consider a few conditions. Most settings were measured only once, so differences of a few percent in goodput may fall within the run-to-run variation. The workload was a single type with a high share of common request beginnings; we did not measure loads with little sharing or very long outputs.</p>
+<p>The hardware was also a single server without NVLink or RDMA, so we could not reproduce the network cost of linking multiple servers, and the features that move the cache were measured under unfavorable conditions. The models were only two, Qwen3-32B-FP8 and Qwen3-30B-A3B, so absolute numbers may differ for other models or sizes. Even so, the direction, “changing the router before adding GPUs is the most cost-effective first step,” is consistent with the published measurements, and we consider it a conclusion worth taking into account.</p>
 <table>
 <colgroup>
 <col style="width: 100%">
@@ -832,7 +832,7 @@ The most important metric in this article is <strong>goodput</strong>. It counts
 <strong>Get started with NamuAX</strong>
 </p>
 <p>
-Using the same measurement framework as this study, NamuAX first diagnoses the <strong>request-sharing ratio and GPU connectivity</strong> of a customer’s environment, then supports llm-d adoption by applying the features proven effective in stages. Combined with Xster, our AI infrastructure operations solution, llm-d distributed inference can be run together on top of MIG-based GPU allocation.
+NamuAX supports llm-d adoption by first diagnosing the customer environment’s <strong>request-sharing ratio and GPU connectivity</strong> with the same measurement framework used here, then applying features in stages, starting with those whose effects have been confirmed. Combined with Xster, our AI infrastructure operations solution, llm-d distributed inference can be run on top of MIG-based GPU allocation.
 </p>
 <p>
 For adoption inquiries, please contact a NamuAX sales representative or visit www.namuax.com.
@@ -841,7 +841,7 @@ For adoption inquiries, please contact a NamuAX sales representative or visit ww
 </tr>
 </tbody>
 </table>
-<p><strong>Source</strong> AI Division in-house measurements (2026). Public comparison figures are from the llm-d public benchmark (Prism) results.</p>
+<p><strong>Source</strong> In-house measurements, AI Division (2026). Published comparison values are from the llm-d public benchmark (Prism) results.</p>
 
 
 

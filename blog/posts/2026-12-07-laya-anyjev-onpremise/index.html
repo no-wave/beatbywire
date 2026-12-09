@@ -28,6 +28,41 @@ ul.task-list li input[type="checkbox"] {
   margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
   vertical-align: middle;
 }
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
 </style>
 
 
@@ -523,55 +558,18 @@ SLM이 적은 “0.95”는 확률이 아니라 생성된 글자다. 모델은 c
 <section id="stage-1-학습-없이-확률-읽기" class="level2">
 <h2 class="anchored" data-anchor-id="stage-1-학습-없이-확률-읽기">03 STAGE 1 — 학습 없이 확률 읽기</h2>
 <p>9월호의 STAGE 1은 AnyJev 방식이었다. SLM에게 확신을 적게 하지 않고, 답을 고르는 첫 토큰의 확률 분포를 직접 읽는다. 선택지 순서를 한 칸씩 돌려 가며 같은 질문을 선택지 수만큼 묻고, 로그 확률을 평균해 위치 편향을 지운다. 9월호의 예시 코드는 vLLM이었지만 이번 실측은 서빙 엔진 없이 transformers로 같은 일을 했다. 돌린 프롬프트를 한 배치로 묶어 forward 한 번에 읽는다.</p>
-<table>
-<colgroup>
-<col style="width: 100%">
-</colgroup>
-<thead>
-<tr>
-<th>
-<p>
-# STAGE 1: 선택지를 돌린 k개 프롬프트를 한 배치로 보내고, 첫 토큰에서 기호(A, B, C …)의 로그 확률을 읽는다
-</p>
-<p>
-<strong>def</strong> rotations(state, q):
-</p>
-<p>
-keys, texts = zip(*OPTIONS<a href="q.get(&quot;criteria&quot;) or {}">q[“type”]</a>)
-</p>
-<p>
-k = len(keys)
-</p>
-<p>
-orders = np.array([[(i + s) % k <strong>for</strong> i <strong>in</strong> range(k)] <strong>for</strong> s <strong>in</strong> range(k)])
-</p>
-<p>
-enc = tok([anyjev_prompt(state, q, texts, o) <strong>for</strong> o <strong>in</strong> orders], return_tensors=“pt”, padding=True).to(lm.device)
-</p>
-<p>
-<strong>with</strong> torch.no_grad():
-</p>
-<p>
-logits = lm(**enc).logits[:, -1].float()
-</p>
-<p>
-slot = torch.log_softmax(logits, -1)[:, letter_ids[:k]].cpu().numpy() # [회전, 자리]
-</p>
-<p>
-R = np.zeros_like(slot)
-</p>
-<p>
-np.put_along_axis(R, orders, slot, axis=1) # 자리 -&gt; 원래 선택지 순서
-</p>
-<p>
-<strong>return</strong> list(keys), R.mean(0) # 회전 평균 = 위치 편향을 지운 로그 확률
-</p>
-</th>
-</tr>
-</thead>
-<tbody>
-</tbody>
-</table>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># STAGE 1: 선택지를 돌린 k개 프롬프트를 한 배치로 보내고, 첫 토큰에서 기호(A, B, C …)의 로그 확률을 읽는다</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> rotations(state, q):</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    keys, texts <span class="op">=</span> <span class="bu">zip</span>(<span class="op">*</span>OPTIONS[q[<span class="st">"type"</span>]](q.get(<span class="st">"criteria"</span>) <span class="kw">or</span> {}))</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    k <span class="op">=</span> <span class="bu">len</span>(keys)</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    orders <span class="op">=</span> np.array([[(i <span class="op">+</span> s) <span class="op">%</span> k <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(k)] <span class="cf">for</span> s <span class="kw">in</span> <span class="bu">range</span>(k)])</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    enc <span class="op">=</span> tok([anyjev_prompt(state, q, texts, o) <span class="cf">for</span> o <span class="kw">in</span> orders], return_tensors<span class="op">=</span><span class="st">"pt"</span>, padding<span class="op">=</span><span class="va">True</span>).to(lm.device)</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">with</span> torch.no_grad():</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>        logits <span class="op">=</span> lm(<span class="op">**</span>enc).logits[:, <span class="op">-</span><span class="dv">1</span>].<span class="bu">float</span>()</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    slot <span class="op">=</span> torch.log_softmax(logits, <span class="op">-</span><span class="dv">1</span>)[:, letter_ids[:k]].cpu().numpy()  <span class="co"># [회전, 자리]</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>    R <span class="op">=</span> np.zeros_like(slot)</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>    np.put_along_axis(R, orders, slot, axis<span class="op">=</span><span class="dv">1</span>)  <span class="co"># 자리 -&gt; 원래 선택지 순서</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="bu">list</span>(keys), R.mean(<span class="dv">0</span>)  <span class="co"># 회전 평균 = 위치 편향을 지운 로그 확률</span></span></code></pre></div><button title="클립보드 복사" class="code-copy-button"><i class="bi"></i></button></div>
 <p>결과는 이번 실측에서 가장 극적이었다. 같은 Qwen3.5-4B인데 전체 정확도는 0.686으로 JSON 방식(0.689)과 거의 같았다. 그런데 처리율@5%는 0에서 0.285로 뛰었다. 모델의 지식은 그대로이고, 그 지식을 글로 받느냐 확률로 받느냐만 바뀌었다. 확률로 받으면 모델이 헷갈리는 판단에서 확률이 여러 선택지로 퍼지고, 그 퍼짐이 맞는 답과 틀린 답을 가른다.</p>
 <p><img src="./media/image3.png" class="img-fluid"></p>
 <p>위치 편향도 잡혔다. 뉴스 분야 60건에서 선택지 순서를 바꿨을 때 원래 순서와 답이 달라진 비율은 7.4%였다. 순서를 돌려 평균하지 않으면 이 흔들림이 그대로 판단에 섞인다. 지연은 판단 한 건에 82ms(선택지 수에 따라 63~123ms)였다. 선택지 수만큼 프롬프트가 늘어나는 비용이다.</p>
@@ -579,34 +577,11 @@ np.put_along_axis(R, orders, slot, axis=1) # 자리 -&gt; 원래 선택지 순�
 <section id="stage-2-보정은-정직함을-고친다" class="level2">
 <h2 class="anchored" data-anchor-id="stage-2-보정은-정직함을-고친다">04 STAGE 2 — 보정은 정직함을 고친다</h2>
 <p>STAGE 2는 정답 레이블이 붙은 로그로 온도 T를 맞추는 단계다. 로그 확률을 T로 나눠 확신의 크기를 줄이거나 키운다. 코드는 몇 줄이면 된다. 레이블이 붙은 기록에서 정답의 로그 확률이 가장 커지는 T를 찾는다.</p>
-<table>
-<colgroup>
-<col style="width: 100%">
-</colgroup>
-<thead>
-<tr>
-<th>
-<p>
-# STAGE 2: 레이블 있는 기록으로 온도 T를 맞춘다 (음의 로그 우도를 최소화)
-</p>
-<p>
-<strong>def</strong> fit_temperature(rs):
-</p>
-<p>
-rows = [(logp(r), list(r[“probs”]).index(gold_key(r))) <strong>for</strong> r <strong>in</strong> rs]
-</p>
-<p>
-<strong>return</strong> minimize_scalar(<strong>lambda</strong> T: -np.mean([log_softmax(lp / T)[g] <strong>for</strong> lp, g <strong>in</strong> rows]),
-</p>
-<p>
-bounds=(0.05, 20.0), method=“bounded”).x
-</p>
-</th>
-</tr>
-</thead>
-<tbody>
-</tbody>
-</table>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co"># STAGE 2: 레이블 있는 기록으로 온도 T를 맞춘다 (음의 로그 우도를 최소화)</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> fit_temperature(rs):</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    rows <span class="op">=</span> [(logp(r), <span class="bu">list</span>(r[<span class="st">"probs"</span>]).index(gold_key(r))) <span class="cf">for</span> r <span class="kw">in</span> rs]</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> minimize_scalar(<span class="kw">lambda</span> T: <span class="op">-</span>np.mean([log_softmax(lp <span class="op">/</span> T)[g] <span class="cf">for</span> lp, g <span class="kw">in</span> rows]),</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>                           bounds<span class="op">=</span>(<span class="fl">0.05</span>, <span class="fl">20.0</span>), method<span class="op">=</span><span class="st">"bounded"</span>).x</span></code></pre></div><button title="클립보드 복사" class="code-copy-button"><i class="bi"></i></button></div>
 <p>JSON 방식 SLM에 이것을 걸어 봤다. 결과는 두 갈래로 갈렸다. ECE는 극적으로 좋아졌다. 뉴스 분야에서 0.193이 0.002가 됐고, 네 과제 모두 0.07 이하로 내려갔다. 숫자만 보면 완벽하게 보정된 모델이다. 그런데 처리율@5%는 네 과제 모두 한 자리도 움직이지 않았다.</p>
 <p><img src="./media/image4.png" class="img-fluid"></p>
 <p>온도 스케일링은 확신을 일정하게 옮길 뿐 순서를 바꾸지 않는다. 0.95에 몰린 확신은 보정 뒤에도 한 값에 몰려 있고, 그 한 값으로는 여전히 맞는 답과 틀린 답을 가를 수 없다. 반대로 STAGE 1처럼 확률이 퍼져 있는 엔진은 보정으로 임계값의 뜻을 바로잡을 수 있다. STAGE 2는 STAGE 1 위에서만 의미가 있다.</p>

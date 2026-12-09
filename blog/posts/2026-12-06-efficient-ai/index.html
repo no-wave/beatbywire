@@ -28,6 +28,41 @@ ul.task-list li input[type="checkbox"] {
   margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
   vertical-align: middle;
 }
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
 </style>
 
 
@@ -393,25 +428,8 @@ ul.task-list li input[type="checkbox"] {
 <p>크기가 폭발하는 지점이 여기다. 트랜스포머는 어텐션 레이어가 수십 층 쌓인 구조라서, 토큰 1개가 들어오면 <strong>모든 레이어마다 각각의 K와 V</strong>를 저장해야 한다. 캐시 크기는 토큰 수에 정비례하고, 거기에 레이어 수와 헤드 수가 그대로 곱해진다.</p>
 <p><img src="./media/image3.png" class="img-fluid"></p>
 <p>토큰 1개당 레이어마다 K·V 한 벌씩 누적된다</p>
-<table>
-<colgroup>
-<col style="width: 100%">
-</colgroup>
-<thead>
-<tr>
-<th>
-<p>
-KV 캐시 크기 ≈ 토큰 수 × 레이어 수 × 헤드 수 × 헤드 차원
-</p>
-<p>
-× 2 (K와 V) × 2바이트 (FP16)
-</p>
-</th>
-</tr>
-</thead>
-<tbody>
-</tbody>
-</table>
+<pre class="text"><code>KV 캐시 크기 ≈ 토큰 수 × 레이어 수 × 헤드 수 × 헤드 차원
+               × 2 (K와 V) × 2바이트 (FP16)</code></pre>
 <table>
 <colgroup>
 <col style="width: 33%">
@@ -532,37 +550,14 @@ KV 캐시 크기 ≈ 토큰 수 × 레이어 수 × 헤드 수 × 헤드 차원
 <section id="파이썬-세-줄로-확인한다" class="level3">
 <h3 class="anchored" data-anchor-id="파이썬-세-줄로-확인한다">파이썬 세 줄로 확인한다</h3>
 <p>이론은 복잡해도 사용법은 단순하다. 아래 코드만으로 PagedAttention과 Continuous Batching이 모두 적용된 추론이 동작한다.</p>
-<table>
-<colgroup>
-<col style="width: 100%">
-</colgroup>
-<thead>
-<tr>
-<th>
-<p>
-# pip install vllm
-</p>
-<p>
-from vllm import LLM, SamplingParams
-</p>
-<p>
-llm = LLM(model=“Qwen/Qwen2.5-1.5B-Instruct”)
-</p>
-<p>
-params = SamplingParams(temperature=0.7, max_tokens=128)
-</p>
-<p>
-outputs = llm.generate([“vLLM을 한 문장으로 설명하면?”], params)
-</p>
-<p>
-print(outputs[0].outputs[0].text)
-</p>
-</th>
-</tr>
-</thead>
-<tbody>
-</tbody>
-</table>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co"># pip install vllm</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> vllm <span class="im">import</span> LLM, SamplingParams</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>llm <span class="op">=</span> LLM(model<span class="op">=</span><span class="st">"Qwen/Qwen2.5-1.5B-Instruct"</span>)</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>params <span class="op">=</span> SamplingParams(temperature<span class="op">=</span><span class="fl">0.7</span>, max_tokens<span class="op">=</span><span class="dv">128</span>)</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>outputs <span class="op">=</span> llm.generate([<span class="st">"vLLM을 한 문장으로 설명하면?"</span>], params)</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(outputs[<span class="dv">0</span>].outputs[<span class="dv">0</span>].text)</span></code></pre></div><button title="클립보드 복사" class="code-copy-button"><i class="bi"></i></button></div>
 <p>운영 환경에서는 <strong>vllm serve &lt;모델명&gt;</strong> 한 줄로 OpenAI 호환 API 서버를 띄운다. 클라이언트 코드를 바꾸지 않고도 기존 애플리케이션을 사내 추론 엔진으로 옮길 수 있다는 뜻이며, 이것이 Private AI 전환의 실무적 진입점이 된다.</p>
 </section>
 </section>
@@ -597,117 +592,33 @@ print(outputs[0].outputs[0].text)
 <section id="배포와-호출" class="level3">
 <h3 class="anchored" data-anchor-id="배포와-호출">배포와 호출</h3>
 <p>llm-d는 파이썬 라이브러리가 아니라 쿠버네티스 배포물이다. Helm 차트로 설치하고, 풀 구성을 선언한 뒤, API로 호출하는 흐름이다.</p>
-<table>
-<colgroup>
-<col style="width: 100%">
-</colgroup>
-<thead>
-<tr>
-<th>
-<p>
-# ① 설치 — GPU 노드가 있는 Kubernetes 클러스터에 배포한다
-</p>
-<p>
-git clone https://github.com/llm-d/llm-d-infra.git
-</p>
-<p>
-cd llm-d-infra/quickstart
-</p>
-<p>
-./llmd-infra-installer.sh –namespace llm-d
-</p>
-</th>
-</tr>
-</thead>
-<tbody>
-</tbody>
-</table>
-<table>
-<colgroup>
-<col style="width: 100%">
-</colgroup>
-<thead>
-<tr>
-<th>
-<p>
-# ② 설정 — Prefill/Decode 풀 구성을 선언한다 (values.yaml 개념 예시)
-</p>
-<p>
-modelArtifacts:
-</p>
-<p>
-uri: “hf://Qwen/Qwen2.5-7B-Instruct”
-</p>
-<p>
-prefill: # 프롬프트 읽기 전담 풀
-</p>
-<p>
-replicas: 2
-</p>
-<p>
-decode: # 토큰 생성 전담 풀
-</p>
-<p>
-replicas: 4
-</p>
-<p>
-routing:
-</p>
-<p>
-kvCacheAware: true # 캐시 인지 라우팅 활성화
-</p>
-</th>
-</tr>
-</thead>
-<tbody>
-</tbody>
-</table>
-<table>
-<colgroup>
-<col style="width: 100%">
-</colgroup>
-<thead>
-<tr>
-<th>
-<p>
-# ③ 호출 — 클라이언트 코드는 vLLM 단독 구성일 때와 동일하다
-</p>
-<p>
-from openai import OpenAI
-</p>
-<p>
-client = OpenAI(
-</p>
-<p>
-base_url=“http://&lt;게이트웨이 주소&gt;/v1”,
-</p>
-<p>
-api_key=“not-needed”,
-</p>
-<p>
-)
-</p>
-<p>
-resp = client.chat.completions.create(
-</p>
-<p>
-model=“Qwen/Qwen2.5-7B-Instruct”,
-</p>
-<p>
-messages=[{“role”: “user”, “content”: “llm-d를 한 문장으로 설명하면?”}],
-</p>
-<p>
-)
-</p>
-<p>
-print(resp.choices[0].message.content)
-</p>
-</th>
-</tr>
-</thead>
-<tbody>
-</tbody>
-</table>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="co"># ① 설치 — GPU 노드가 있는 Kubernetes 클러스터에 배포한다</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> clone https://github.com/llm-d/llm-d-infra.git</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> llm-d-infra/quickstart</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="ex">./llmd-infra-installer.sh</span> <span class="at">--namespace</span> llm-d</span></code></pre></div><button title="클립보드 복사" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode yaml code-with-copy"><code class="sourceCode yaml"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co"># ② 설정 — Prefill/Decode 풀 구성을 선언한다 (values.yaml 개념 예시)</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="fu">modelArtifacts</span><span class="kw">:</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">uri</span><span class="kw">:</span><span class="at"> </span><span class="st">"hf://Qwen/Qwen2.5-7B-Instruct"</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="fu">prefill</span><span class="kw">:</span><span class="co">                 # 프롬프트 읽기 전담 풀</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">replicas</span><span class="kw">:</span><span class="at"> </span><span class="dv">2</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a><span class="fu">decode</span><span class="kw">:</span><span class="co">                  # 토큰 생성 전담 풀</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">replicas</span><span class="kw">:</span><span class="at"> </span><span class="dv">4</span></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a><span class="fu">routing</span><span class="kw">:</span></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">kvCacheAware</span><span class="kw">:</span><span class="at"> </span><span class="ch">true</span><span class="co">     # 캐시 인지 라우팅 활성화</span></span></code></pre></div><button title="클립보드 복사" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co"># ③ 호출 — 클라이언트 코드는 vLLM 단독 구성일 때와 동일하다</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> openai <span class="im">import</span> OpenAI</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>client <span class="op">=</span> OpenAI(</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>    base_url<span class="op">=</span><span class="st">"http://&lt;게이트웨이 주소&gt;/v1"</span>,</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>    api_key<span class="op">=</span><span class="st">"not-needed"</span>,</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>resp <span class="op">=</span> client.chat.completions.create(</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>    model<span class="op">=</span><span class="st">"Qwen/Qwen2.5-7B-Instruct"</span>,</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>    messages<span class="op">=</span>[{<span class="st">"role"</span>: <span class="st">"user"</span>, <span class="st">"content"</span>: <span class="st">"llm-d를 한 문장으로 설명하면?"</span>}],</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(resp.choices[<span class="dv">0</span>].message.content)</span></code></pre></div><button title="클립보드 복사" class="code-copy-button"><i class="bi"></i></button></div>
 <p>주목할 점은 세 번째 코드다. 뒤에서 서버가 1대로 돌든 100대로 돌든 <strong>클라이언트 코드는 바뀌지 않는다</strong>. 분산의 복잡성은 게이트웨이 뒤편에 봉인되고, 애플리케이션 팀은 표준 API만 바라보면 된다.</p>
 </section>
 </section>
