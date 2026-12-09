@@ -1,12 +1,12 @@
 {
-  "about.qmd": "ad89b0c02cbe4220",
-  "blog/index.qmd": "97db0b9d2278a22c",
-  "books/index.qmd": "2b97a89c760cc8e0",
-  "books/sim2real/ch03.qmd": "79a33bc61ec58ba4",
-  "books/sim2real/index.qmd": "30c7bba4e5128979",
-  "index.qmd": "2239c1d6d6233ce0",
-  "blog/posts/2026-12-06-efficient-ai/index.md": "cc2ad96878b52f36",
-  "blog/posts/2026-12-07-laya-anyjev-onpremise/index.md": "fded41a66fb60d88",
-  "blog/posts/2026-12-09-llmd-routing/index.md": "c696cede23b88f99",
-  "blog/posts/2026-12-10-hvme-causal/index.md": "88aac8f25a5123f1"
+ "about.qmd": "ad89b0c02cbe4220",
+ "blog/index.qmd": "97db0b9d2278a22c",
+ "books/index.qmd": "2b97a89c760cc8e0",
+ "books/sim2real/ch03.qmd": "79a33bc61ec58ba4",
+ "books/sim2real/index.qmd": "30c7bba4e5128979",
+ "index.qmd": "2239c1d6d6233ce0",
+ "blog/posts/2026-12-06-efficient-ai/index.md": "cc0c49ed08a27265",
+ "blog/posts/2026-12-07-laya-anyjev-onpremise/index.md": "85a9144bd59d8213",
+ "blog/posts/2026-12-09-llmd-routing/index.md": "c696cede23b88f99",
+ "blog/posts/2026-12-10-hvme-causal/index.md": "88aac8f25a5123f1"
 }
