@@ -1,5 +1,5 @@
 ---
-title: 자체 라이브러리 hvme 공개, 인과 엔진과 언어 모델을 묶은 빠른 분석 프레임 워크
+title: Hvme, 인과 엔진과 언어 모델을 묶은 빠른 분석 프레임 워크
 description: 인과 엔진과 언어 모델을 묶은 인과 분석 도구 hvme를 소개하다
 date: 2026-12-10
 categories: [causal-inference, hvme, llm]
