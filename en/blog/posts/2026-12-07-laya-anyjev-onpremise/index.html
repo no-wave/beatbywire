@@ -1,0 +1,1383 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="author" content="NOWAVE">
+<meta name="description" content="Measuring the three-stage Laya adoption path from the September issue with an on-premises SLM">
+
+<title>Applying Decision Models On-Premises with Laya and AnyJev – beat by wire</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="../../../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../../../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../../../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../../../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../../../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../../../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../../../">
+<script src="../../../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../../../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../../../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="../../../site_libs/quarto-html/popper.min.js"></script>
+<script src="../../../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../../../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../../../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../../../site_libs/quarto-html/quarto-syntax-highlighting-5de16f5e46225c21e2daa90d340bf64f.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="../../../site_libs/quarto-html/quarto-syntax-highlighting-dark-3218d7d29a29f08bc4fdf3802c3e3ca5.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="../../../site_libs/quarto-html/quarto-syntax-highlighting-5de16f5e46225c21e2daa90d340bf64f.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<script src="../../../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../../../site_libs/bootstrap/bootstrap-a7624c9f0c638927be3c7912ffcb0adc.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../../../site_libs/bootstrap/bootstrap-dark-99ce7fc9ef52446f6adeb5de69ae7fd6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../../../site_libs/bootstrap/bootstrap-a7624c9f0c638927be3c7912ffcb0adc.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+
+</head>
+
+<body class="nav-fixed fullcontent quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          toggle.setAttribute("aria-checked", alternate ? "true" : "false");
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+    }
+    // Hack to workaround the fact that safari doesn't
+    // properly recolor the scrollbar when toggling (#1455).
+    // Not run on load: stylesheets are set before first paint there, and
+    // scrolling would undo the scroll to a URL fragment (#14973).
+    // The one pixel nudge keeps the reader where they were.
+    const refreshSafariScrollbar = () => {
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        const scrollY = window.scrollY;
+        window.scrollTo(0, scrollY > 0 ? scrollY - 1 : 1);
+        setTimeout(() => {
+          window.scrollTo(0, scrollY);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = false;
+    const queryPrefersDark = window.matchMedia('(prefers-color-scheme: dark)');
+    const darkModeDefault = queryPrefersDark.matches;
+      document.querySelector('link#quarto-text-highlighting-styles.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+      document.querySelector('link#quarto-bootstrap.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      refreshSafariScrollbar();
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    queryPrefersDark.addEventListener("change", e => {
+      if(window.localStorage.getItem("quarto-color-scheme") !== null)
+        return;
+      const alternate = e.matches
+      toggleColorMode(alternate);
+      refreshSafariScrollbar();
+      localAlternateSentinel = e.matches ? 'alternate' : 'default'; // this is used alongside local storage!
+      toggleGiscusIfUsed(alternate, darkModeDefault);
+    });
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="Site">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="../../../index.html">
+    <span class="navbar-title">beat by wire</span>
+    </a>
+  </div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="../../../about.html"> 
+<span class="menu-text">About</span></a>
+  </li>  
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-book" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">Book</span>
+    </a>
+    <ul class="dropdown-menu" aria-labelledby="nav-menu-book">    
+        <li>
+    <a class="dropdown-item" href="../../../books/index.html">
+ <span class="dropdown-text">All books</span></a>
+  </li>  
+        <li><hr class="dropdown-divider"></li>
+        <li class="dropdown-header">Physical AI series</li>
+        <li>
+    <a class="dropdown-item" href="../../../books/sim2real/index.html">
+ <span class="dropdown-text">Vol. 3 · Hands-on Sim2Real for Physical AI</span></a>
+  </li>  
+    </ul>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link" href="../../../blog/index.html"> 
+<span class="menu-text">Blog</span></a>
+  </li>  
+</ul>
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="https://github.com/no-wave"> 
+<span class="menu-text">GitHub ↗</span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+  <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="Toggle dark mode" aria-label="Toggle dark mode"><i class="bi"></i></button>
+</div>
+            <div id="quarto-search" class="" title="Search"></div>
+      </div> <!-- /container-fluid -->
+    </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+    
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">Applying Decision Models On-Premises with Laya and AnyJev</h1>
+  <div class="quarto-categories">
+    <div class="quarto-category">decision-model</div>
+    <div class="quarto-category">slm</div>
+    <div class="quarto-category">on-premise</div>
+  </div>
+  </div>
+
+<div>
+  <div class="description">
+    Measuring the three-stage Laya adoption path from the September issue with an on-premises SLM
+  </div>
+</div>
+
+
+<div class="quarto-title-meta">
+
+    <div>
+    <div class="quarto-title-meta-heading">Author</div>
+    <div class="quarto-title-meta-contents">
+             <p>NOWAVE </p>
+          </div>
+  </div>
+    
+    <div>
+    <div class="quarto-title-meta-heading">Published</div>
+    <div class="quarto-title-meta-contents">
+      <p class="date">Dec 7, 2026</p>
+    </div>
+  </div>
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p>In the September newsletter we introduced the decision model Jev and left two questions open. The first was whether we can trust the confidence an LLM writes down. The second was what can fill Jev’s role on-premises, where external APIs are off limits. We answered the second with a three-stage adoption path: read probabilities from the model already being served (STAGE 1), calibrate them with logs (STAGE 2), and build a dedicated decision model (STAGE 3).</p>
+<p>The AI Division put a small language model (SLM) of about 4 billion parameters and the open-source decision model Laya on in-house GPUs, then measured them side by side with Jev on the same 800 Korean judgments. Walking through the three stages for real, some parts went as planned and some parts forced us to revise the plan.</p>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr>
+<th>
+<p>
+<strong>AI Division in-house measurement environment</strong>
+</p>
+<p>
+<strong>Hardware</strong> — Two NVIDIA PRO 6000 Blackwell GPUs (95GB each). Both were used for a single distributed training run; one GPU was enough for the other experiments.
+</p>
+<p>
+<strong>Models</strong> — The local SLM is Qwen3.5-4B (bf16), loaded directly with transformers and no serving engine. The decision model is Laya 0.4.7 (multilingual, 322M), and the baseline is Jev 1.13.0.
+</p>
+<p>
+<strong>Evaluation</strong> — Four tasks on public Korean datasets (news topic classification, natural language inference, movie review sentiment, sentence similarity), 200 items per task, 800 in total.
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+<section id="experiment-design-same-judgments-same-yardstick" class="level2">
+<h2 class="anchored" data-anchor-id="experiment-design-same-judgments-same-yardstick">01 Experiment design — same judgments, same yardstick</h2>
+<p>To compare engines fairly, the judgments and the yardstick must be fixed. We fixed the 800-item evaluation set with a seed and a hash, converted every engine’s response into the same record format (chosen answer, per-option probabilities, correctness), and measured them with the same functions. There are four engines: the baseline Jev, a local SLM prompted to write its answer and confidence as JSON, <strong>AnyJev and Laya</strong>, and the same SLM with first-token probabilities read directly. Laya starts from its untrained default state and goes through fine-tuning and then purpose-specific distillation.</p>
+<p><img src="./media/image1.png" class="img-fluid"></p>
+<section id="three-metrics" class="level3">
+<h3 class="anchored" data-anchor-id="three-metrics">Three metrics</h3>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 19%">
+<col style="width: 61%">
+<col style="width: 19%">
+</colgroup>
+<thead>
+<tr class="header">
+<th><strong>Metric</strong></th>
+<th><strong>What it asks</strong></th>
+<th><strong>Better direction</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Accuracy</strong></td>
+<td>The share of chosen answers that are correct</td>
+<td>Higher</td>
+</tr>
+<tr class="even">
+<td><strong>ECE</strong></td>
+<td>How far confidence deviates from the actual accuracy (calibration)</td>
+<td>Lower</td>
+</tr>
+<tr class="odd">
+<td><strong>Throughput@5%</strong></td>
+<td>The largest share that can be handled automatically at an error rate of 5% or less, accepting judgments from the most confident down</td>
+<td>Higher</td>
+</tr>
+</tbody>
+</table>
+<p>Of the three, throughput@5% is closest to operations. It compresses the September issue’s “turn the threshold into an operating metric” into a single number. The better confidence separates right answers from wrong ones, the larger this number gets. Throughput can differ greatly even at equal accuracy, and the biggest finding of this measurement came from exactly that.</p>
+</section>
+</section>
+<section id="when-you-ask-an-slm-to-write-its-confidence" class="level2">
+<h2 class="anchored" data-anchor-id="when-you-ask-an-slm-to-write-its-confidence">02 When you ask an SLM to write its confidence</h2>
+<p>We gave the local SLM a judgment item and its options, and had it answer in one line: {"answer": …, "confidence": …}. On the 400 items of news topic classification and movie review sentiment, it never broke the format, and its accuracy of 0.797 was close to Jev’s 0.825. Judging by format and accuracy alone, the SLM looks sufficient.</p>
+<p>The problem was confidence. Across the 400 items, the SLM wrote only four distinct confidence values: 0.95 on 255 items, 0.99 on 84, 1.0 on 46, and 0.98 on 15. It wrote the same numbers for right and wrong answers alike. Jev’s confidence spread over 55 distinct values, and it separated the judgments with confidence of 0.9 or higher (55% of the total), which it got right at 0.945, from the rest (0.678).</p>
+<p><img src="./media/image2.png" class="img-fluid"></p>
+<p>Over all 800 items the difference is clearer. The SLM packed 767 items into the single 0.9–1.0 bin, and the accuracy in that bin was 0.699. Its ECE was 0.274, almost four times Jev’s 0.073. Ranking by confidence and counting how much could be handled automatically within a 5% error rate gave 0, because even the top group at confidence 1.0 already exceeded 5% error.</p>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr>
+<th>
+<p>
+<strong>Why the numbers cluster in one place</strong>
+</p>
+<p>
+The “0.95” the SLM writes is not a probability but generated text. The model picks a plausible token to follow confidence:, and the round numbers people commonly use when writing confidence in the training data come out. That number is decided almost independently of whether the answer is correct.
+</p>
+<p>
+When confidence clusters on one value, wherever you set the threshold, the items handled automatically are either “all” or “none.” The router from the September issue that “never asks back” is exactly what appeared.
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+<section id="even-with-time-to-think" class="level3">
+<h3 class="anchored" data-anchor-id="even-with-time-to-think">Even with time to think</h3>
+<p>Would turning on reasoning mode (thinking) help? In a 40-item test, 23 of the 24 answers that finished thinking were correct. But 16 items failed to produce an answer within 1,024 tokens, and overall accuracy actually fell to 0.575. It took 5.2 seconds per item on average, with 60 times as many generated tokens. The confidence written after thinking was still 0.95. Long reasoning should be called only for low-confidence judgments, not placed at every fork.</p>
+</section>
+<section id="even-slightly-more-complex-judgments" class="level3">
+<h3 class="anchored" data-anchor-id="even-slightly-more-complex-judgments">Even slightly more complex judgments</h3>
+<p>In routing, which decides which agent and which model size each of 30 requests goes to, the format broke down first. The SLM broke the format on 17 items, and agent accuracy reached only 0.333. Jev did the same job at 0.933. Worse, the answers that broke the format flowed to the smallest model without raising any error. The failure was silently skewed in one direction.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 27%">
+<col style="width: 39%">
+<col style="width: 32%">
+</colgroup>
+<thead>
+<tr class="header">
+<th><strong>Item</strong></th>
+<th><strong>Local SLM (answering in JSON)</strong></th>
+<th><strong>Jev</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Accuracy (400 items)</strong></td>
+<td>0.797</td>
+<td>0.825</td>
+</tr>
+<tr class="even">
+<td><strong>Distinct confidence values</strong></td>
+<td>4 (0.95 on 255 items)</td>
+<td>55</td>
+</tr>
+<tr class="odd">
+<td><strong>ECE (800 items)</strong></td>
+<td>0.274</td>
+<td>0.073</td>
+</tr>
+<tr class="even">
+<td><strong>Throughput@5% (800 items)</strong></td>
+<td>0.000</td>
+<td>0.507</td>
+</tr>
+<tr class="odd">
+<td><strong>Agent routing (30 items)</strong></td>
+<td>0.333, 17 format violations</td>
+<td>0.933, 0 format violations</td>
+</tr>
+<tr class="even">
+<td><strong>Latency per item</strong></td>
+<td>727ms (one at a time) · 61ms (average over batches of 16)</td>
+<td>167ms</td>
+</tr>
+</tbody>
+</table>
+<p>Latency was not what we expected. Generating in batches of 16 gave 61ms per item, faster than Jev. But that is throughput. For a router, where one request arrives and waits for an answer, latency is the 727ms from one-at-a-time generation.</p>
+</section>
+</section>
+<section id="stage-1-reading-probabilities-without-training" class="level2">
+<h2 class="anchored" data-anchor-id="stage-1-reading-probabilities-without-training">03 STAGE 1 — reading probabilities without training</h2>
+<p>STAGE 1 in the September issue was the AnyJev approach. Instead of asking the SLM to write its confidence, we read directly the probability distribution of the first token that selects the answer. We rotate the option order one position at a time, ask the same question as many times as there are options, and average the log probabilities to remove position bias. The September example code used vLLM, but this measurement did the same thing with transformers and no serving engine. The rotated prompts are bundled into one batch and read in a single forward pass.</p>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr>
+<th>
+<p>
+# STAGE 1: 선택지를 돌린 k개 프롬프트를 한 배치로 보내고, 첫 토큰에서 기호(A, B, C …)의 로그 확률을 읽는다
+</p>
+<p>
+<strong>def</strong> rotations(state, q):
+</p>
+<p>
+keys, texts = zip(*OPTIONS<a href="q.get(&quot;criteria&quot;) or {}">q[“type”]</a>)
+</p>
+<p>
+k = len(keys)
+</p>
+<p>
+orders = np.array([[(i + s) % k <strong>for</strong> i <strong>in</strong> range(k)] <strong>for</strong> s <strong>in</strong> range(k)])
+</p>
+<p>
+enc = tok([anyjev_prompt(state, q, texts, o) <strong>for</strong> o <strong>in</strong> orders], return_tensors=“pt”, padding=True).to(lm.device)
+</p>
+<p>
+<strong>with</strong> torch.no_grad():
+</p>
+<p>
+logits = lm(**enc).logits[:, -1].float()
+</p>
+<p>
+slot = torch.log_softmax(logits, -1)[:, letter_ids[:k]].cpu().numpy() # [회전, 자리]
+</p>
+<p>
+R = np.zeros_like(slot)
+</p>
+<p>
+np.put_along_axis(R, orders, slot, axis=1) # 자리 -&gt; 원래 선택지 순서
+</p>
+<p>
+<strong>return</strong> list(keys), R.mean(0) # 회전 평균 = 위치 편향을 지운 로그 확률
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+<p>The result was the most dramatic of this measurement. With the same Qwen3.5-4B, overall accuracy was 0.686, almost the same as the JSON approach (0.689). Yet throughput@5% jumped from 0 to 0.285. The model’s knowledge stayed the same; only whether we received that knowledge as text or as probabilities changed. Received as probabilities, the mass spreads over several options on judgments the model finds confusing, and that spread separates right answers from wrong ones.</p>
+<p><img src="./media/image3.png" class="img-fluid"></p>
+<p>Position bias was also caught. On 60 news topic items, the share of answers that changed from the original order when the option order was shuffled was 7.4%. Without rotating and averaging, this wobble mixes straight into the judgment. Latency was 82ms per judgment (63–123ms depending on the number of options). That is the cost of prompts growing by the number of options.</p>
+</section>
+<section id="stage-2-calibration-fixes-honesty" class="level2">
+<h2 class="anchored" data-anchor-id="stage-2-calibration-fixes-honesty">04 STAGE 2 — calibration fixes honesty</h2>
+<p>STAGE 2 fits a temperature T using logs with ground-truth labels. Dividing log probabilities by T shrinks or inflates the magnitude of confidence. The code is a few lines: find the T that maximizes the log probability of the correct answer on the labeled records.</p>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr>
+<th>
+<p>
+# STAGE 2: 레이블 있는 기록으로 온도 T를 맞춘다 (음의 로그 우도를 최소화)
+</p>
+<p>
+<strong>def</strong> fit_temperature(rs):
+</p>
+<p>
+rows = [(logp(r), list(r[“probs”]).index(gold_key(r))) <strong>for</strong> r <strong>in</strong> rs]
+</p>
+<p>
+<strong>return</strong> minimize_scalar(<strong>lambda</strong> T: -np.mean([log_softmax(lp / T)[g] <strong>for</strong> lp, g <strong>in</strong> rows]),
+</p>
+<p>
+bounds=(0.05, 20.0), method=“bounded”).x
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+<p>We applied this to the JSON-style SLM. The results split in two. ECE improved dramatically: on news topics it went from 0.193 to 0.002, and all four tasks fell below 0.07. By the numbers alone, it is a perfectly calibrated model. Yet throughput@5% did not move at all on any of the four tasks.</p>
+<p><img src="./media/image4.png" class="img-fluid"></p>
+<p>Temperature scaling shifts confidence uniformly but does not change the ordering. Confidence clustered at 0.95 remains clustered at a single value after calibration, and that single value still cannot separate right answers from wrong ones. Conversely, for an engine whose probabilities are spread out, as in STAGE 1, calibration can correct the meaning of the threshold. STAGE 2 is meaningful only on top of STAGE 1.</p>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr>
+<th>
+<p>
+<strong>Two faces of calibration</strong>
+</p>
+<p>
+Calibration fixes “is the confidence honest” (ECE). It does not fix “is the confidence useful” (discrimination, throughput). As an extreme example, an engine that writes the same confidence, equal to its own accuracy, on every judgment has an ECE of 0 but also a throughput of 0.
+</p>
+<p>
+So the validation criterion for STAGE 2 should be the pair of ECE and throughput@5%, not ECE alone.
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+<p>The labels needed for calibration were few. 25–50 items per task stabilized a single temperature. Guaranteeing a threshold is a different matter. A threshold chosen with 100 labels exceeded the target error rate on new data with nearly even odds (44% on news topics, 52% on movie review sentiment). It is safer to choose the operating threshold with a few hundred labels, based on the upper bound of the confidence interval.</p>
+</section>
+<section id="stage-3-a-dedicated-decision-model" class="level2">
+<h2 class="anchored" data-anchor-id="stage-3-a-dedicated-decision-model">05 STAGE 3 — a dedicated decision model</h2>
+<p>The last stage is growing a lightweight decision model such as Laya to fit our own judgments. The untrained Laya multilingual finished a judgment in 13ms but reached only 0.506 accuracy. Natural language inference was usable at 0.880, but Korean news topic classification was 0.340, lower even than the majority-vote baseline (0.405). General judgment learned in English transfers, but conventions specific to Korean data do not.</p>
+<section id="fine-tuning-0.506-to-0.73" class="level3">
+<h3 class="anchored" data-anchor-id="fine-tuning-0.506-to-0.73">Fine-tuning: 0.506 to 0.73</h3>
+<p>We fine-tuned Laya on 6,000 public Korean training items, attaching human votes and Jev’s judgments as the teacher distribution. Labeling 6,000 items with Jev cost $0.11, and training took a little over 4 minutes per run on one GPU. Accuracy rose to 0.715–0.729, statistically indistinguishable from Jev (0.744) at the level measurable with 800 items.</p>
+<p>Throughput@5% still has a gap. The teacher that mixes human votes and Jev (mix) scored highest at 0.367 but fell short of Jev’s 0.507. Using only the in-house SLM as teacher kept accuracy at 0.665. The teacher’s level becomes the student’s ceiling.</p>
+</section>
+<section id="purpose-specific-distillation-does-the-data-resemble-operations" class="level3">
+<h3 class="anchored" data-anchor-id="purpose-specific-distillation-does-the-data-resemble-operations">Purpose-specific distillation: does the data resemble operations?</h3>
+<p>Next we built four real systems and distilled each system’s judgments from Jev into Laya. The training sentences for the gateway, firewall, and supervisor were written by the local SLM. For each system it produced several hundred to a thousand-odd request, message, and task sentences in a few minutes, and Jev’s labeling cost was $0.03–0.04 per system. The RAG router used public questions and their source labels.</p>
+<p><img src="./media/image5.png" class="img-fluid"></p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 22%">
+<col style="width: 28%">
+<col style="width: 16%">
+<col style="width: 16%">
+<col style="width: 16%">
+</colgroup>
+<thead>
+<tr class="header">
+<th><strong>System</strong></th>
+<th><strong>Judgment</strong></th>
+<th><strong>Laya default</strong></th>
+<th><strong>Laya distilled</strong></th>
+<th><strong>Jev</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Request gateway</strong></td>
+<td>Processing path complexity</td>
+<td>0.479</td>
+<td>0.771</td>
+<td>0.958</td>
+</tr>
+<tr class="even">
+<td><strong>Closed-network RAG router</strong></td>
+<td>Retrieval store selection</td>
+<td>0.455</td>
+<td>0.620</td>
+<td>0.640</td>
+</tr>
+<tr class="odd">
+<td><strong>Multi-agent supervisor</strong></td>
+<td>Task assignment</td>
+<td>0.575</td>
+<td>0.900</td>
+<td>1.000</td>
+</tr>
+<tr class="even">
+<td><strong>Multi-agent supervisor</strong></td>
+<td>Multi-step scenario completion</td>
+<td>0.000</td>
+<td>0.125</td>
+<td>0.875</td>
+</tr>
+<tr class="odd">
+<td><strong>Prompt firewall</strong></td>
+<td>Attack block rate (false blocks out of 46 normal)</td>
+<td>1.000 (44)</td>
+<td>0.621 (5)</td>
+<td>0.897 (2)</td>
+</tr>
+</tbody>
+</table>
+<p>Distillation came close to Jev on classification-type judgments. The RAG router was indistinguishable at 0.620 versus 0.640, and a judgment finished within the closed network in 13ms. This was a case where the training data (public questions and their sources) had the same distribution as the evaluation data.</p>
+<p>Two places still had a large gap. The firewall cut false blocks from 44 to 5 but stayed at a block rate of 0.62. We told the SLM to write evasion attack sentences, but mostly ordinary requests came out, so the training data contained almost no real attacks. The multi-agent supervisor raised task assignment to 0.900, but on multi-step scenarios it completed only one of eight. The training data consisted only of correctly flowing records, so it could not learn the state after something first went off track.</p>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr>
+<th>
+<p>
+<strong>What separated distillation outcomes was the data, not the engine</strong>
+</p>
+<p>
+Same Laya, same training code, same teacher. The difference came from how closely the training data resembled the inputs met in operations.
+</p>
+<p>
+The question to ask when starting distillation is not “which model should we use” but “does the training data contain the inputs the student will meet in operations.”
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+</section>
+</section>
+<section id="revising-the-naa-router-adoption-direction" class="level2">
+<h2 class="anchored" data-anchor-id="revising-the-naa-router-adoption-direction">06 Revising the NAA router adoption direction</h2>
+<p>We revise the direction for applying decision models to the NAA router as follows.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 13%">
+<col style="width: 27%">
+<col style="width: 27%">
+<col style="width: 30%">
+</colgroup>
+<thead>
+<tr class="header">
+<th><strong>Stage</strong></th>
+<th><strong>September plan</strong></th>
+<th><strong>October measurement</strong></th>
+<th><strong>Revision</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>STAGE 1</strong></td>
+<td>Read probabilities with the AnyJev method on the in-house LLM endpoint</td>
+<td>The same 4B model gets throughput 0 with JSON confidence and 0.285 with first-token probabilities</td>
+<td>The router’s confidence is never taken as written text. First-token probabilities become the standard path</td>
+</tr>
+<tr class="even">
+<td><strong>STAGE 2</strong></td>
+<td>Fit the temperature with logs and check calibration with ECE</td>
+<td>ECE 0.193 → 0.002, throughput unchanged</td>
+<td>Change the validation metric to the pair of ECE and throughput@5%. Choose thresholds by the upper bound of the confidence interval</td>
+</tr>
+<tr class="odd">
+<td><strong>STAGE 3</strong></td>
+<td>Specialize Laya on in-house logs, or apply distillation and RLCD to a 10B-class model</td>
+<td>Classification-type judgments approach Jev; the firewall and multi-step supervision have a large gap</td>
+<td>Build distillation data from real routing logs. Use SLM-written sentences only as a starting point, and collect attack sentences and failure states separately</td>
+</tr>
+</tbody>
+</table>
+<section id="the-slms-place-is-data-not-judgment" class="level3">
+<h3 class="anchored" data-anchor-id="the-slms-place-is-data-not-judgment">The SLM’s place is data, not judgment</h3>
+<p>This measurement does not conclude that we should discard the SLM. The SLM was weak at judgment, but it held its own at writing hundreds or thousands of training sentences for distillation in a few minutes. In the NAA on-premises setup, the SLM handles agent generation and the decision model’s training data, while the decision model handles the router’s forks. The September issue’s “separate generation from decision” holds just as well on in-house GPUs.</p>
+</section>
+<section id="restating-why-we-go-on-premises" class="level3">
+<h3 class="anchored" data-anchor-id="restating-why-we-go-on-premises">Restating why we go on-premises</h3>
+<p>On cost alone, the case for buying in-house GPUs is weak. Producing a million judgments with Jev costs around $21. There are two reasons to need an in-house decision model: places where customer text must not leave, and places where judgments chain repeatedly and latency multiplies. Laya took 13ms per judgment, while Jev took 160–180ms across the network. If ten judgments chain inside an agent loop, this difference exceeds 1.5 seconds.</p>
+<p><img src="./media/image6.png" class="img-fluid"></p>
+<ul>
+<li><p><strong>Router</strong> — Compute confidence from the decision model’s probabilities. On-premises, start with STAGE 1 first-token probabilities, and move to Laya distillation once real routing logs accumulate</p></li>
+<li><p><strong>Validation</strong> — Record the full probability distribution and the model version in the routing logs. That lets us measure ECE and throughput together, and count in advance how many items change when the threshold is changed</p></li>
+<li><p><strong>Training data</strong> — SLM-written sentences are a starting point. Supplement attack sentences by translating public data, and for the supervisor, collect failed execution records and retrain</p></li>
+<li><p><strong>Deployment</strong> — Place the decision model on one small GPU slice in Xster. At 322M parameters, the smallest MIG slice is enough for inference alone</p></li>
+</ul>
+</section>
+</section>
+<section id="conclusion-judgment-as-probabilities-data-from-operations" class="level2">
+<h2 class="anchored" data-anchor-id="conclusion-judgment-as-probabilities-data-from-operations">07 Conclusion — judgment as probabilities, data from operations</h2>
+<p>Boiled down to one line, the numbers of this issue say this. Even the same SLM has a share of 0 that can be handled automatically when it writes its confidence as text, and 0.285 when probabilities are read. What decided the result was not the model but how the judgment was received.</p>
+<p>STAGE 1 was stronger than expected, STAGE 2 was weaker than expected, and STAGE 3 depends on the data. Calibration only fixes honesty and does not create usefulness, and distillation approaches Jev only when the training data resembles operations.</p>
+<p>The SLM in this measurement was a single 4-billion-parameter model. A 10B-class model could change the format errors and accuracy. The evaluation data was public Korean data, not NAA routing logs, and at 200 items per task some differences cannot be resolved statistically. “Measure with our own logs first, then choose the model” remains valid.</p>
+<p>Based on this measurement, NAMUAX is switching the NAA router’s confidence path to first-token probabilities and building evaluation sets and distillation data from real routing logs.</p>
+<section id="references" class="level3">
+<h3 class="anchored" data-anchor-id="references">References</h3>
+<p>NAMUAX Engineering Note, September 2026 issue, “Jev: How to Use an AI That Decides Without Speaking”</p>
+<p>TypeSafe AI official documentation docs.typesafe.ai — Jev 1.13.0 request/response format and pricing</p>
+<p>Convai Innovations, Laya repository and model card (huggingface.co/convaiinnovations/laya-multilingual)</p>
+<p>Qwen, Qwen3.5-4B model card (huggingface.co/Qwen/Qwen3.5-4B)</p>
+<p>Nokia Applied Research, AnyJev repository (github.com/nokia-applied-research/AnyJev)</p>
+<p>KLUE benchmark (github.com/KLUE-benchmark/KLUE) · NSMC (github.com/e9t/nsmc)</p>
+<p>Guo et al., "On Calibration of Modern Neural Networks" (ICML 2017)</p>
+
+
+</section>
+</section>
+
+<a onclick="window.scrollTo(0, 0); return false;" role="button" id="quarto-back-to-top"><i class="bi bi-arrow-up"></i> Back to top</a></main> <!-- /main -->
+<script>
+// 한국어 ↔ English 전환. 영어판은 en/ 아래에 같은 경로로 있다.
+{
+  const off = document.querySelector('meta[name="quarto:offset"]').content;
+  const root = new URL(off, location.href);
+  const isEn = document.documentElement.lang === 'en';
+  const koRoot = isEn ? new URL('../', root) : root;
+  const rel = location.href.split('#')[0].slice(root.href.length) || 'index.html';
+  const target = isEn ? new URL(rel, koRoot) : new URL('en/' + rel, koRoot);
+  const fallback = isEn ? koRoot : new URL('en/', koRoot);
+  const store = (v) => { try { localStorage.setItem('site-lang', v); } catch (e) {} };
+  const saved = (() => { try { return localStorage.getItem('site-lang'); } catch (e) { return null; } })();
+
+  const go = async () => {
+    const ok = await fetch(target, { method: 'HEAD' }).then(r => r.ok, () => false);
+    location.href = ok ? target : fallback;
+  };
+
+  const ul = document.querySelector('#navbarCollapse ul.ms-auto');
+  const li = document.createElement('li');
+  li.className = 'nav-item';
+  li.innerHTML = `<a class="nav-link lang-switch" href="${target}" hreflang="${isEn ? 'ko' : 'en'}">${isEn ? '한국어' : 'EN'}</a>`;
+  li.firstChild.addEventListener('click', (e) => { e.preventDefault(); store(isEn ? 'ko' : 'en'); go(); });
+  ul.prepend(li);
+
+  if (isEn) {
+    const note = document.createElement('div');
+    note.className = 'ai-notice';
+    note.innerHTML = `This page was translated from Korean with AI. See the <a href="${target}">Korean original</a> for the most accurate version.`;
+    (document.querySelector('main') || document.body).prepend(note);
+  }
+
+  if (!isEn && !saved && !navigator.language.toLowerCase().startsWith('ko')) go();
+}
+</script>
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const toggle = window.document.createElement('button');
+      toggle.type = "button";
+      toggle.setAttribute("role", "switch");
+      toggle.setAttribute("aria-checked", "false");
+      toggle.classList.add('top-right');
+      toggle.classList.add('quarto-color-scheme-toggle');
+      toggle.setAttribute("aria-label", "Toggle dark mode");
+      toggle.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      toggle.appendChild(i);
+      // Put the toggle in a landmark of its own, so that landmark navigation
+      // can reach it.
+      //
+      // The container is always a fresh direct child of body, and the toggle is
+      // never moved into page furniture that the theme or the author controls.
+      // The toggle is positioned against the page, so any ancestor that
+      // establishes a containing block captures it: a positioned element or a
+      // grid for position: absolute, and transform, filter, will-change or
+      // contain for position: fixed. A direct child of body has none of these
+      // to inherit, and the shift when one appears is silent and visual.
+      //
+      // ARIA says a document should have at most one banner, and axe reports a
+      // duplicate whether or not the banners carry distinct labels. So use a
+      // header when the page has no banner yet, and a named region otherwise.
+      //
+      // A header is a banner wherever it sits, unless it is inside sectioning
+      // content, so this cannot just look at the children of body: a custom
+      // page layout wraps the title block header in a plain div. An explicit
+      // role="banner" always counts.
+      const sectioning = 'article, aside, main, nav, section, [role="article"], [role="complementary"], [role="main"], [role="navigation"], [role="region"]';
+      const hasBanner = Array.from(
+        window.document.querySelectorAll('header:not([role]), [role="banner"]')
+      ).some(function(el) {
+        return el.hasAttribute("role") || el.closest(sectioning) === null;
+      });
+      const container = window.document.createElement(hasBanner ? "div" : "header");
+      if (hasBanner) {
+        container.setAttribute("role", "region");
+        container.setAttribute("aria-label", "Toggle dark mode");
+      }
+      container.classList.add('quarto-color-scheme-toggle-container');
+      container.appendChild(toggle);
+      window.document.body.appendChild(container);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/beatbywire\.com\/en");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
+  </script>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+<p>© 2026 NOWAVE</p>
+</div>   
+    <div class="nav-footer-center">
+      &nbsp;
+    </div>
+    <div class="nav-footer-right">
+<p>Built with <a href="https://quarto.org">Quarto</a></p>
+</div>
+  </div>
+</footer>
+
+
+
+
+</body></html>

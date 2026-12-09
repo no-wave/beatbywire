@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html xmlns="http://www.w3.org/1999/xhtml" lang="ko" xml:lang="ko"><head>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
 
 <meta charset="utf-8">
 <meta name="generator" content="quarto-1.11.9">
@@ -7,9 +7,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 <meta name="author" content="NOWAVE">
-<meta name="description" content="마찰 한계의 20% 힘만 줘도 물체가 기어간다">
+<meta name="description" content="Starting from the KV cache bottleneck, a three-layer structure that raises inference efficiency from a single GPU to an entire cluster">
 
-<title>MuJoCo에는 정지 마찰이 없다 – beat by wire</title>
+<title>LLM Serving Strategies for Efficient AI: From vLLM to llm-d – beat by wire</title>
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -50,9 +50,9 @@ ul.task-list li input[type="checkbox"] {
 <link href="../../../site_libs/quarto-html/quarto-syntax-highlighting-5de16f5e46225c21e2daa90d340bf64f.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="../../../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../../../site_libs/bootstrap/bootstrap-8739d71d7d82207703e670da55cba39c.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="../../../site_libs/bootstrap/bootstrap-dark-2a3dc078f43fd2bf3d4354d25d9795b7.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="../../../site_libs/bootstrap/bootstrap-8739d71d7d82207703e670da55cba39c.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="../../../site_libs/bootstrap/bootstrap-a7624c9f0c638927be3c7912ffcb0adc.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../../../site_libs/bootstrap/bootstrap-dark-99ce7fc9ef52446f6adeb5de69ae7fd6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../../../site_libs/bootstrap/bootstrap-a7624c9f0c638927be3c7912ffcb0adc.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -66,17 +66,17 @@ ul.task-list li input[type="checkbox"] {
     "s"
   ],
   "language": {
-    "search-no-results-text": "일치 없음",
-    "search-matching-documents-text": "일치된 문서",
-    "search-copy-link-title": "검색 링크 복사",
-    "search-hide-matches-text": "추가 검색 결과 숨기기",
-    "search-more-match-text": "추가 검색결과",
-    "search-more-matches-text": "추가 검색결과",
-    "search-clear-button-title": "제거",
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
     "search-text-placeholder": "",
-    "search-detached-cancel-button-title": "취소",
-    "search-submit-button-title": "검색",
-    "search-label": "검색"
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
   }
 }</script>
 
@@ -267,21 +267,21 @@ ul.task-list li input[type="checkbox"] {
 
 <div id="quarto-search-results"></div>
   <header id="quarto-header" class="headroom fixed-top">
-    <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="웹사이트">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="Site">
       <div class="navbar-container container-fluid">
       <div class="navbar-brand-container mx-auto">
     <a class="navbar-brand" href="../../../index.html">
     <span class="navbar-title">beat by wire</span>
     </a>
   </div>
-          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="탐색 전환" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
   <span class="navbar-toggler-icon"></span>
 </button>
           <div class="collapse navbar-collapse" id="navbarCollapse">
             <ul class="navbar-nav navbar-nav-scroll me-auto">
   <li class="nav-item">
     <a class="nav-link" href="../../../about.html"> 
-<span class="menu-text">소개</span></a>
+<span class="menu-text">About</span></a>
   </li>  
   <li class="nav-item dropdown ">
     <a class="nav-link dropdown-toggle" href="#" id="nav-menu-book" role="link" data-bs-toggle="dropdown" aria-expanded="false">
@@ -290,19 +290,19 @@ ul.task-list li input[type="checkbox"] {
     <ul class="dropdown-menu" aria-labelledby="nav-menu-book">    
         <li>
     <a class="dropdown-item" href="../../../books/index.html">
- <span class="dropdown-text">전체 책</span></a>
+ <span class="dropdown-text">All books</span></a>
   </li>  
         <li><hr class="dropdown-divider"></li>
-        <li class="dropdown-header">Physical AI 시리즈</li>
+        <li class="dropdown-header">Physical AI series</li>
         <li>
     <a class="dropdown-item" href="../../../books/sim2real/index.html">
- <span class="dropdown-text">3권 · Physical AI 핸즈온 Sim2Real</span></a>
+ <span class="dropdown-text">Vol. 3 · Hands-on Sim2Real for Physical AI</span></a>
   </li>  
     </ul>
   </li>
   <li class="nav-item">
     <a class="nav-link" href="../../../blog/index.html"> 
-<span class="menu-text">블로그</span></a>
+<span class="menu-text">Blog</span></a>
   </li>  
 </ul>
             <ul class="navbar-nav navbar-nav-scroll ms-auto">
@@ -313,9 +313,9 @@ ul.task-list li input[type="checkbox"] {
 </ul>
           </div> <!-- /navcollapse -->
             <div class="quarto-navbar-tools">
-  <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="다크 모드 전환" aria-label="다크 모드 전환"><i class="bi"></i></button>
+  <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="Toggle dark mode" aria-label="Toggle dark mode"><i class="bi"></i></button>
 </div>
-            <div id="quarto-search" class="" title="검색"></div>
+            <div id="quarto-search" class="" title="Search"></div>
       </div> <!-- /container-fluid -->
     </nav>
 </header>
@@ -330,16 +330,17 @@ ul.task-list li input[type="checkbox"] {
 
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
-<h1 class="title">MuJoCo에는 정지 마찰이 없다</h1>
+<h1 class="title">LLM Serving Strategies for Efficient AI: From vLLM to llm-d</h1>
   <div class="quarto-categories">
-    <div class="quarto-category">sim2real</div>
-    <div class="quarto-category">mujoco</div>
+    <div class="quarto-category">llm-serving</div>
+    <div class="quarto-category">vllm</div>
+    <div class="quarto-category">llm-d</div>
   </div>
   </div>
 
 <div>
   <div class="description">
-    마찰 한계의 20% 힘만 줘도 물체가 기어간다
+    Starting from the KV cache bottleneck, a three-layer structure that raises inference efficiency from a single GPU to an entire cluster
   </div>
 </div>
 
@@ -347,16 +348,16 @@ ul.task-list li input[type="checkbox"] {
 <div class="quarto-title-meta">
 
     <div>
-    <div class="quarto-title-meta-heading">저자</div>
+    <div class="quarto-title-meta-heading">Author</div>
     <div class="quarto-title-meta-contents">
              <p>NOWAVE </p>
           </div>
   </div>
     
     <div>
-    <div class="quarto-title-meta-heading">공개</div>
+    <div class="quarto-title-meta-heading">Published</div>
     <div class="quarto-title-meta-contents">
-      <p class="date">2026.11.20</p>
+      <p class="date">Dec 6, 2026</p>
     </div>
   </div>
   
@@ -368,31 +369,466 @@ ul.task-list li input[type="checkbox"] {
 </header>
 
 
-<p>Sim2Real 책 2장을 쓰다가 확인한 사실이다. MuJoCo의 접촉 모델에는 정지 마찰이 없다.</p>
+<p>Last June’s issue covered <strong>“A Full Stack Agentic AI Strategy for Enterprise Private AI.”</strong> One section in that article passed by quickly: vLLM inference optimization. PagedAttention, Continuous Batching, and llm-d distributed inference each got a single line, but we never explained what problems those technologies solve or how.</p>
+<p>This issue expands that one section into a full deep dive. If the June issue described the strategy of “why Private AI,” this issue asks “what engine makes the economics of that strategy actually work?” The TCO savings that Private AI promises ultimately depend on how frugally the inference engine uses its GPUs.</p>
+<p>The story starts from a single bottleneck: the <strong>KV cache</strong>. We then look in turn at how the optimizations that resolve this bottleneck happen across three distinct layers, and close by introducing Xster Enterprise (hereafter Xster) and the NAAO: Red Hat AI Enterprise solution, which tie those three layers into one operational flow.</p>
+<section id="the-bottleneck-the-real-culprit-eating-your-gpus" class="level2">
+<h2 class="anchored" data-anchor-id="the-bottleneck-the-real-culprit-eating-your-gpus">01 The Bottleneck — The Real Culprit Eating Your GPUs</h2>
+<p>GPUs run short not only because models are large. There is also a KV cache that quietly swells as tokens accumulate.</p>
+<p>As the June issue pointed out, the core challenge in AI infrastructure has moved from “securing” GPUs to “optimizing” the resources already secured. But what exactly should be optimized? The answer is GPU memory, and after model weights, the KV cache consumes the most of it. The problem is that this cache <strong>keeps growing as the conversation gets longer</strong>. Why that happens becomes clear once you look inside the transformer architecture.</p>
+<section id="the-transformer-holds-a-full-meeting-every-time" class="level3">
+<h3 class="anchored" data-anchor-id="the-transformer-holds-a-full-meeting-every-time">The Transformer Holds a “Full Meeting” Every Time</h3>
+<p>In Self-Attention, the core of the transformer, each token produces three role vectors. <strong>Q (Query)</strong> is “what I am curious about,” <strong>K (Key)</strong> is “the index that finds me,” and <strong>V (Value)</strong> is “the actual content I hold.” To generate a new token, the new token’s Q must meet <strong>the K and V of all previous tokens</strong>. The longer the sentence, the more attendees the meeting has.</p>
+<p><img src="./media/image1.png" class="img-fluid"></p>
+<p>The new token’s Q references the K and V of every previous token</p>
+</section>
+<section id="one-token-at-a-time-starting-over-each-time" class="level3">
+<h3 class="anchored" data-anchor-id="one-token-at-a-time-starting-over-each-time">One Token at a Time, Starting Over Each Time?</h3>
+<p>An LLM does not produce its answer all at once but one token at a time (autoregressive generation). The “full meeting” above repeats for every token, and without a cache, the K and V of previous tokens that were already computed would have to be recomputed from scratch each time. So the K and V values are stored once computed and reused. This is the KV cache, a <strong>trade that saves computation time by paying with memory</strong>.</p>
+<p><img src="./media/image2.png" class="img-fluid"></p>
+<p>Stored K and V are reused, and only the new token is computed</p>
+</section>
+<section id="each-token-piles-up-number-of-layers-2-entries" class="level3">
+<h3 class="anchored" data-anchor-id="each-token-piles-up-number-of-layers-2-entries">Each Token Piles Up “Number of Layers × 2” Entries</h3>
+<p>This is where the size explodes. A transformer stacks dozens of attention layers, so when one token comes in, <strong>separate K and V must be stored for every layer</strong>. The cache size is directly proportional to the number of tokens, and the number of layers and heads multiply on top of that.</p>
+<p><img src="./media/image3.png" class="img-fluid"></p>
+<p>For each token, one set of K and V accumulates per layer</p>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr>
+<th>
+<p>
+KV cache size ≈ tokens × layers × heads × head dimension
+</p>
+<p>
+× 2 (K and V) × 2 bytes (FP16)
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+<table>
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr>
+<th>
+<p>
+<strong>800KB</strong>
+</p>
+<p>
+<strong>Per token</strong>
+</p>
+<p>
+KV cache size for a 13B-class model
+</p>
+</th>
+<th>
+<p>
+<strong>1.6GB</strong>
+</p>
+<p>
+<strong>Per conversation</strong>
+</p>
+<p>
+Memory occupied by a single 2,000-token conversation
+</p>
+</th>
+<th>
+<p>
+<strong>60~80%</strong>
+</p>
+<p>
+<strong>Memory waste</strong>
+</p>
+<p>
+Share that conventional approaches reserve but never use
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+<p>What the numbers say is clear. With even a modest increase in concurrent users, GPU memory runs out almost instantly, and new requests pile up in the queue with no room to run. We need a way forward other than simply buying more GPUs.</p>
+</section>
+<section id="the-three-layers-where-optimization-happens" class="level3">
+<h3 class="anchored" data-anchor-id="the-three-layers-where-optimization-happens">The Three Layers Where Optimization Happens</h3>
+<p>Fortunately, there is a way, and it is not one path but spans <strong>three layers</strong>. What they share is that all of them “split things up.” We split the memory inside a GPU, split the roles among GPUs, and split the GPU card itself. The rest of this issue follows these three layers from the top down.</p>
+<p><img src="./media/image4.png" class="img-fluid"></p>
+<p>The three-layer optimization structure behind Efficient AI</p>
+</section>
+</section>
+<section id="layer-2-squeezing-every-drop-from-one-gpu-vllm" class="level2">
+<h2 class="anchored" data-anchor-id="layer-2-squeezing-every-drop-from-one-gpu-vllm">02 Layer 2 — Squeezing Every Drop from One GPU, vLLM</h2>
+<p>vLLM manages the KV cache inside a single GPU the way an operating system manages memory. The key pieces are PagedAttention and Continuous Batching.</p>
+<p>The first layer to fix is inside the GPU. No matter how many cards you secure, if memory leaks within each one, that loss is multiplied by the number of cards.</p>
+<section id="the-conventional-approach-reserves-kv-cache-space-in-one-piece" class="level3">
+<h3 class="anchored" data-anchor-id="the-conventional-approach-reserves-kv-cache-space-in-one-piece">The Conventional Approach Reserves KV Cache Space in One Piece</h3>
+<p>When a request arrives, conventional serving <strong>reserves a contiguous block of space up front</strong>, assuming the request could grow to its maximum length. If the actual answer ends up short, the reserved space is simply thrown away. The share wasted this way reaches 60~80%.</p>
+<p><img src="./media/image5.png" class="img-fluid"></p>
+<p>Space that is reserved but never used eats into GPU memory</p>
+</section>
+<section id="pagedattention-divide-into-blocks-and-pack-them-in" class="level3">
+<h3 class="anchored" data-anchor-id="pagedattention-divide-into-blocks-and-pack-them-in">PagedAttention — Divide Into Blocks and Pack Them In</h3>
+<p>Just as an operating system manages memory by splitting it into “pages,” vLLM splits the KV cache into <strong>small blocks</strong> and allocates them one at a time as needed. Since blocks do not need to be physically contiguous, the gaps disappear, and a separate block table remembers where each request’s blocks are. As a result, the memory waste rate drops below 4%.</p>
+<p><img src="./media/image6.png" class="img-fluid"></p>
+<p>Blocks from different requests are interleaved with no gaps</p>
+</section>
+<section id="continuous-batching-board-someone-the-moment-a-seat-opens" class="level3">
+<h3 class="anchored" data-anchor-id="continuous-batching-board-someone-the-moment-a-seat-opens">Continuous Batching — Board Someone the Moment a Seat Opens</h3>
+<p>The second waste is time. With conventional batching, the next requests had to wait <strong>until every request in the batch finished</strong>. The seats of requests that finished early sat idle in the meantime. vLLM slips a waiting new request into the slot the moment a request finishes. It is less like a bus that departs only at fixed times and more like a subway that lets people on as soon as a seat opens.</p>
+<p><img src="./media/image7.png" class="img-fluid"></p>
+<p>As gaps disappear, throughput rises substantially</p>
+</section>
+<section id="optimization-techniques-that-work-together" class="level3">
+<h3 class="anchored" data-anchor-id="optimization-techniques-that-work-together">Optimization Techniques That Work Together</h3>
+<p>The vLLM optimization items listed in the June issue each target a different resource. While the first two techniques saved “space” and “time,” the rest create additional headroom by tuning precision and parallelism.</p>
 <table class="caption-top table">
+<colgroup>
+<col style="width: 26%">
+<col style="width: 39%">
+<col style="width: 34%">
+</colgroup>
 <thead>
 <tr class="header">
-<th>가한 힘 (마찰 한계 대비)</th>
-<th>5초 동안 이동 거리</th>
+<th><strong>Technique</strong></th>
+<th><strong>What it does</strong></th>
+<th><strong>Effect</strong></th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td>20%</td>
-<td>3.06 mm</td>
+<td><strong>PagedAttention</strong></td>
+<td>Dynamically allocates the KV cache in page units</td>
+<td>2~4x concurrent sequences</td>
 </tr>
 <tr class="even">
-<td>80%</td>
-<td>42.4 mm</td>
+<td><strong>Continuous Batching</strong></td>
+<td>Real-time batching at the token level</td>
+<td>Short queries and long report generation coexist in one engine</td>
+</tr>
+<tr class="odd">
+<td><strong>Tensor Parallelism</strong></td>
+<td>Splits a single model’s tensors across multiple GPUs</td>
+<td>Low-latency inference even for 20B models</td>
+</tr>
+<tr class="even">
+<td><strong>KV Cache Quantization</strong></td>
+<td>Adjusts cache precision via INT8/FP8 quantization</td>
+<td>50% less cache memory, 2x context extension</td>
 </tr>
 </tbody>
 </table>
-<p>현실이라면 둘 다 0이어야 한다. 물체를 쥐고 가만히 있는 동작이나 부품을 끼우고 손을 떼는 동작이 시뮬에서 조용히 무너진다면 이것부터 의심해 볼 만하다.</p>
-<p>자세한 실험은 <a href="../../../books/sim2real/ch02.html">2장 엔진은 무엇을 근사하는가</a>에 있다.</p>
+</section>
+<section id="verifying-it-in-three-lines-of-python" class="level3">
+<h3 class="anchored" data-anchor-id="verifying-it-in-three-lines-of-python">Verifying It in Three Lines of Python</h3>
+<p>The theory is complicated, but usage is simple. The code below alone runs inference with both PagedAttention and Continuous Batching applied.</p>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr>
+<th>
+<p>
+# pip install vllm
+</p>
+<p>
+from vllm import LLM, SamplingParams
+</p>
+<p>
+llm = LLM(model=“Qwen/Qwen2.5-1.5B-Instruct”)
+</p>
+<p>
+params = SamplingParams(temperature=0.7, max_tokens=128)
+</p>
+<p>
+outputs = llm.generate([“vLLM을 한 문장으로 설명하면?”], params)
+</p>
+<p>
+print(outputs[0].outputs[0].text)
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+<p>In production, a single line, <strong>vllm serve &lt;model name&gt;</strong>, brings up an OpenAI-compatible API server. This means existing applications can be moved onto an in-house inference engine without changing client code, and that is the practical entry point for a Private AI transition.</p>
+</section>
+</section>
+<section id="layer-3-many-gpus-as-one-llm-d" class="level2">
+<h2 class="anchored" data-anchor-id="layer-3-many-gpus-as-one-llm-d">03 Layer 3 — Many GPUs as One, llm-d</h2>
+<p>If vLLM optimizes the kitchen of a single restaurant, llm-d plays the role of headquarters overseeing multiple branches.</p>
+<p>No matter how well you use a single GPU, once the service grows you eventually have to scale out to several. Simply placing a load balancer in front and spreading requests evenly is not the best approach for LLM inference. <strong>llm-d</strong> is a Kubernetes-native distributed inference framework built jointly by Red Hat, Google, IBM, and others, and it directs multiple vLLM servers like a single team.</p>
+<section id="inference-is-actually-two-different-kinds-of-work" class="level3">
+<h3 class="anchored" data-anchor-id="inference-is-actually-two-different-kinds-of-work">Inference Is Actually Two Different Kinds of Work</h3>
+<p>The process by which an LLM produces an answer splits into two stages. <strong>Prefill</strong>, which reads in the entire input prompt at once, is compute-intensive work where computation is concentrated. <strong>Decode</strong>, which extracts tokens one at a time, is memory-intensive work where memory reads are concentrated. If you put these two different kinds of work on the same GPU, every time a long prompt’s Prefill arrives, other users’ answers stutter.</p>
+<p><img src="./media/image8.png" class="img-fluid"></p>
+<p>A long Prefill pushes aside other users’ Decode</p>
+</section>
+<section id="prefill-decode-separation-dividing-the-roles" class="level3">
+<h3 class="anchored" data-anchor-id="prefill-decode-separation-dividing-the-roles">Prefill / Decode Separation — Dividing the Roles</h3>
+<p>llm-d physically separates a GPU pool dedicated to Prefill from a GPU pool dedicated to Decode. The Prefill node reads the prompt and passes the resulting KV cache over an ultra-fast network (NIXL) to the Decode node, which then focuses solely on token generation without interruption. The two pools can be <strong>scaled independently</strong> according to workload characteristics. The effect is especially large for long-input document summarization and RAG workloads.</p>
+<p><img src="./media/image9.png" class="img-fluid"></p>
+<p>With roles divided, answer generation no longer stutters</p>
+</section>
+<section id="kv-cache-aware-routing-send-it-to-the-employee-who-knows" class="level3">
+<h3 class="anchored" data-anchor-id="kv-cache-aware-routing-send-it-to-the-employee-who-knows">KV Cache-Aware Routing — Send It to the Employee Who Knows</h3>
+<p>The second idea is routing. An ordinary load balancer sprays requests across any server in turn, but llm-d’s scheduler remembers <strong>which worker holds the KV cache for which conversation</strong>. When a follow-up message or a RAG request referencing the same document arrives, it is sent to the worker that has already read that content, skipping Prefill entirely. For workloads that repeat the same opening portion, such as multi-turn conversations and agents, time to first response becomes noticeably faster.</p>
+<p><img src="./media/image10.png" class="img-fluid"></p>
+<p>Requests are sent to the worker holding the cache, skipping Prefill</p>
+</section>
+<section id="everything-comes-together-on-kubernetes" class="level3">
+<h3 class="anchored" data-anchor-id="everything-comes-together-on-kubernetes">Everything Comes Together on Kubernetes</h3>
+<p>All of this runs on standard Kubernetes. The entrance is the Inference Gateway, the brain is the cache-aware scheduler, and the hands and feet are the vLLM workers. If the Kubernetes layer of the 4-Layer architecture introduced in the June issue is already in place, it is practically important that llm-d can be layered on top as is, without a separate dedicated platform.</p>
+<p><img src="./media/image11.png" class="img-fluid"></p>
+<p>Composed of a gateway, a scheduler, and a pool of vLLM workers</p>
+</section>
+<section id="deployment-and-invocation" class="level3">
+<h3 class="anchored" data-anchor-id="deployment-and-invocation">Deployment and Invocation</h3>
+<p>llm-d is not a Python library but a Kubernetes deployment artifact. The flow is to install it with a Helm chart, declare the pool configuration, and call it through the API.</p>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr>
+<th>
+<p>
+# ① 설치 — GPU 노드가 있는 Kubernetes 클러스터에 배포한다
+</p>
+<p>
+git clone https://github.com/llm-d/llm-d-infra.git
+</p>
+<p>
+cd llm-d-infra/quickstart
+</p>
+<p>
+./llmd-infra-installer.sh –namespace llm-d
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr>
+<th>
+<p>
+# ② 설정 — Prefill/Decode 풀 구성을 선언한다 (values.yaml 개념 예시)
+</p>
+<p>
+modelArtifacts:
+</p>
+<p>
+uri: “hf://Qwen/Qwen2.5-7B-Instruct”
+</p>
+<p>
+prefill: # 프롬프트 읽기 전담 풀
+</p>
+<p>
+replicas: 2
+</p>
+<p>
+decode: # 토큰 생성 전담 풀
+</p>
+<p>
+replicas: 4
+</p>
+<p>
+routing:
+</p>
+<p>
+kvCacheAware: true # 캐시 인지 라우팅 활성화
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr>
+<th>
+<p>
+# ③ 호출 — 클라이언트 코드는 vLLM 단독 구성일 때와 동일하다
+</p>
+<p>
+from openai import OpenAI
+</p>
+<p>
+client = OpenAI(
+</p>
+<p>
+base_url=“http://&lt;게이트웨이 주소&gt;/v1”,
+</p>
+<p>
+api_key=“not-needed”,
+</p>
+<p>
+)
+</p>
+<p>
+resp = client.chat.completions.create(
+</p>
+<p>
+model=“Qwen/Qwen2.5-7B-Instruct”,
+</p>
+<p>
+messages=[{“role”: “user”, “content”: “llm-d를 한 문장으로 설명하면?”}],
+</p>
+<p>
+)
+</p>
+<p>
+print(resp.choices[0].message.content)
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+<p>The third block of code is the one to notice. Whether one server or a hundred are running behind it, <strong>the client code does not change</strong>. The complexity of distribution is sealed behind the gateway, and the application team only needs to look at the standard API.</p>
+</section>
+</section>
+<section id="conclusion-three-layers-as-one-operational-flow" class="level2">
+<h2 class="anchored" data-anchor-id="conclusion-three-layers-as-one-operational-flow">04 Conclusion: Three Layers as One Operational Flow</h2>
+<p>However finely you polish the software, if a GPU card is occupied wholesale, that efficiency is half meaningless.</p>
+<p>So far we have covered Layer 3 and Layer 2. What remains is the bottom layer, the physical GPU resources. A scene often witnessed in the field goes like this: a single PoC project and a single departmental test each hold a high-performance GPU outright, while actual utilization is under 20%. However frugally vLLM uses the memory inside the card, it makes no difference if the card is sitting idle to begin with.</p>
+<section id="the-remaining-layer-splitting-the-gpu-card-itself" class="level3">
+<h3 class="anchored" data-anchor-id="the-remaining-layer-splitting-the-gpu-card-itself">The Remaining Layer — Splitting the GPU Card Itself</h3>
+<p>NVIDIA MIG (Multi-Instance GPU) partitions a single GPU into up to seven independent instances. Each instance has isolated memory and compute resources and does not interfere with the others, so small models and test workloads can be allocated without waste.</p>
+<p><img src="./media/image12.png" class="img-fluid"></p>
+<p>Split only as much as needed to fit the model size and purpose</p>
+</section>
+<section id="xster-and-naao-operational-tools-that-connect-the-three-layers" class="level3">
+<h3 class="anchored" data-anchor-id="xster-and-naao-operational-tools-that-connect-the-three-layers">Xster and NAAO — Operational Tools That Connect the Three Layers</h3>
+<p>NAMU AX’s <strong>Xster</strong> and <strong>NAAO Red Hat AI Enterprise</strong> connect this MIG-based resource operation and model deployment into a single flow. Xster handles resource allocation, isolation, scheduling, and usage lookup, the NAMU Agentic AI platform handles the model catalog and deployment, and the two axes exchange information in real time. Operators only need to follow six steps in the GUI.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 34%">
+<col style="width: 65%">
+</colgroup>
+<thead>
+<tr class="header">
+<th><strong>Step</strong></th>
+<th><strong>What it does</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>① Select a model</strong></td>
+<td>Choose the model to serve from the catalog</td>
+</tr>
+<tr class="even">
+<td><strong>② Select GPU conditions</strong></td>
+<td>Specify the required resource spec and MIG profile</td>
+</tr>
+<tr class="odd">
+<td><strong>③ Check and allocate resources</strong></td>
+<td>Check available resources and assign instances</td>
+</tr>
+<tr class="even">
+<td><strong>④ Deploy the model</strong></td>
+<td>Deploy the model onto the selected resources</td>
+</tr>
+<tr class="odd">
+<td><strong>⑤ Create an endpoint</strong></td>
+<td>A vLLM-based inference endpoint is created automatically</td>
+</tr>
+<tr class="even">
+<td><strong>⑥ Check status</strong></td>
+<td>View GPU usage and model status in real time</td>
+</tr>
+</tbody>
+</table>
+<p>Step ⑤ is where this issue’s two stories meet. When the operator clicks the button, what comes up behind it is ultimately a <strong>vLLM inference endpoint</strong>, and as scale grows, llm-d takes over the front end. The technologies explained in the previous three chapters are compressed into a single deployment flow like this in the field.</p>
+</section>
+<section id="the-three-layer-structure-at-a-glance" class="level3">
+<h3 class="anchored" data-anchor-id="the-three-layer-structure-at-a-glance">The Three-Layer Structure at a Glance</h3>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 23%">
+<col style="width: 26%">
+<col style="width: 27%">
+<col style="width: 23%">
+</colgroup>
+<thead>
+<tr class="header">
+<th><strong>Layer</strong></th>
+<th><strong>What is split</strong></th>
+<th><strong>Core technology</strong></th>
+<th><strong>Effect</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Layer 3 · Roles across GPUs</strong></td>
+<td>Prefill/Decode and requests</td>
+<td>llm-d</td>
+<td>Stable latency · zero-downtime scaling</td>
+</tr>
+<tr class="even">
+<td><strong>Layer 2 · Memory inside a GPU</strong></td>
+<td>KV cache</td>
+<td>vLLM PagedAttention</td>
+<td>Memory waste under 4%</td>
+</tr>
+<tr class="odd">
+<td><strong>Layer 1 · Physical GPU resources</strong></td>
+<td>GPU cards</td>
+<td>MIG · Xster</td>
+<td>Idle resources eliminated · higher utilization</td>
+</tr>
+</tbody>
+</table>
+<p>The conclusion is simple. Making LLM inference efficient is not a matter of adopting any single technology but of <strong>getting the three layers to mesh together</strong>. Optimize only one layer, and the bottleneck remains in another. Conversely, when all three layers are aligned, the same assets can serve far more users without adding hardware.</p>
+<p>And all of this inference runs inside the customer’s own servers. This is where the Private AI principle stated in the June issue, <strong>zero external API calls and fundamental prevention of data leakage</strong>, does not conflict with cost efficiency at the inference optimization stage but instead holds together with it.</p>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr>
+<th>
+<p>
+<strong>TAKEAWAY</strong>
+</p>
+<p>
+Split the GPU card (MIG), split the memory inside the GPU (vLLM), and split the roles among GPUs (llm-d). Efficient AI is complete when these three splits connect into a single operational flow.
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
 
 
+</section>
+</section>
 
-<a onclick="window.scrollTo(0, 0); return false;" role="button" id="quarto-back-to-top"><i class="bi bi-arrow-up"></i> 맨 위로</a></main> <!-- /main -->
+<a onclick="window.scrollTo(0, 0); return false;" role="button" id="quarto-back-to-top"><i class="bi bi-arrow-up"></i> Back to top</a></main> <!-- /main -->
 <script>
 // 한국어 ↔ English 전환. 영어판은 en/ 아래에 같은 경로로 있다.
 {
@@ -438,7 +874,7 @@ ul.task-list li input[type="checkbox"] {
       toggle.setAttribute("aria-checked", "false");
       toggle.classList.add('top-right');
       toggle.classList.add('quarto-color-scheme-toggle');
-      toggle.setAttribute("aria-label", "다크 모드 전환");
+      toggle.setAttribute("aria-label", "Toggle dark mode");
       toggle.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
       const i = window.document.createElement("i");
       i.classList.add('bi');
@@ -471,7 +907,7 @@ ul.task-list li input[type="checkbox"] {
       const container = window.document.createElement(hasBanner ? "div" : "header");
       if (hasBanner) {
         container.setAttribute("role", "region");
-        container.setAttribute("aria-label", "다크 모드 전환");
+        container.setAttribute("aria-label", "Toggle dark mode");
       }
       container.classList.add('quarto-color-scheme-toggle-container');
       container.appendChild(toggle);
@@ -501,12 +937,12 @@ ul.task-list li input[type="checkbox"] {
       // flash "checked"
       button.classList.add('code-copy-button-checked');
       var currentTitle = button.getAttribute("title");
-      button.setAttribute("title", "복사완료!");
+      button.setAttribute("title", "Copied!");
       let tooltip;
       if (window.bootstrap) {
         button.setAttribute("data-bs-toggle", "tooltip");
         button.setAttribute("data-bs-placement", "left");
-        button.setAttribute("data-bs-title", "복사완료!");
+        button.setAttribute("data-bs-title", "Copied!");
         tooltip = new bootstrap.Tooltip(button, 
           { trigger: "manual", 
             customClass: "code-copy-button-tooltip",
@@ -549,7 +985,7 @@ ul.task-list li input[type="checkbox"] {
     }
       var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
       var mailtoRegex = new RegExp(/^mailto:/);
-        var filterRegex = new RegExp("https:\/\/beatbywire\.com");
+        var filterRegex = new RegExp("https:\/\/beatbywire\.com\/en");
       var isInternal = (href) => {
           return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
       }
@@ -950,7 +1386,7 @@ ul.task-list li input[type="checkbox"] {
   });
   </script>
   <script type="application/javascript">
-  window.quartoScrollableRegionsLabels = {"code":"스크롤 가능한 코드","output":"스크롤 가능한 출력"};
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
   </script>
 </div> <!-- /content -->
 <footer class="footer">

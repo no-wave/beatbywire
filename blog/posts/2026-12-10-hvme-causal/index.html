@@ -1,0 +1,1535 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="ko" xml:lang="ko"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="author" content="NOWAVE">
+<meta name="description" content="인과 엔진과 언어 모델을 묶은 인과 분석 도구 hvme를 소개하다">
+
+<title>자체 라이브러리 hvme 공개, 인과 엔진과 언어 모델을 묶은 빠른 분석 프레임 워크 – beat by wire</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="../../../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../../../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../../../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../../../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../../../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../../../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../../../">
+<script src="../../../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../../../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../../../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="../../../site_libs/quarto-html/popper.min.js"></script>
+<script src="../../../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../../../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../../../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../../../site_libs/quarto-html/quarto-syntax-highlighting-5de16f5e46225c21e2daa90d340bf64f.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="../../../site_libs/quarto-html/quarto-syntax-highlighting-dark-3218d7d29a29f08bc4fdf3802c3e3ca5.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="../../../site_libs/quarto-html/quarto-syntax-highlighting-5de16f5e46225c21e2daa90d340bf64f.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<script src="../../../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../../../site_libs/bootstrap/bootstrap-a7624c9f0c638927be3c7912ffcb0adc.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../../../site_libs/bootstrap/bootstrap-dark-99ce7fc9ef52446f6adeb5de69ae7fd6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../../../site_libs/bootstrap/bootstrap-a7624c9f0c638927be3c7912ffcb0adc.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "language": {
+    "search-no-results-text": "일치 없음",
+    "search-matching-documents-text": "일치된 문서",
+    "search-copy-link-title": "검색 링크 복사",
+    "search-hide-matches-text": "추가 검색 결과 숨기기",
+    "search-more-match-text": "추가 검색결과",
+    "search-more-matches-text": "추가 검색결과",
+    "search-clear-button-title": "제거",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "취소",
+    "search-submit-button-title": "검색",
+    "search-label": "검색"
+  }
+}</script>
+
+
+</head>
+
+<body class="nav-fixed fullcontent quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          toggle.setAttribute("aria-checked", alternate ? "true" : "false");
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+    }
+    // Hack to workaround the fact that safari doesn't
+    // properly recolor the scrollbar when toggling (#1455).
+    // Not run on load: stylesheets are set before first paint there, and
+    // scrolling would undo the scroll to a URL fragment (#14973).
+    // The one pixel nudge keeps the reader where they were.
+    const refreshSafariScrollbar = () => {
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        const scrollY = window.scrollY;
+        window.scrollTo(0, scrollY > 0 ? scrollY - 1 : 1);
+        setTimeout(() => {
+          window.scrollTo(0, scrollY);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = false;
+    const queryPrefersDark = window.matchMedia('(prefers-color-scheme: dark)');
+    const darkModeDefault = queryPrefersDark.matches;
+      document.querySelector('link#quarto-text-highlighting-styles.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+      document.querySelector('link#quarto-bootstrap.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      refreshSafariScrollbar();
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    queryPrefersDark.addEventListener("change", e => {
+      if(window.localStorage.getItem("quarto-color-scheme") !== null)
+        return;
+      const alternate = e.matches
+      toggleColorMode(alternate);
+      refreshSafariScrollbar();
+      localAlternateSentinel = e.matches ? 'alternate' : 'default'; // this is used alongside local storage!
+      toggleGiscusIfUsed(alternate, darkModeDefault);
+    });
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="웹사이트">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="../../../index.html">
+    <span class="navbar-title">beat by wire</span>
+    </a>
+  </div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="탐색 전환" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="../../../about.html"> 
+<span class="menu-text">소개</span></a>
+  </li>  
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-book" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">Book</span>
+    </a>
+    <ul class="dropdown-menu" aria-labelledby="nav-menu-book">    
+        <li>
+    <a class="dropdown-item" href="../../../books/index.html">
+ <span class="dropdown-text">전체 책</span></a>
+  </li>  
+        <li><hr class="dropdown-divider"></li>
+        <li class="dropdown-header">Physical AI 시리즈</li>
+        <li>
+    <a class="dropdown-item" href="../../../books/sim2real/index.html">
+ <span class="dropdown-text">3권 · Physical AI 핸즈온 Sim2Real</span></a>
+  </li>  
+    </ul>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link" href="../../../blog/index.html"> 
+<span class="menu-text">블로그</span></a>
+  </li>  
+</ul>
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="https://github.com/no-wave"> 
+<span class="menu-text">GitHub ↗</span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+  <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="다크 모드 전환" aria-label="다크 모드 전환"><i class="bi"></i></button>
+</div>
+            <div id="quarto-search" class="" title="검색"></div>
+      </div> <!-- /container-fluid -->
+    </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+    
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">자체 라이브러리 hvme 공개, 인과 엔진과 언어 모델을 묶은 빠른 분석 프레임 워크</h1>
+  <div class="quarto-categories">
+    <div class="quarto-category">causal-inference</div>
+    <div class="quarto-category">hvme</div>
+    <div class="quarto-category">llm</div>
+  </div>
+  </div>
+
+<div>
+  <div class="description">
+    인과 엔진과 언어 모델을 묶은 인과 분석 도구 hvme를 소개하다
+  </div>
+</div>
+
+
+<div class="quarto-title-meta">
+
+    <div>
+    <div class="quarto-title-meta-heading">저자</div>
+    <div class="quarto-title-meta-contents">
+             <p>NOWAVE </p>
+          </div>
+  </div>
+    
+    <div>
+    <div class="quarto-title-meta-heading">공개</div>
+    <div class="quarto-title-meta-contents">
+      <p class="date">2026.12.10</p>
+    </div>
+  </div>
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p>Hvme(흄)라는 이름은 18세기 스코틀랜드 철학자 데이비드 흄(David Hume, 1711–1776)에게서 따왔습니다. U 대신 V를 쓴 것은 옛 로마 비문이 U를 V로 새기던 표기(HVME)를 본뜬 것입니다. 흄의 이름을 그대로 가져오면서도 이미 같은 이름을 쓰는 여러 제품과 겹치지 않게 하려는 뜻도 있습니다.</p>
+<p>철학자 데이비드 흄은 인과(因果)를 처음으로 철저하게 의심한 사람입니다. 『인간 본성론』(1739)과 『인간 지성에 관한 탐구』(1748)에서 그는 이렇게 물었습니다. 공 하나가 다른 공을 치면 두 번째 공이 움직입니다. 그런데 우리가 실제로 보는 것은 "앞의 일 다음에 뒤의 일이 늘 따라온다"는 사실뿐입니다. 앞의 일이 뒤의 일을 일으키는 힘 자체는 어디에서도 보이지 않습니다. 흄은 우리가 인과라고 부르는 것이 사실은 반복해서 함께 일어나는 것을 보고 생긴 마음의 습관이라고 보았습니다. 이것이 오늘날까지 이어지는 '인과의 문제'와 '귀납의 문제'의 출발점입니다. 흄은 같은 책에서 인과를 이렇게도 정의했습니다. "앞의 대상이 없었다면 뒤의 대상도 결코 존재하지 않았을 것이다." '그랬다면 어땠을까'를 묻는 이 반사실적 정의는 200여 년 뒤 데이비드 루이스와 주디아 펄로 이어졌습니다. 펄이 정리한 인과의 사다리는 관찰(연관), 개입, 반사실의 세 단으로 되어 있습니다. hvme는 이 사다리의 세 단을 모두 다루며, 그 맨 위 단이 바로 흄이 던진 질문입니다.</p>
+<section id="왜-지금-llm에-hvme이-필요한가" class="level5">
+<h5 class="anchored" data-anchor-id="왜-지금-llm에-hvme이-필요한가">왜 지금 LLM에 hvme이 필요한가</h5>
+<p>흄의 의심은 오늘날의 대규모 언어 모델(LLM)에 놀랄 만큼 잘 들어맞습니다. LLM은 엄청난 양의 글에서 어떤 말 뒤에 어떤 말이 자주 따라오는지를 배웁니다. 흄의 말로 하면 '늘 함께 나타나는 것'을 익힌 습관의 기계입니다. 그래서 "쿠폰을 받은 고객이 더 많이 샀다"는 문장은 매끄럽게 이어 쓰지만, 쿠폰이 정말 구매를 늘렸는지는 따로 따져 보지 못합니다. 원래 구매가 많은 우수 고객에게 쿠폰이 먼저 갔을 수도 있습니다. 이렇게 상관을 인과로 착각하는 일은 사람에게도 흔하지만, 확신에 찬 문장으로 답하는 LLM에서는 더 알아차리기 어렵습니다.</p>
+<p>실제로 인과 추론 평가에서 범용 LLM은 그럴듯한 답을 내지만 정답률은 낮습니다. 저희가 기반으로 삼은 9B 모델은 CaLM-lite에서 51.0%를 얻었습니다. 문제를 말로만 풀면 개입의 효과를 계산할 때 어떤 변수를 통제해야 하는지, 반사실 질문에서 무엇을 고정해야 하는지를 놓치기 쉽습니다. 이런 문제는 모델 크기를 키우거나 글을 더 읽힌다고 저절로 풀리지 않습니다. 흄이 말했듯, 아무리 많이 관찰해도 관찰만으로는 인과가 나오지 않기 때문입니다.</p>
+<p>hvme는 이 한계를 정면으로 받아들이는 데서 출발합니다. 인과를 글의 습관에서 끌어내려 하지 않습니다. 대신 인과 가정을 그래프로 드러내 적고, 계산은 규칙이 분명한 인과 엔진에 맡깁니다. 언어 모델은 질문을 읽고 어떤 변수가 무엇에 영향을 주는지 정리합니다. 개입 효과와 반사실 같은 값은 엔진이 식별 조건을 확인한 뒤 계산합니다. 언어 모델은 그 결과를 사람이 읽을 수 있는 말로 옮깁니다. 계산을 맡은 덕분에 4B 모델도 기반 9B 모델보다 높은 점수를 냅니다.</p>
+<p>hvme가 흄의 의심을 '해결'하는 것은 아닙니다. 어떤 그래프가 옳은지는 여전히 데이터와 현장 지식으로 판단해야 합니다. 다만 hvme는 무엇을 가정했고, 그 가정 아래에서 무엇이 계산되는지를 숨기지 않고 드러냅니다. 가정이 틀렸다면 어디가 틀렸는지 짚을 수 있고, 답이 틀렸다면 어느 단계에서 틀렸는지 되짚을 수 있습니다. 흄이 남긴 의심을 감추지 않고 검증할 수 있는 형태로 바꾸는 것, 그것이 이 이름에 담은 뜻입니다.</p>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr>
+<th>
+<p>
+<strong>hvme 한눈에 보기</strong>
+</p>
+<p>
+<strong>구성</strong> — 인과 그래프 위에서 효과를 계산하는 인과 엔진과, 사람의 질문을 읽어 엔진에 넘기는 언어 모델로 이루어진다.
+</p>
+<p>
+<strong>공개</strong> — 2026년 11월 23일 PyPI에 처음 공개했고 현재 버전은 0.1.2다. 코드와 모델 모두 Apache-2.0이다.
+</p>
+<p>
+<strong>모델</strong> — 오픈 모델 Qwen3.5를 바탕으로 학습한 네 가지(LM 9B, LM 4B, Fast 4B, Router 4B)를 Hugging Face에서 내려받을 수 있다. 한국어 질문도 받는다.
+</p>
+<p>
+<strong>성능</strong> — 자체 측정에서 hvme LM 9B의 정확도는 CaLM-lite 91.8%, CauGym 75.7%다. 같은 크기의 기반 모델은 각각 51.0%, 31.3%였다. 두 평가의 평균은 41.1%에서 83.7%로 올랐다.
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+</section>
+<section id="hvme-개요-계산하는-엔진-통역하는-언어-모델" class="level2">
+<h2 class="anchored" data-anchor-id="hvme-개요-계산하는-엔진-통역하는-언어-모델">01 hvme 개요 — 계산하는 엔진, 통역하는 언어 모델</h2>
+<p>hvme는 두 부분으로 이루어져 있다. 하나는 <strong>인과 엔진</strong>이고 다른 하나는 <strong>언어 모델</strong>이다. 엔진은 인과 그래프 위에서 수학으로 효과를 계산하고, 언어 모델은 말과 계산 사이를 잇는 통역을 맡는다.</p>
+<p>그래프는 표와 문서에서 만든다. hvme는 이를 HCG(Hvme Causal Graph)라는 형식으로 저장하며, 변수를 잇는 선마다 데이터 검정, 문서 속 문장, 언어 모델의 사전지식 가운데 무엇이 근거인지 남긴다. 만든 그래프는 데이터로 검사한 뒤에 쓴다.</p>
+<section id="인과-질문의-세-단계" class="level3">
+<h3 class="anchored" data-anchor-id="인과-질문의-세-단계">인과 질문의 세 단계</h3>
+<p>인과에 관한 질문은 세 단계로 나뉜다. 단계마다 필요한 계산과 데이터가 다르다. 그래서 hvme는 질문이 어느 단계인지부터 가린 뒤 그에 맞는 방법으로 답한다.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 18%">
+<col style="width: 38%">
+<col style="width: 43%">
+</colgroup>
+<thead>
+<tr class="header">
+<th><strong>단계</strong></th>
+<th><strong>묻는 것</strong></th>
+<th><strong>쿠폰으로 물으면</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>연관</strong></td>
+<td>둘이 함께 움직이는가</td>
+<td>쿠폰을 받은 고객이 더 많이 샀는가</td>
+</tr>
+<tr class="even">
+<td><strong>개입</strong></td>
+<td>무언가를 바꾸면 결과가 달라지는가</td>
+<td>쿠폰을 주면 매출이 오르는가</td>
+</tr>
+<tr class="odd">
+<td><strong>반사실</strong></td>
+<td>일어나지 않은 일은 어땠을까</td>
+<td>그때 쿠폰을 주지 않았어도 그 고객은 샀을까</td>
+</tr>
+</tbody>
+</table>
+</section>
+</section>
+<section id="동작-원리-읽고-계산하고-설명한다" class="level2">
+<h2 class="anchored" data-anchor-id="동작-원리-읽고-계산하고-설명한다">02 동작 원리 — 읽고, 계산하고, 설명한다</h2>
+<p>hvme의 언어 모델은 답을 직접 지어내지 않는다. 먼저 질문을 읽어 변수와 인과 그래프, 확률로 옮겨 적고 엔진을 부른다. 엔진이 보정할 변수를 찾아 효과를 계산하면, 언어 모델은 그 결과를 근거와 함께 사람이 읽을 수 있는 답으로 풀어 쓴다.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="./media/image1.png" class="img-fluid figure-img"></p>
+<figcaption>hvme가 질문에 답하는 세 단계: 읽기, 계산, 결론</figcaption>
+</figure>
+</div>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr>
+<th>
+<p>
+<strong>쿠폰 질문에 대한 답의 예</strong>
+</p>
+<p>
+“계절이 쿠폰 발행과 매출에 모두 영향을 주므로 계절을 보정해야 합니다. 보정한 쿠폰 효과는 매출 +3.2%p이며 반박 검정을 통과했습니다.”
+</p>
+<p>
+※ +3.2%p는 설명을 돕기 위한 예시 수치다.
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+<p>답에는 보정한 변수와 기댄 가정, 인과 경로가 함께 나온다. 부트스트랩으로 구한 신뢰구간, 반박 검정, 그래프 검증 결과도 붙고 실험 데이터가 있으면 추정값과 맞대 본 결과까지 실린다. 결론이 틀렸을 때 어디가 틀렸는지 되짚어 볼 수 있다.</p>
+<p>계산을 엔진에 맡긴 효과는 숫자로도 드러난다. 같은 크기의 기반 모델이 혼자 풀 때와 비교하면, 엔진을 부르는 hvme LM 9B는 CaLM-lite와 CauGym에서 40점 넘게 높은 점수를 낸다.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="./media/image2.png" class="img-fluid figure-img"></p>
+<figcaption>기반 Qwen3.5-9B와 hvme LM 9B의 정확도 비교</figcaption>
+</figure>
+</div>
+</section>
+<section id="벤치마크-4b-모델이-기반-9b를-앞서다" class="level2">
+<h2 class="anchored" data-anchor-id="벤치마크-4b-모델이-기반-9b를-앞서다">03 벤치마크 — 4B 모델이 기반 9B를 앞서다</h2>
+<p>성능은 인과 추론 벤치마크 여섯 가지로 확인했다. CaLM-lite는 영어 인과 과제 45종을, CauGym은 개입 효과와 반사실 같은 인과 효과 계산 7유형을 다룬다. CLadder는 세 단계 질문을 고루 담은 인과 추론 문항이고, Corr2Cause는 변수 사이의 독립·종속 관계에서 인과를 끌어낼 수 있는지 묻는다. KoCLadder와 KoCorr2Cause는 뒤의 둘을 한국어로 기계 번역한 문항이다.</p>
+<p>기반 모델과 견줄 수 있는 세 평가에서, 엔진을 부르는 hvme는 가벼운 4B 모델도 두 배 이상 큰 기반 9B 모델보다 점수가 높다. 계산이 많이 필요한 CauGym에서 차이가 가장 크고, 기반 모델도 어느 정도 푸는 CLadder에서는 차이가 작다. 한국어는 평가에 따라 갈린다. KoCorr2Cause에서는 영어와 점수가 같고, KoCLadder에서는 영어보다 낮다. 이 부분은 06절에서 다시 다룬다.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="./media/image3.png" class="img-fluid figure-img"></p>
+<figcaption>벤치마크 네 가지의 모델별 정확도</figcaption>
+</figure>
+</div>
+<p>세부 수치는 아래 표와 같다. 모든 값은 AI부문이 직접 실행해 쟀으며, 기반 모델은 도구 없이, hvme는 엔진을 불러 풀었다.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 52%">
+<col style="width: 23%">
+<col style="width: 23%">
+</colgroup>
+<thead>
+<tr class="header">
+<th><strong>평가</strong></th>
+<th><strong>기반 Qwen3.5-9B</strong></th>
+<th><strong>hvme LM 9B</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>CaLM-lite (영어 45개 과제 × 30문항)</strong></td>
+<td>51.0%</td>
+<td>91.8%</td>
+</tr>
+<tr class="even">
+<td><strong>CauGym (6개 세트 × 7유형 × 15문항)</strong></td>
+<td>31.3%</td>
+<td>75.7%</td>
+</tr>
+<tr class="odd">
+<td><strong>위 두 평가의 평균 (목표 지표)</strong></td>
+<td>41.1%</td>
+<td>83.7%</td>
+</tr>
+<tr class="even">
+<td><strong>CLadder 150 (인과 추론 문항)</strong></td>
+<td>86.7%</td>
+<td>90.0%</td>
+</tr>
+<tr class="odd">
+<td><strong>Corr2Cause 300 (정확도 / F1)</strong></td>
+<td>—</td>
+<td>98.0% / 0.923</td>
+</tr>
+<tr class="even">
+<td><strong>KoCLadder (한국어 528문항, 3회 평균)</strong></td>
+<td>—</td>
+<td>78.7%</td>
+</tr>
+<tr class="odd">
+<td><strong>KoCorr2Cause (한국어 1,157문항, 3회 평균)</strong></td>
+<td>—</td>
+<td>97.6%</td>
+</tr>
+</tbody>
+</table>
+<p>CLadder의 기반 모델 값은 단계별 추론 프롬프트(CausalCoT)를 쓴 결과다. 판정 전용 모델인 hvme Fast 4B는 한 번의 계산으로 CLadder 600문항에서 84.3%, CauGym 예/아니오 2,500문항에서 75.1%를 기록했다. hvme Router 4B가 질문의 단계를 맞힌 비율은 CLadder 99.7%, KoCLadder 98.7%다.</p>
+<p>인과를 가르쳐도 일반 능력은 유지됐다. MATH-500과 KMMLU 점수는 기반 모델과 1점 안팎 차이다. 학습을 다시 하면 CLadder 150은 최대 8문항, KMMLU는 최대 2점까지 흔들리므로 그보다 작은 차이는 잡음으로 본다. 원 수치는 저장소의 bench 폴더에 있다.</p>
+</section>
+<section id="활용-원인-후보가-분명하고-데이터가-쌓인-곳" class="level2">
+<h2 class="anchored" data-anchor-id="활용-원인-후보가-분명하고-데이터가-쌓인-곳">04 활용 — 원인 후보가 분명하고 데이터가 쌓인 곳</h2>
+<p>hvme는 원인 후보가 분명하고 데이터가 쌓여 있는 곳에서 가장 빨리 효과를 낸다.</p>
+<ul>
+<li><p><strong>제조</strong> — “불량률이 오른 것은 설비 때문인가, 자재 로트 때문인가”, “온도를 2도 낮추면 불량이 얼마나 줄까”를 묻는다</p></li>
+<li><p><strong>IT 운영</strong> — 이번 장애가 메모리 누수에서 DB 락을 거쳐 일어났는지, 경로별로 효과를 나눠 본다</p></li>
+<li><p><strong>마케팅·영업</strong> — 캠페인과 매출의 상관이 정말 인과인지, 무엇을 보정해야 공정한 비교가 되는지 따진다</p></li>
+<li><p><strong>경영 판단</strong> — “그 제도를 도입하지 않았다면 결과가 달랐을까” 같은 반사실 질문을 가정과 함께 검토한다</p></li>
+</ul>
+<section id="쓰는-방식-세-가지" class="level3">
+<h3 class="anchored" data-anchor-id="쓰는-방식-세-가지">쓰는 방식 세 가지</h3>
+<table>
+<colgroup>
+<col style="width: 21%">
+<col style="width: 26%">
+<col style="width: 52%">
+</colgroup>
+<thead>
+<tr>
+<th>
+<strong>방식</strong>
+</th>
+<th>
+<strong>맞는 곳</strong>
+</th>
+<th>
+<strong>동작</strong>
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<strong>MCP 서버와 스킬(Skills)</strong>
+</td>
+<td>
+사내 LLM 에이전트
+</td>
+<td>
+도구 17개와 스킬 아홉 개로 hvme를 붙인다. 에이전트는 그래프와 효과 추정값을 근거로 답이나 보고서를 쓴다
+</td>
+</tr>
+<tr>
+<td>
+<strong>판정 API</strong>
+</td>
+<td>
+많은 질문의 일괄 판정
+</td>
+<td>
+예/아니오·선택·점수 질문의 답을 확률과 함께 돌려준다. 대시보드나 알림에 바로 연결한다
+</td>
+</tr>
+<tr>
+<td>
+<p>
+<strong>파이썬 라이브러리</strong>
+</p>
+<p>
+pip install hvme
+</p>
+</td>
+<td>
+데이터 분석
+</td>
+<td>
+표 데이터에서 인과 그래프를 만들고 검증하고 효과를 추정한다. 모델 없이도 동작한다
+</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="모델-네-가지" class="level3">
+<h3 class="anchored" data-anchor-id="모델-네-가지">모델 네 가지</h3>
+<p>모델은 쓰임에 따라 네 가지로 나뉜다. 모두 Qwen3.5를 바탕으로 학습했고 한국어 질문도 받는다.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 20%">
+<col style="width: 30%">
+<col style="width: 49%">
+</colgroup>
+<thead>
+<tr class="header">
+<th><strong>모델</strong></th>
+<th><strong>Hugging Face</strong></th>
+<th><strong>역할</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>hvme LM 9B</strong></td>
+<td>namuax/hvme-lm-9b</td>
+<td>주 추론 모델. 질문을 읽고 엔진을 불러 답한다</td>
+</tr>
+<tr class="even">
+<td><strong>hvme LM 4B</strong></td>
+<td>namuax/hvme-lm-4b</td>
+<td>가벼운 추론 모델. 자원이 적은 환경에 맞는다</td>
+</tr>
+<tr class="odd">
+<td><strong>hvme Fast 4B</strong></td>
+<td>namuax/hvme-fast-4b</td>
+<td>한 번의 계산으로 예/아니오·선택·점수를 판정한다. 확신이 0.8보다 낮으면 LM으로 넘긴다</td>
+</tr>
+<tr class="even">
+<td><strong>hvme Router 4B</strong></td>
+<td>namuax/hvme-router-4b</td>
+<td>질문이 연관·개입·반사실 중 어느 단계인지 가린다. 확신이 0.9보다 낮으면 LM이 정한다</td>
+</tr>
+</tbody>
+</table>
+</section>
+</section>
+<section id="사용-가이드-엔진에서-에이전트까지" class="level2">
+<h2 class="anchored" data-anchor-id="사용-가이드-엔진에서-에이전트까지">05 사용 가이드 — 엔진에서 에이전트까지</h2>
+<p>Hvme의 소스코드는 Github에, Python 라이브러리는 PyPI에, 모델은 Hugging Face에 공개했다.</p>
+<ul>
+<li><p>코드: GitHub(<a href="https://github.com/namuax/hvme" class="uri">https://github.com/namuax/hvme</a>)</p></li>
+<li><p>모델: Hugging Face( <a href="https://huggingface.co/namuax" class="uri">https://huggingface.co/namuax</a> )</p></li>
+<li><p>라이브러리: pip install hvme (<a href="https://pypi.org/project/hvme" class="uri">https://pypi.org/project/hvme</a>)</p></li>
+</ul>
+<p>아래 순서를 따르면 GPU 없이 엔진을 먼저 써 보고, 이어서 모델과 에이전트까지 연결할 수 있다.</p>
+<section id="step-1.-설치하기" class="level3">
+<h3 class="anchored" data-anchor-id="step-1.-설치하기">STEP 1. 설치하기</h3>
+<p>PyPI에서 설치한다. 파이썬 3.10 이상이 필요하다. 기본 설치에는 그래프와 엔진, 검증, 문항 생성기(Gym)가 들어 있고 CPU만으로 돌아간다. 나머지는 쓰임에 맞춰 골라 설치한다.</p>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr>
+<th>
+<p>
+pip install hvme # 기본: 그래프, 엔진, 검증 (CPU)
+</p>
+<p>
+pip install “hvme[mcp]” # MCP 서버
+</p>
+<p>
+pip install “hvme[hf]” # 로컬 Hugging Face 모델
+</p>
+<p>
+pip install “hvme[vllm]” # vLLM 등 OpenAI 호환 서버 연결
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+</section>
+<section id="step-2.-gpu-없이-엔진-써-보기" class="level3">
+<h3 class="anchored" data-anchor-id="step-2.-gpu-없이-엔진-써-보기">STEP 2. GPU 없이 엔진 써 보기</h3>
+<p>예제와 스킬은 저장소에 들어 있으므로 저장소를 내려받는다. 예제는 마케팅 시나리오의 데이터를 만들고 인과 그래프를 검증한 뒤, 광고비가 매출에 주는 효과를 계산한다. 언어 모델 없이 엔진만으로 돌아가므로 노트북에서도 실행된다.</p>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr>
+<th>
+<p>
+git clone https://github.com/namuax/hvme &amp;&amp; cd hvme
+</p>
+<p>
+HVME_HOME=./hvme_work python examples/01_quickstart.py
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+<p>저장소에 실린 실행 결과는 다음과 같다. 효과의 크기와 신뢰구간, 식별 전략이 함께 나온다.</p>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr>
+<th>
+<p>
+strategy: backdoor
+</p>
+<p>
+answer: 광고비를 1로 바꾸면 매출=1일 확률이 +0.211 (95% 구간 +0.185 ~ +0.241)만큼
+</p>
+<p>
+달라진다. 즉 광고비는 매출을 높인다.
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+<p>파이썬에서는 단계별로 부를 수도 있다. 그래프가 데이터와 맞는지 확인하고, 효과를 식별·추정한 뒤, 질문에 답을 받는다. marketing은 앞에서 만든 그래프 이름이고 data.csv 자리에는 분석할 표의 경로를 넣는다.</p>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr>
+<th>
+<p>
+<strong>from</strong> hvme <strong>import</strong> api
+</p>
+<p>
+api.validate_run(“marketing”, “data.csv”) # 그래프 검증
+</p>
+<p>
+api.engine_identify(“marketing”, “ad_spend”, “sales”, “data.csv”) # 식별 전략
+</p>
+<p>
+api.engine_estimate(“marketing”, “data.csv”, “ad_spend”, “sales”) # 효과와 신뢰구간
+</p>
+<p>
+api.engine_counterfactual(“marketing”, “data.csv”, “ad_spend”, “sales”,
+</p>
+<p>
+“nie”, [“web_traffic”]) # 매개 효과
+</p>
+<p>
+api.ask(“광고비를 늘리면 매출이 오르는가?”, “marketing”, “data.csv”)
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+</section>
+<section id="step-3.-모델-연결하기" class="level3">
+<h3 class="anchored" data-anchor-id="step-3.-모델-연결하기">STEP 3. 모델 연결하기</h3>
+<p>글로 된 질문을 다루려면 언어 모델이 필요하다. GPU 서버에서 vLLM으로 hvme LM 9B를 띄우고, hvme가 그 서버를 쓰도록 환경 변수를 지정한다. 9B 모델은 GPU 한 장(메모리 40GB 이상 권장)으로 서빙할 수 있다.</p>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr>
+<th>
+<p>
+pip install vllm “hvme[vllm]”
+</p>
+<p>
+vllm serve namuax/hvme-lm-9b –served-model-name hvme-lm –port 8011
+</p>
+<p>
+<strong>export</strong> HVME_LM_URL=http://127.0.0.1:8011/v1
+</p>
+<p>
+<strong>export</strong> HVME_LM_NAME=hvme-lm
+</p>
+<p>
+<strong>export</strong> HVME_LM=namuax/hvme-lm-9b # 토크나이저를 읽는 데 쓴다
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+<p>판정 모델과 라우터는 처음 쓸 때 Hugging Face에서 자동으로 내려받는다. 다른 저장소나 로컬 폴더의 모델을 쓰려면 HVME_FAST, HVME_ROUTER에 그 이름이나 경로를 지정한다. 모델을 직접 돌리므로 GPU를 권장한다.</p>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr>
+<th>
+<p>
+pip install “hvme[hf]”
+</p>
+<p>
+# 내려받은 폴더를 쓰고 싶을 때만
+</p>
+<p>
+hf download namuax/hvme-fast-4b –local-dir models/hvme-fast-4b
+</p>
+<p>
+<strong>export</strong> HVME_FAST=models/hvme-fast-4b
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+</section>
+<section id="step-4.-에이전트에-붙이기" class="level3">
+<h3 class="anchored" data-anchor-id="step-4.-에이전트에-붙이기">STEP 4. 에이전트에 붙이기</h3>
+<p>Claude Code 같은 에이전트에서는 MCP 서버와 hvme 스킬 아홉 개를 등록하면 된다. 스킬은 “가정을 밝히고, 그래프를 확인하고, 도구를 부르고, 결과를 해석하고, 한계를 알린다”는 같은 순서를 따르도록 에이전트를 이끈다. 스킬은 내려받은 저장소에서 연결한다.</p>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr>
+<th>
+<p>
+mkdir -p ~/.claude/skills
+</p>
+<p>
+ln -s “$PWD”/skills/hvme-* ~/.claude/skills/
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+<p>이어서 MCP 서버를 등록한다. 서버는 도구 17개를 제공한다. 서버 이름은 스킬 본문과 맞도록 반드시 hvme로 둔다.</p>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr>
+<th>
+<p>
+pip install “hvme[mcp]”
+</p>
+<p>
+claude mcp add hvme -e HVME_HOME=$PWD/hvme_work – hvme-mcp
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+<p>JSON으로 서버 목록을 읽는 다른 클라이언트에는 아래처럼 적는다. 문서를 읽어 그래프를 만들거나 자유로운 질문을 LLM으로 분석하려면 env에 HVME_LLM도 지정한다.</p>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr>
+<th>
+<p>
+{“mcpServers”: {“hvme”: {“command”: “hvme-mcp”,
+</p>
+<p>
+“env”: {“HVME_HOME”: “&lt;작업 폴더 경로&gt;”}}}}
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+<p>등록을 마치면 에이전트에게 “쿠폰이 매출을 올렸는지 data.csv로 확인해 줘”처럼 평소 말로 물으면 된다. 에이전트가 알맞은 스킬을 골라 hvme 도구를 차례로 부른다.</p>
+</section>
+</section>
+<section id="쓰기-전에-알아-둘-네-가지" class="level2">
+<h2 class="anchored" data-anchor-id="쓰기-전에-알아-둘-네-가지">06 쓰기 전에 알아 둘 네 가지</h2>
+<p>hvme가 만능은 아니다. 쓰기 전에 네 가지를 알아 두어야 한다.</p>
+<ul>
+<li><p><strong>가정</strong> — 결론은 그래프와 가정이 옳을 때만 성립한다. 문서로 만든 그래프는 추출에 쓴 LLM에 기대므로, LLM의 사전지식만 근거인 선은 따로 확인해야 한다. 의료·법률·정책 판단에는 반드시 사람이 그래프와 가정을 확인해야 한다</p></li>
+<li><p><strong>엔진의 범위</strong> — 엔진은 이진 변수와 선형 관계로 된 구조적 인과 모형(SCM)을 다룬다. 다른 형태의 인과 관계에는 다른 추정기가 필요하다</p></li>
+<li><p><strong>문제의 형태</strong> — 변수와 확률로 표현되는 문제에 강하다. 기사나 보고서 속 사건에서 인과를 뽑아내는 일은 아직 약하고, 자유롭게 쓴 글을 엔진이 받을 형태로 옮기지 못할 때가 있다</p></li>
+<li><p><strong>한국어</strong> — KoCLadder에서 한국어 성능이 영어보다 13점쯤 낮다. 같은 문항을 한국어로 풀면 78.7%, 영어로 풀면 91.7%다</p></li>
+</ul>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr>
+<th>
+<p>
+<strong>한국어 점수를 읽을 때</strong>
+</p>
+<p>
+KoCLadder는 기계 번역으로 만들어 자동 검사를 거친 평가셋이고, 사람이 모두 검수한 것은 아니다. 실행마다 최대 3점쯤 흔들려 세 번 잰 평균을 적었다.
+</p>
+<p>
+모델이 한국어로만 틀린 74문항을 살펴보니 22문항은 번역 오류이거나 뜻이 모호했고, 52문항은 모델이 옳은 한국어를 잘못 읽은 경우였다.
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+</section>
+<section id="결론-숫자는-엔진이-설명은-언어-모델이" class="level2">
+<h2 class="anchored" data-anchor-id="결론-숫자는-엔진이-설명은-언어-모델이">07 결론 — 숫자는 엔진이, 설명은 언어 모델이</h2>
+<p>쿠폰이 매출을 올렸는지 답하려면 함께 움직인 것과 원인을 갈라야 한다. hvme는 그 계산을 인과 엔진에 맡기고, 언어 모델에는 질문을 옮기고 결과를 설명하는 일을 맡긴다. 답에는 그래프와 가정이 따라 나오므로 사람이 검토하고 고칠 수 있다.</p>
+<p>앞으로는 한국어 문장을 읽는 힘을 키우는 학습과 평가셋 검수를 이어 갈 계획이다. 각 팀의 문제에 맞춘 시연이나 사내 에이전트 연동을 상의하려면 아래로 연락하면 된다.</p>
+<section id="참고-자료" class="level3">
+<h3 class="anchored" data-anchor-id="참고-자료">참고 자료</h3>
+<p>hvme 저장소 v0.1.2(github.com/namuax/hvme) · PyPI(pypi.org/project/hvme)</p>
+<p>hvme 모델(huggingface.co/namuax) — hvme-lm-9b, hvme-lm-4b, hvme-fast-4b, hvme-router-4b</p>
+<p>Qwen, Qwen3.5 모델 카드(huggingface.co/Qwen)</p>
+<p>Jin et al., "CLadder: Assessing Causal Reasoning in Language Models" (NeurIPS 2023)</p>
+<p>Chen et al., "Causal Evaluation of Language Models" (arXiv:2405.00622, 2024)</p>
+
+
+</section>
+</section>
+
+<a onclick="window.scrollTo(0, 0); return false;" role="button" id="quarto-back-to-top"><i class="bi bi-arrow-up"></i> 맨 위로</a></main> <!-- /main -->
+<script>
+// 한국어 ↔ English 전환. 영어판은 en/ 아래에 같은 경로로 있다.
+{
+  const off = document.querySelector('meta[name="quarto:offset"]').content;
+  const root = new URL(off, location.href);
+  const isEn = document.documentElement.lang === 'en';
+  const koRoot = isEn ? new URL('../', root) : root;
+  const rel = location.href.split('#')[0].slice(root.href.length) || 'index.html';
+  const target = isEn ? new URL(rel, koRoot) : new URL('en/' + rel, koRoot);
+  const fallback = isEn ? koRoot : new URL('en/', koRoot);
+  const store = (v) => { try { localStorage.setItem('site-lang', v); } catch (e) {} };
+  const saved = (() => { try { return localStorage.getItem('site-lang'); } catch (e) { return null; } })();
+
+  const go = async () => {
+    const ok = await fetch(target, { method: 'HEAD' }).then(r => r.ok, () => false);
+    location.href = ok ? target : fallback;
+  };
+
+  const ul = document.querySelector('#navbarCollapse ul.ms-auto');
+  const li = document.createElement('li');
+  li.className = 'nav-item';
+  li.innerHTML = `<a class="nav-link lang-switch" href="${target}" hreflang="${isEn ? 'ko' : 'en'}">${isEn ? '한국어' : 'EN'}</a>`;
+  li.firstChild.addEventListener('click', (e) => { e.preventDefault(); store(isEn ? 'ko' : 'en'); go(); });
+  ul.prepend(li);
+
+  if (isEn) {
+    const note = document.createElement('div');
+    note.className = 'ai-notice';
+    note.innerHTML = `This page was translated from Korean with AI. See the <a href="${target}">Korean original</a> for the most accurate version.`;
+    (document.querySelector('main') || document.body).prepend(note);
+  }
+
+  if (!isEn && !saved && !navigator.language.toLowerCase().startsWith('ko')) go();
+}
+</script>
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const toggle = window.document.createElement('button');
+      toggle.type = "button";
+      toggle.setAttribute("role", "switch");
+      toggle.setAttribute("aria-checked", "false");
+      toggle.classList.add('top-right');
+      toggle.classList.add('quarto-color-scheme-toggle');
+      toggle.setAttribute("aria-label", "다크 모드 전환");
+      toggle.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      toggle.appendChild(i);
+      // Put the toggle in a landmark of its own, so that landmark navigation
+      // can reach it.
+      //
+      // The container is always a fresh direct child of body, and the toggle is
+      // never moved into page furniture that the theme or the author controls.
+      // The toggle is positioned against the page, so any ancestor that
+      // establishes a containing block captures it: a positioned element or a
+      // grid for position: absolute, and transform, filter, will-change or
+      // contain for position: fixed. A direct child of body has none of these
+      // to inherit, and the shift when one appears is silent and visual.
+      //
+      // ARIA says a document should have at most one banner, and axe reports a
+      // duplicate whether or not the banners carry distinct labels. So use a
+      // header when the page has no banner yet, and a named region otherwise.
+      //
+      // A header is a banner wherever it sits, unless it is inside sectioning
+      // content, so this cannot just look at the children of body: a custom
+      // page layout wraps the title block header in a plain div. An explicit
+      // role="banner" always counts.
+      const sectioning = 'article, aside, main, nav, section, [role="article"], [role="complementary"], [role="main"], [role="navigation"], [role="region"]';
+      const hasBanner = Array.from(
+        window.document.querySelectorAll('header:not([role]), [role="banner"]')
+      ).some(function(el) {
+        return el.hasAttribute("role") || el.closest(sectioning) === null;
+      });
+      const container = window.document.createElement(hasBanner ? "div" : "header");
+      if (hasBanner) {
+        container.setAttribute("role", "region");
+        container.setAttribute("aria-label", "다크 모드 전환");
+      }
+      container.classList.add('quarto-color-scheme-toggle-container');
+      container.appendChild(toggle);
+      window.document.body.appendChild(container);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "복사완료!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "복사완료!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/beatbywire\.com");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"스크롤 가능한 코드","output":"스크롤 가능한 출력"};
+  </script>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+<p>© 2026 NOWAVE</p>
+</div>   
+    <div class="nav-footer-center">
+      &nbsp;
+    </div>
+    <div class="nav-footer-right">
+<p>Built with <a href="https://quarto.org">Quarto</a></p>
+</div>
+  </div>
+</footer>
+
+
+
+
+</body></html>

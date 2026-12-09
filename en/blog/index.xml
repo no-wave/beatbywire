@@ -10,85 +10,2332 @@
 <atom:link href="https://beatbywire.com/en/blog/index.xml" rel="self" type="application/rss+xml"/>
 <description>Hands-on books and notes on Physical AI and data science</description>
 <generator>quarto-1.11.9</generator>
-<lastBuildDate>Mon, 07 Dec 2026 00:00:00 GMT</lastBuildDate>
+<lastBuildDate>Thu, 10 Dec 2026 00:00:00 GMT</lastBuildDate>
 <item>
-  <title>A Pipeline for Publishing Books on the Web</title>
+  <title>Introducing hvme, Our In-House Library: A Fast Analysis Framework Combining a Causal Engine and a Language Model</title>
   <dc:creator>NOWAVE </dc:creator>
-  <link>https://beatbywire.com/en/blog/posts/2026-12-07-book-web-publishing/</link>
+  <link>https://beatbywire.com/en/blog/posts/2026-12-10-hvme-causal/</link>
   <description><![CDATA[ 
 
 
 
 
 
-<p>This post lays out how to publish books on the web while keeping the existing workflow: manuscripts in Google Docs, hands-on code on GitHub.</p>
-<section id="structure" class="level2">
-<h2 class="anchored" data-anchor-id="structure">Structure</h2>
-<pre><code>Google Docs ─(docx → pandoc)─┐
-GitHub notebooks ─────────────┼→ Quarto repo → git push → Actions → GitHub Pages
-New drafts from Claude Code ──┘</code></pre>
+<p>The name Hvme (pronounced “Hume”) comes from the 18th-century Scottish philosopher David Hume (1711–1776). The V in place of the U imitates old Roman inscriptions, which carved U as V (HVME). It also lets us keep Hume’s name while avoiding overlap with the many existing products that already use it.</p>
+<p>David Hume was the first person to doubt causation thoroughly. In <em>A Treatise of Human Nature</em> (1739) and <em>An Enquiry Concerning Human Understanding</em> (1748), he asked the following. One ball strikes another, and the second ball moves. But all we actually see is that “the second event always follows the first.” The power by which the first event produces the second is nowhere to be seen. Hume argued that what we call causation is really a habit of the mind, formed by seeing things happen together repeatedly. This is the starting point of the “problem of causation” and the “problem of induction,” which remain with us today. In the same work, Hume also defined causation this way: “if the first object had not been, the second never had existed.” This counterfactual definition, which asks “what if it had been otherwise,” was carried forward some 200 years later by David Lewis and Judea Pearl. Pearl’s ladder of causation has three rungs: observation (association), intervention, and counterfactuals. hvme covers all three rungs, and the top rung is exactly the question Hume posed.</p>
+<section id="why-llms-need-hvme-now" class="level5">
+<h5 class="anchored" data-anchor-id="why-llms-need-hvme-now">Why LLMs Need hvme Now</h5>
+<p>Hume’s doubt applies to today’s large language models (LLMs) with surprising precision. An LLM learns from an enormous amount of text which words tend to follow which. In Hume’s terms, it is a machine of habit that has learned what “always appears together.” So it writes the sentence “customers who received a coupon bought more” fluently, but it cannot separately work out whether the coupon actually increased purchases. The coupons may have gone first to top customers who already bought a lot. Mistaking correlation for causation is common among people too, but it is harder to notice when an LLM answers in confident sentences.</p>
+<p>In causal inference evaluations, general-purpose LLMs produce plausible answers but have low accuracy. The 9B model we built on scored 51.0% on CaLM-lite. When a problem is solved only in words, it is easy to miss which variables must be controlled when computing the effect of an intervention, or what must be held fixed in a counterfactual question. Making the model bigger or having it read more text does not solve this on its own. As Hume said, no amount of observation produces causation from observation alone.</p>
+<p>hvme starts by accepting this limitation head-on. It does not try to extract causation from the habits of text. Instead, it writes causal assumptions out explicitly as a graph and leaves the computation to a causal engine with clear rules. The language model reads the question and organizes which variables affect what. Values such as intervention effects and counterfactuals are computed by the engine after it checks the identification conditions. The language model then turns the result into words a person can read. Because the computation is delegated, even the 4B model scores higher than the base 9B model.</p>
+<p>hvme does not “solve” Hume’s doubt. Which graph is correct must still be judged with data and domain knowledge. What hvme does is lay out, without hiding anything, what was assumed and what is computed under those assumptions. If an assumption is wrong, you can point to where; if an answer is wrong, you can trace back to the step where it went wrong. Turning the doubt Hume left behind into something that can be verified, rather than concealed, is what we meant by this name.</p>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr>
+<th>
+<p>
+<strong>hvme at a glance</strong>
+</p>
+<p>
+<strong>Components</strong> — A causal engine that computes effects on a causal graph, and a language model that reads a person’s question and hands it to the engine.
+</p>
+<p>
+<strong>Release</strong> — First released on PyPI on November 23, 2026; the current version is 0.1.2. Both code and models are Apache-2.0.
+</p>
+<p>
+<strong>Models</strong> — Four models trained on the open model Qwen3.5 (LM 9B, LM 4B, Fast 4B, Router 4B) can be downloaded from Hugging Face. They also accept Korean questions.
+</p>
+<p>
+<strong>Performance</strong> — In our own measurements, hvme LM 9B reaches 91.8% accuracy on CaLM-lite and 75.7% on CauGym. The base model of the same size scored 51.0% and 31.3%, respectively. The average of the two evaluations rose from 41.1% to 83.7%.
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
 </section>
-<section id="key-decisions" class="level2">
-<h2 class="anchored" data-anchor-id="key-decisions">Key decisions</h2>
-<ul>
-<li><strong>Quarto as the generator</strong>: Markdown and notebooks can be mixed in one book, and the same source also produces PDF and docx.</li>
-<li><strong>Notebooks are committed with their outputs saved</strong>: Actions never re-runs them, so even GPU-heavy exercises deploy on the free build servers.</li>
-<li><strong>Several books on one site</strong>: each book gets its own sidebar, chosen from the Book menu at the top.</li>
-</ul>
-</section>
-<section id="writing-a-new-post" class="level2">
-<h2 class="anchored" data-anchor-id="writing-a-new-post">Writing a new post</h2>
-<p>Create a folder under <code>blog/posts/</code> whose name starts with the date, put an <code>index.md</code> in it and push. The post then appears in this list.</p>
-
-
-</section>
-
-<a onclick="window.scrollTo(0, 0); return false;" id="quarto-back-to-top"><i class="bi bi-arrow-up"></i> Back to top</a> ]]></description>
-  <category>publishing</category>
-  <category>quarto</category>
-  <category>github-actions</category>
-  <guid>https://beatbywire.com/en/blog/posts/2026-12-07-book-web-publishing/</guid>
-  <pubDate>Mon, 07 Dec 2026 00:00:00 GMT</pubDate>
-</item>
-<item>
-  <title>MuJoCo Has No Static Friction</title>
-  <dc:creator>NOWAVE </dc:creator>
-  <link>https://beatbywire.com/en/blog/posts/2026-11-20-mujoco-static-friction/</link>
-  <description><![CDATA[ 
-
-
-
-
-
-<p>I confirmed this while writing Chapter 2 of the Sim2Real book: MuJoCo’s contact model has no static friction.</p>
+<section id="hvme-overview-an-engine-that-computes-a-language-model-that-interprets" class="level2">
+<h2 class="anchored" data-anchor-id="hvme-overview-an-engine-that-computes-a-language-model-that-interprets">01 hvme Overview — An Engine That Computes, a Language Model That Interprets</h2>
+<p>hvme has two parts: a <strong>causal engine</strong> and a <strong>language model</strong>. The engine computes effects mathematically on a causal graph, and the language model acts as an interpreter between words and computation.</p>
+<p>The graph is built from tables and documents. hvme stores it in a format called HCG (Hvme Causal Graph), and for each edge between variables it records the basis: a data test, a sentence in a document, or the language model’s prior knowledge. The graph is checked against data before it is used.</p>
+<section id="three-levels-of-causal-questions" class="level3">
+<h3 class="anchored" data-anchor-id="three-levels-of-causal-questions">Three Levels of Causal Questions</h3>
+<p>Causal questions fall into three levels. Each level needs different computation and data. So hvme first determines which level a question belongs to, then answers with the matching method.</p>
 <table class="caption-top table">
+<colgroup>
+<col style="width: 18%">
+<col style="width: 38%">
+<col style="width: 43%">
+</colgroup>
 <thead>
 <tr class="header">
-<th>Applied force (relative to friction limit)</th>
-<th>Distance moved in 5 s</th>
+<th><strong>Level</strong></th>
+<th><strong>What it asks</strong></th>
+<th><strong>In terms of coupons</strong></th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td>20%</td>
-<td>3.06 mm</td>
+<td><strong>Association</strong></td>
+<td>Do the two move together?</td>
+<td>Did customers who received a coupon buy more?</td>
 </tr>
 <tr class="even">
-<td>80%</td>
-<td>42.4 mm</td>
+<td><strong>Intervention</strong></td>
+<td>If we change something, does the outcome change?</td>
+<td>If we give out coupons, will sales rise?</td>
+</tr>
+<tr class="odd">
+<td><strong>Counterfactual</strong></td>
+<td>What would have happened otherwise?</td>
+<td>If we had not given that customer a coupon, would they still have bought?</td>
 </tr>
 </tbody>
 </table>
-<p>In the real world both should be zero. If holding an object still, or inserting a part and letting go, quietly falls apart in simulation, this is the first thing to suspect.</p>
-<p>The full experiment is in <a href="../../../../books/sim2real/ch02.html">Chapter 2 What the Engine Approximates</a> (Korean).</p>
+</section>
+</section>
+<section id="how-it-works-read-compute-explain" class="level2">
+<h2 class="anchored" data-anchor-id="how-it-works-read-compute-explain">02 How It Works — Read, Compute, Explain</h2>
+<p>hvme’s language model does not make up answers itself. It first reads the question, translates it into variables, a causal graph, and probabilities, and calls the engine. Once the engine finds the variables to adjust for and computes the effect, the language model turns the result into an answer a person can read, along with its basis.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="https://beatbywire.com/en/blog/posts/2026-12-10-hvme-causal/media/image1.png" class="img-fluid figure-img"></p>
+<figcaption>The three steps by which hvme answers a question: read, compute, conclude</figcaption>
+</figure>
+</div>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr>
+<th>
+<p>
+<strong>Example answer to a coupon question</strong>
+</p>
+<p>
+“Season affects both coupon issuance and sales, so season must be adjusted for. The adjusted coupon effect is +3.2 percentage points in sales, and it passed the refutation tests.”
+</p>
+<p>
+※ +3.2%p is an illustrative figure for explanation.
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+<p>The answer comes with the adjusted variables, the assumptions relied on, and the causal path. It also includes bootstrap confidence intervals, refutation tests, and graph validation results, and if experimental data exists, a comparison against the estimate. If a conclusion is wrong, you can trace back to see where.</p>
+<p>The effect of delegating computation to the engine shows up in the numbers as well. Compared with a base model of the same size solving alone, hvme LM 9B, which calls the engine, scores more than 40 points higher on CaLM-lite and CauGym.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="https://beatbywire.com/en/blog/posts/2026-12-10-hvme-causal/media/image2.png" class="img-fluid figure-img"></p>
+<figcaption>Accuracy comparison of base Qwen3.5-9B and hvme LM 9B</figcaption>
+</figure>
+</div>
+</section>
+<section id="benchmarks-the-4b-model-beats-the-base-9b" class="level2">
+<h2 class="anchored" data-anchor-id="benchmarks-the-4b-model-beats-the-base-9b">03 Benchmarks — The 4B Model Beats the Base 9B</h2>
+<p>We checked performance on six causal reasoning benchmarks. CaLM-lite covers 45 English causal tasks, and CauGym covers 7 types of causal effect computation, such as intervention effects and counterfactuals. CLadder contains causal reasoning questions spread evenly across the three levels, and Corr2Cause asks whether causation can be derived from independence and dependence relationships among variables. KoCLadder and KoCorr2Cause are machine-translated Korean versions of the latter two.</p>
+<p>On the three evaluations where comparison with the base model is possible, hvme with the engine scores higher even with the light 4B model than the base 9B model, which is more than twice its size. The gap is largest on CauGym, which requires a lot of computation, and smallest on CLadder, where the base model already solves a fair share. Korean results vary by evaluation. On KoCorr2Cause the score equals the English one, and on KoCLadder it is lower than English. We return to this in Section 06.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="https://beatbywire.com/en/blog/posts/2026-12-10-hvme-causal/media/image3.png" class="img-fluid figure-img"></p>
+<figcaption>Accuracy by model on four benchmarks</figcaption>
+</figure>
+</div>
+<p>Detailed figures are in the table below. All values were measured by running the evaluations directly in the AI division; the base model solved without tools, and hvme solved by calling the engine.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 52%">
+<col style="width: 23%">
+<col style="width: 23%">
+</colgroup>
+<thead>
+<tr class="header">
+<th><strong>Evaluation</strong></th>
+<th><strong>Base Qwen3.5-9B</strong></th>
+<th><strong>hvme LM 9B</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>CaLM-lite (45 English tasks × 30 questions)</strong></td>
+<td>51.0%</td>
+<td>91.8%</td>
+</tr>
+<tr class="even">
+<td><strong>CauGym (6 sets × 7 types × 15 questions)</strong></td>
+<td>31.3%</td>
+<td>75.7%</td>
+</tr>
+<tr class="odd">
+<td><strong>Average of the two above (target metric)</strong></td>
+<td>41.1%</td>
+<td>83.7%</td>
+</tr>
+<tr class="even">
+<td><strong>CLadder 150 (causal reasoning questions)</strong></td>
+<td>86.7%</td>
+<td>90.0%</td>
+</tr>
+<tr class="odd">
+<td><strong>Corr2Cause 300 (accuracy / F1)</strong></td>
+<td>—</td>
+<td>98.0% / 0.923</td>
+</tr>
+<tr class="even">
+<td><strong>KoCLadder (528 Korean questions, mean of 3 runs)</strong></td>
+<td>—</td>
+<td>78.7%</td>
+</tr>
+<tr class="odd">
+<td><strong>KoCorr2Cause (1,157 Korean questions, mean of 3 runs)</strong></td>
+<td>—</td>
+<td>97.6%</td>
+</tr>
+</tbody>
+</table>
+<p>The base model value for CLadder is the result of using a step-by-step reasoning prompt (CausalCoT). hvme Fast 4B, a model dedicated to judgments, recorded 84.3% on 600 CLadder questions and 75.1% on 2,500 CauGym yes/no questions with a single computation. The rate at which hvme Router 4B correctly identified the level of a question is 99.7% on CLadder and 98.7% on KoCLadder.</p>
+<p>Teaching causation did not degrade general ability. MATH-500 and KMMLU scores differ from the base model by about one point. When training is rerun, CLadder 150 can fluctuate by up to 8 questions and KMMLU by up to 2 points, so differences smaller than that are treated as noise. The raw figures are in the repository’s bench folder.</p>
+</section>
+<section id="applications-where-candidate-causes-are-clear-and-data-has-accumulated" class="level2">
+<h2 class="anchored" data-anchor-id="applications-where-candidate-causes-are-clear-and-data-has-accumulated">04 Applications — Where Candidate Causes Are Clear and Data Has Accumulated</h2>
+<p>hvme delivers results fastest where candidate causes are clear and data has accumulated.</p>
+<ul>
+<li><p><strong>Manufacturing</strong> — Ask “Did the defect rate rise because of the equipment or the material lot?” and “How much would defects fall if we lowered the temperature by 2 degrees?”</p></li>
+<li><p><strong>IT operations</strong> — Examine whether this outage occurred through a memory leak and then a DB lock, breaking down the effect by path</p></li>
+<li><p><strong>Marketing and sales</strong> — Examine whether the correlation between a campaign and sales is really causal, and what must be adjusted for to make a fair comparison</p></li>
+<li><p><strong>Management decisions</strong> — Review counterfactual questions such as “Would the outcome have been different if we had not adopted that policy?” together with their assumptions</p></li>
+</ul>
+<section id="three-ways-to-use-it" class="level3">
+<h3 class="anchored" data-anchor-id="three-ways-to-use-it">Three Ways to Use It</h3>
+<table>
+<colgroup>
+<col style="width: 21%">
+<col style="width: 26%">
+<col style="width: 52%">
+</colgroup>
+<thead>
+<tr>
+<th>
+<strong>Method</strong>
+</th>
+<th>
+<strong>Best for</strong>
+</th>
+<th>
+<strong>How it works</strong>
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<strong>MCP server and Skills</strong>
+</td>
+<td>
+In-house LLM agents
+</td>
+<td>
+Attaches hvme through 17 tools and nine skills. The agent writes answers or reports based on the graph and effect estimates
+</td>
+</tr>
+<tr>
+<td>
+<strong>Judgment API</strong>
+</td>
+<td>
+Batch judgment of many questions
+</td>
+<td>
+Returns answers to yes/no, multiple-choice, and scoring questions along with probabilities. Connects directly to dashboards and alerts
+</td>
+</tr>
+<tr>
+<td>
+<p>
+<strong>Python library</strong>
+</p>
+<p>
+pip install hvme
+</p>
+</td>
+<td>
+Data analysis
+</td>
+<td>
+Builds and validates a causal graph from tabular data and estimates effects. Works without a model
+</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="four-models" class="level3">
+<h3 class="anchored" data-anchor-id="four-models">Four Models</h3>
+<p>The models fall into four types by use. All were trained on Qwen3.5 and accept Korean questions.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 20%">
+<col style="width: 30%">
+<col style="width: 49%">
+</colgroup>
+<thead>
+<tr class="header">
+<th><strong>Model</strong></th>
+<th><strong>Hugging Face</strong></th>
+<th><strong>Role</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>hvme LM 9B</strong></td>
+<td>namuax/hvme-lm-9b</td>
+<td>Main reasoning model. Reads the question, calls the engine, and answers</td>
+</tr>
+<tr class="even">
+<td><strong>hvme LM 4B</strong></td>
+<td>namuax/hvme-lm-4b</td>
+<td>Lightweight reasoning model. Suited to low-resource environments</td>
+</tr>
+<tr class="odd">
+<td><strong>hvme Fast 4B</strong></td>
+<td>namuax/hvme-fast-4b</td>
+<td>Judges yes/no, multiple-choice, and scoring questions in a single computation. Hands off to the LM if confidence is below 0.8</td>
+</tr>
+<tr class="even">
+<td><strong>hvme Router 4B</strong></td>
+<td>namuax/hvme-router-4b</td>
+<td>Determines whether a question is at the association, intervention, or counterfactual level. If confidence is below 0.9, the LM decides</td>
+</tr>
+</tbody>
+</table>
+</section>
+</section>
+<section id="usage-guide-from-engine-to-agent" class="level2">
+<h2 class="anchored" data-anchor-id="usage-guide-from-engine-to-agent">05 Usage Guide — From Engine to Agent</h2>
+<p>Hvme’s source code is on GitHub, the Python library is on PyPI, and the models are on Hugging Face.</p>
+<ul>
+<li><p>Code: GitHub (<a href="https://github.com/namuax/hvme" class="uri">https://github.com/namuax/hvme</a>)</p></li>
+<li><p>Models: Hugging Face ( <a href="https://huggingface.co/namuax" class="uri">https://huggingface.co/namuax</a> )</p></li>
+<li><p>Library: pip install hvme (<a href="https://pypi.org/project/hvme" class="uri">https://pypi.org/project/hvme</a>)</p></li>
+</ul>
+<p>Following the steps below, you can first try the engine without a GPU, then connect the models and an agent.</p>
+<section id="step-1.-install" class="level3">
+<h3 class="anchored" data-anchor-id="step-1.-install">STEP 1. Install</h3>
+<p>Install from PyPI. Python 3.10 or later is required. The base installation includes the graph, engine, validation, and question generator (Gym), and runs on CPU alone. Install the rest as needed.</p>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr>
+<th>
+<p>
+pip install hvme # Base: graph, engine, validation (CPU)
+</p>
+<p>
+pip install “hvme[mcp]” # MCP server
+</p>
+<p>
+pip install “hvme[hf]” # Local Hugging Face models
+</p>
+<p>
+pip install “hvme[vllm]” # Connect to OpenAI-compatible servers such as vLLM
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+</section>
+<section id="step-2.-try-the-engine-without-a-gpu" class="level3">
+<h3 class="anchored" data-anchor-id="step-2.-try-the-engine-without-a-gpu">STEP 2. Try the Engine Without a GPU</h3>
+<p>The examples and skills are included in the repository, so clone it. The example generates data for a marketing scenario, validates the causal graph, and then computes the effect of ad spend on sales. It runs with the engine alone, without a language model, so it also works on a laptop.</p>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr>
+<th>
+<p>
+git clone https://github.com/namuax/hvme &amp;&amp; cd hvme
+</p>
+<p>
+HVME_HOME=./hvme_work python examples/01_quickstart.py
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+<p>The output shown in the repository is as follows. It gives the effect size, the confidence interval, and the identification strategy together.</p>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr>
+<th>
+<p>
+strategy: backdoor
+</p>
+<p>
+answer: 광고비를 1로 바꾸면 매출=1일 확률이 +0.211 (95% 구간 +0.185 ~ +0.241)만큼
+</p>
+<p>
+달라진다. 즉 광고비는 매출을 높인다.
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+<p>In Python, you can also call the steps one at a time. Check whether the graph matches the data, identify and estimate the effect, then get an answer to a question. “marketing” is the name of the graph created earlier, and data.csv is where you put the path to the table to analyze.</p>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr>
+<th>
+<p>
+<strong>from</strong> hvme <strong>import</strong> api
+</p>
+<p>
+api.validate_run(“marketing”, “data.csv”) # Graph validation
+</p>
+<p>
+api.engine_identify(“marketing”, “ad_spend”, “sales”, “data.csv”) # Identification strategy
+</p>
+<p>
+api.engine_estimate(“marketing”, “data.csv”, “ad_spend”, “sales”) # Effect and confidence interval
+</p>
+<p>
+api.engine_counterfactual(“marketing”, “data.csv”, “ad_spend”, “sales”,
+</p>
+<p>
+“nie”, [“web_traffic”]) # Mediation effect
+</p>
+<p>
+api.ask(“광고비를 늘리면 매출이 오르는가?”, “marketing”, “data.csv”)
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+</section>
+<section id="step-3.-connect-the-models" class="level3">
+<h3 class="anchored" data-anchor-id="step-3.-connect-the-models">STEP 3. Connect the Models</h3>
+<p>To handle questions written in text, you need a language model. Serve hvme LM 9B with vLLM on a GPU server, and set environment variables so hvme uses that server. The 9B model can be served on a single GPU (40GB or more of memory recommended).</p>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr>
+<th>
+<p>
+pip install vllm “hvme[vllm]”
+</p>
+<p>
+vllm serve namuax/hvme-lm-9b –served-model-name hvme-lm –port 8011
+</p>
+<p>
+<strong>export</strong> HVME_LM_URL=http://127.0.0.1:8011/v1
+</p>
+<p>
+<strong>export</strong> HVME_LM_NAME=hvme-lm
+</p>
+<p>
+<strong>export</strong> HVME_LM=namuax/hvme-lm-9b # Used to load the tokenizer
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+<p>The judgment model and the router are downloaded automatically from Hugging Face on first use. To use a model from another repository or a local folder, set HVME_FAST or HVME_ROUTER to its name or path. Because these models run directly, a GPU is recommended.</p>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr>
+<th>
+<p>
+pip install “hvme[hf]”
+</p>
+<p>
+# Only if you want to use a downloaded folder
+</p>
+<p>
+hf download namuax/hvme-fast-4b –local-dir models/hvme-fast-4b
+</p>
+<p>
+<strong>export</strong> HVME_FAST=models/hvme-fast-4b
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+</section>
+<section id="step-4.-attach-it-to-an-agent" class="level3">
+<h3 class="anchored" data-anchor-id="step-4.-attach-it-to-an-agent">STEP 4. Attach It to an Agent</h3>
+<p>For agents such as Claude Code, register the MCP server and the nine hvme skills. The skills guide the agent through the same sequence: “state the assumptions, check the graph, call the tools, interpret the results, and report the limitations.” Link the skills from the cloned repository.</p>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr>
+<th>
+<p>
+mkdir -p ~/.claude/skills
+</p>
+<p>
+ln -s “$PWD”/skills/hvme-* ~/.claude/skills/
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+<p>Next, register the MCP server. The server provides 17 tools. The server name must be hvme so that it matches the skill text.</p>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr>
+<th>
+<p>
+pip install “hvme[mcp]”
+</p>
+<p>
+claude mcp add hvme -e HVME_HOME=$PWD/hvme_work – hvme-mcp
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+<p>For other clients that read the server list from JSON, write it as below. To build a graph from documents or analyze free-form questions with an LLM, also set HVME_LLM in env.</p>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr>
+<th>
+<p>
+{“mcpServers”: {“hvme”: {“command”: “hvme-mcp”,
+</p>
+<p>
+“env”: {“HVME_HOME”: “&lt;working folder path&gt;”}}}}
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+<p>Once registered, you can ask the agent in everyday language, such as “Check with data.csv whether the coupon raised sales.” The agent picks the appropriate skill and calls the hvme tools in turn.</p>
+</section>
+</section>
+<section id="four-things-to-know-before-using-it" class="level2">
+<h2 class="anchored" data-anchor-id="four-things-to-know-before-using-it">06 Four Things to Know Before Using It</h2>
+<p>hvme is not omnipotent. There are four things to know before using it.</p>
+<ul>
+<li><p><strong>Assumptions</strong> — Conclusions hold only when the graph and assumptions are correct. A graph built from documents depends on the LLM used for extraction, so edges whose only basis is the LLM’s prior knowledge need separate checking. For medical, legal, and policy decisions, a person must always review the graph and assumptions</p></li>
+<li><p><strong>Engine scope</strong> — The engine handles structural causal models (SCMs) built from binary variables and linear relationships. Other forms of causal relationships need different estimators</p></li>
+<li><p><strong>Problem form</strong> — It is strong on problems that can be expressed as variables and probabilities. Extracting causation from events in news articles or reports is still weak, and there are times when it cannot translate freely written text into a form the engine can accept</p></li>
+<li><p><strong>Korean</strong> — On KoCLadder, Korean performance is about 13 points lower than English. The same questions score 78.7% in Korean and 91.7% in English</p></li>
+</ul>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr>
+<th>
+<p>
+<strong>Reading the Korean scores</strong>
+</p>
+<p>
+KoCLadder is an evaluation set made by machine translation and passed through automated checks; it has not been fully reviewed by humans. Scores fluctuate by up to about 3 points between runs, so we report the average of three measurements.
+</p>
+<p>
+Examining the 74 questions the model got wrong only in Korean, 22 were translation errors or ambiguous in meaning, and in the other 52 the model misread correct Korean.
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+</section>
+<section id="conclusion-the-engine-handles-the-numbers-the-language-model-handles-the-explanation" class="level2">
+<h2 class="anchored" data-anchor-id="conclusion-the-engine-handles-the-numbers-the-language-model-handles-the-explanation">07 Conclusion — The Engine Handles the Numbers, the Language Model Handles the Explanation</h2>
+<p>To answer whether a coupon raised sales, you must separate what moved together from what caused it. hvme leaves that computation to the causal engine, and gives the language model the job of translating the question and explaining the result. Because the graph and assumptions come out with the answer, people can review and correct them.</p>
+<p>Going forward, we plan to continue training to improve reading of Korean sentences and to review the evaluation sets. To discuss a demo tailored to your team’s problem or integration with an in-house agent, please contact us below.</p>
+<section id="references" class="level3">
+<h3 class="anchored" data-anchor-id="references">References</h3>
+<p>hvme repository v0.1.2 (github.com/namuax/hvme) · PyPI (pypi.org/project/hvme)</p>
+<p>hvme models (huggingface.co/namuax) — hvme-lm-9b, hvme-lm-4b, hvme-fast-4b, hvme-router-4b</p>
+<p>Qwen, Qwen3.5 model card (huggingface.co/Qwen)</p>
+<p>Jin et al., "CLadder: Assessing Causal Reasoning in Language Models" (NeurIPS 2023)</p>
+<p>Chen et al., "Causal Evaluation of Language Models" (arXiv:2405.00622, 2024)</p>
+
+
+</section>
+</section>
+
+<a onclick="window.scrollTo(0, 0); return false;" id="quarto-back-to-top"><i class="bi bi-arrow-up"></i> Back to top</a> ]]></description>
+  <category>causal-inference</category>
+  <category>hvme</category>
+  <category>llm</category>
+  <guid>https://beatbywire.com/en/blog/posts/2026-12-10-hvme-causal/</guid>
+  <pubDate>Thu, 10 Dec 2026 00:00:00 GMT</pubDate>
+</item>
+<item>
+  <title>llm-d: Fix the Router Before Adding GPUs</title>
+  <dc:creator>NOWAVE </dc:creator>
+  <link>https://beatbywire.com/en/blog/posts/2026-12-09-llmd-routing/</link>
+  <description><![CDATA[ 
+
+
+
+
+
+<p>Anyone running a generative AI service hits the same problem every time usage grows. When responses start to slow down, the first fix that comes to mind is buying more GPUs. But GPUs are expensive, and they take time to procure. So we asked a slightly different question: is there a way to handle more requests with the GPUs we already have?</p>
+<p>We deployed <strong>llm-d 1.0</strong>, a Kubernetes-based distributed inference stack, on a single GPU server and measured it side by side with a <strong>standalone vLLM deployment</strong>, the setup many companies use: several vLLM servers behind an ordinary Kubernetes Service. The point of this measurement is how much the results change when only the way requests are distributed changes, with the same GPUs, the same model, and the same load.</p>
+<p>The short version: without adding a single GPU, just by swapping the router, throughput that meets the quality targets (goodput) rose by 46%. We also found a feature that actually made things worse in this environment. Knowing under which conditions a feature doesn’t help matters just as much when deciding whether to adopt it, so we have included those results as well.</p>
+<table>
+<colgroup>
+<col style="width: 24%">
+<col style="width: 24%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<tbody>
+<tr>
+<td style="text-align: center;">
+<p>
+<strong>+46%</strong>
+</p>
+<p>
+<strong>Peak goodput</strong>
+</p>
+<p>
+2.81 → 4.09 req/s
+</p>
+</td>
+<td style="text-align: center;">
+<p>
+<strong>+31%</strong>
+</p>
+<p>
+<strong>Output throughput ceiling</strong>
+</p>
+<p>
+3080 → 4030 tokens/s
+</p>
+</td>
+<td style="text-align: center;">
+<p>
+<strong>0.23 s</strong>
+</p>
+<p>
+<strong>Median TTFT at 4.5 QPS</strong>
+</p>
+<p>
+32.9 s for standalone vLLM
+</p>
+</td>
+<td style="text-align: center;">
+<p>
+<strong>83%</strong>
+</p>
+<p>
+<strong>Prefix cache hit rate</strong>
+</p>
+<p>
+53% for standalone vLLM
+</p>
+</td>
+</tr>
+</tbody>
+</table>
+<p>llm-d default routing vs.&nbsp;standalone vLLM, on the same 4 GPUs, the same model, and the same load</p>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<tbody>
+<tr>
+<td>
+<p>
+<strong>AI Division in-house measurement environment</strong>
+</p>
+<p>
+Measurements were run on a single server with four NVIDIA H200 NVL GPUs (141 GB each). The server has no NVLink between GPUs and no RDMA, so all GPU-to-GPU communication goes over PCIe. This matters later when interpreting the results of some features.
+</p>
+<p>
+The software was llm-d 1.0 (EPP 1.0.0), vLLM 0.31.0, k3s v1.37.2, NVIDIA GPU Operator v26.7.2, and Gateway API Inference Extension v1.6.2. The model was Qwen3-32B-FP8, deployed as two replicas (TP2). Qwen3-30B-A3B was used only for the MoE comparison.
+</p>
+<p>
+The workload matches the nightly measurement of the benchmark published by llm-d (Prism). Each request consists of one of 150 distinct 6000-token system prompts plus a 1200-token question, and produces 1000 output tokens. The load was raised in 12 steps from 1 to 9 requests per second, holding each step for 5 minutes.
+</p>
+<p>
+The most important metric in this article is <strong>goodput</strong>. It counts only requests whose first token arrived within 2 seconds and whose subsequent tokens followed within 100 ms each, and reports how many such requests were served per second. High throughput means nothing to users if responses arrive late.
+</p>
+</td>
+</tr>
+</tbody>
+</table>
+<p><strong>01 Why a plain Service isn’t enough</strong></p>
+<p>Ordinary web requests are short and don’t need to carry memory of earlier requests. Spreading them evenly across several servers, as a Kubernetes Service does, works well enough. LLM requests are different. Length and processing time vary widely from request to request, and each server keeps the context it has already read in GPU memory as a KV cache. If a request goes to a server that has already read the same system prompt, that part doesn’t need to be recomputed. A Service knows nothing of this and distributes connections at random.</p>
+<p>As a result, each server computes the same prompt separately, and when cache space runs short, in-flight requests get evicted and recomputed. llm-d targets exactly this point by placing in front a router that looks at both the request content and the server state when choosing where to send a request. The default routing (optimized-baseline) first picks as candidates the servers whose cache already holds the beginning of the request, then sends the request to the one with the least work in progress. <strong>The GPU and vLLM settings are untouched; only the way requests are routed changes.</strong></p>
+<p>The figure below shows the three serving approaches compared in this measurement, with representative numbers for each.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="https://beatbywire.com/en/blog/posts/2026-12-09-llmd-routing/media/image1.png" title="Representative numbers for three serving approaches on the same four GPUs" class="img-fluid figure-img"></p>
+<figcaption>Representative numbers for three serving approaches on the same four GPUs</figcaption>
+</figure>
+</div>
+<p><strong>Figure 1</strong> Representative numbers for three serving approaches on the same four GPUs</p>
+<p><strong>02 What changed with only the router swapped</strong></p>
+<p>At 3 requests per second, where the load is comfortable, the two configurations have almost the same goodput. Even so, users already feel a difference: llm-d’s time to first token (TTFT) was less than a third, and the interval between streamed tokens (TPOT) was about half. The real difference appeared as load increased. The table below lines up the two configurations at each load step.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 13%">
+<col style="width: 17%">
+<col style="width: 16%">
+<col style="width: 20%">
+<col style="width: 14%">
+<col style="width: 17%">
+</colgroup>
+<thead>
+<tr class="header">
+<th><strong>Target load</strong></th>
+<th><strong>Configuration</strong></th>
+<th><strong>Output tokens/s</strong></th>
+<th><strong>TTFT median / p99</strong></th>
+<th><strong>TPOT median</strong></th>
+<th><strong>Goodput (SLO attainment)</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>3 QPS</strong></td>
+<td>Standalone vLLM</td>
+<td>2789</td>
+<td>606 ms / 1.86 s</td>
+<td>48.6 ms</td>
+<td>2.81 (93%)</td>
+</tr>
+<tr class="even">
+<td><strong>3 QPS</strong></td>
+<td>llm-d</td>
+<td>2680</td>
+<td>177 ms / 0.68 s</td>
+<td>24.8 ms</td>
+<td>2.73 (94%)</td>
+</tr>
+<tr class="odd">
+<td><strong>4 QPS</strong></td>
+<td>Standalone vLLM</td>
+<td>3043</td>
+<td>11.1 s / 56.7 s</td>
+<td>99.1 ms</td>
+<td>1.14 (29%)</td>
+</tr>
+<tr class="even">
+<td><strong>4 QPS</strong></td>
+<td>llm-d</td>
+<td>3473</td>
+<td>212 ms / 0.77 s</td>
+<td>41.4 ms</td>
+<td>3.58 (92%)</td>
+</tr>
+<tr class="odd">
+<td><strong>4.5 QPS</strong></td>
+<td>Standalone vLLM</td>
+<td>3080</td>
+<td>32.9 s / 108.1 s</td>
+<td>101.1 ms</td>
+<td>0.81 (18%)</td>
+</tr>
+<tr class="even">
+<td><strong>4.5 QPS</strong></td>
+<td>llm-d</td>
+<td>3854</td>
+<td>233 ms / 0.78 s</td>
+<td>46.8 ms</td>
+<td>4.09 (92%)</td>
+</tr>
+</tbody>
+</table>
+<p>At 4 requests per second, the standalone vLLM configuration took 11 seconds on average to deliver the first token, and only 29% of requests met the quality targets. At 4.5 requests per second that share fell to 18%. Under the same load, llm-d kept TTFT in the 0.2-second range and served 92% of requests within the targets. In other words, <strong>the point where the service starts to break down moved from 3~4 requests per second to 5~6.</strong> Figure 2 shows this shift across the full range of load.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="https://beatbywire.com/en/blog/posts/2026-12-09-llmd-routing/media/image2.png" title="Median TTFT by target load (left, log axis) and output throughput (right). Red: standalone vLLM; blue and green: llm-d default routing (default and calibrated values)" class="img-fluid figure-img"></p>
+<figcaption>Median TTFT by target load (left, log axis) and output throughput (right). Red: standalone vLLM; blue and green: llm-d default routing (default and calibrated values)</figcaption>
+</figure>
+</div>
+<p><strong>Figure 2</strong> Median TTFT by target load (left, log axis) and output throughput (right). Red: standalone vLLM; blue and green: llm-d default routing (default and calibrated values)</p>
+<p><strong>The source of the improvement is the cache hit rate</strong></p>
+<p>When requests are spread randomly, every server would have to hold all 150 system prompts in its cache, and GPU memory doesn’t have that much room. llm-d groups requests that use the same prompt onto the same server, raising the rate at which the beginning of a request is found directly in the cache from 53% to 83%. In this workload, 6000 of a request’s 7200 tokens are the shared prompt, so 83% is effectively the maximum attainable.</p>
+<p>This is not specific to our server. In the same measurement that llm-d published on eight H100 GPUs, a plain Service pushed time to first token past 4 seconds from 7 requests per second, while llm-d default routing held it at 0.17 seconds up to 8 requests per second. Regardless of hardware scale, for any service whose requests share a common beginning, routing alone raises the load the system can handle. Figure 3 shows the difference in the wait users actually experience at 5 requests per second, where the baseline has already collapsed.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="https://beatbywire.com/en/blog/posts/2026-12-09-llmd-routing/media/image3.png" title="Median TTFT at 5 QPS, where the baseline has collapsed (seconds, log axis). Standalone vLLM 67.6 s; llm-d variants 0.3~0.5 s" class="img-fluid figure-img"></p>
+<figcaption>Median TTFT at 5 QPS, where the baseline has collapsed (seconds, log axis). Standalone vLLM 67.6 s; llm-d variants 0.3~0.5 s</figcaption>
+</figure>
+</div>
+<p><strong>Figure 3</strong> Median TTFT at 5 QPS, where the baseline has collapsed (seconds, log axis). Standalone vLLM 67.6 s; llm-d variants 0.3~0.5 s</p>
+<p><strong>03 Which features actually helped</strong></p>
+<p>Besides default routing, llm-d offers other options: more sophisticated routing, a feature that extends the KV cache into CPU memory, and a feature that splits prompt processing and token generation onto different GPUs. We turned these features on one at a time under the same conditions. The versus-baseline column in the table below gives ratios against standalone vLLM (goodput 2.81, 3080 tokens per second). Each setting was measured once, so please keep in mind that differences of a few percent may fall within measurement error.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 30%">
+<col style="width: 16%">
+<col style="width: 17%">
+<col style="width: 17%">
+<col style="width: 17%">
+</colgroup>
+<thead>
+<tr class="header">
+<th><strong>Configuration</strong></th>
+<th><strong>Max output tokens/s</strong></th>
+<th><strong>Peak goodput (QPS)</strong></th>
+<th><strong>Goodput / tokens vs.&nbsp;baseline</strong></th>
+<th><strong>Median TTFT at 5 QPS</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Standalone vLLM (baseline)</strong></td>
+<td>3080</td>
+<td>2.81 (3)</td>
+<td>Baseline</td>
+<td>67.6 s</td>
+</tr>
+<tr class="even">
+<td><strong>llm-d default routing</strong></td>
+<td>4030</td>
+<td>4.09 (4.5)</td>
+<td>+46% / +31%</td>
+<td>368 ms</td>
+</tr>
+<tr class="odd">
+<td><strong>Default routing + hardware calibration</strong></td>
+<td>4081</td>
+<td>4.23 (4.5)</td>
+<td>+51% / +32%</td>
+<td>366 ms</td>
+</tr>
+<tr class="even">
+<td><strong>Precise prefix-index routing</strong></td>
+<td>4168</td>
+<td>4.37 (4.5)</td>
+<td>+56% / +35%</td>
+<td>445 ms</td>
+</tr>
+<tr class="odd">
+<td><strong>Predicted-latency routing</strong></td>
+<td>3979</td>
+<td>4.34 (4.5)</td>
+<td>+54% / +29%</td>
+<td>340 ms</td>
+</tr>
+<tr class="even">
+<td><strong>Flow control (threshold 99)</strong></td>
+<td>3347</td>
+<td>2.78 (3)</td>
+<td>-1% / +9%</td>
+<td>45.8 s</td>
+</tr>
+<tr class="odd">
+<td><strong>CPU KV offload (built into vLLM)</strong></td>
+<td>3557</td>
+<td>3.23 (4)</td>
+<td>+15% / +15%</td>
+<td>64.6 s</td>
+</tr>
+<tr class="even">
+<td><strong>CPU KV offload (LMCache)</strong></td>
+<td>4161</td>
+<td>4.25 (5)</td>
+<td>+51% / +35%</td>
+<td>318 ms</td>
+</tr>
+<tr class="odd">
+<td><strong>Token-aware CPU tier</strong></td>
+<td>4124</td>
+<td>4.27 (4.5)</td>
+<td>+52% / +34%</td>
+<td>680 ms</td>
+</tr>
+<tr class="even">
+<td><strong>Peer-to-peer KV sharing</strong></td>
+<td>4264</td>
+<td>3.98 (4.5)</td>
+<td>+42% / +38%</td>
+<td>2.19 s</td>
+</tr>
+<tr class="odd">
+<td><strong>Prefill/decode disaggregation (2P1D)</strong></td>
+<td>93</td>
+<td>0</td>
+<td>—</td>
+<td>184.5 s</td>
+</tr>
+</tbody>
+</table>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="https://beatbywire.com/en/blog/posts/2026-12-09-llmd-routing/media/image4.png" title="Max output tokens/s and peak goodput by configuration. The dotted line is the standalone vLLM baseline. Prefill/decode disaggregation, with goodput 0, is omitted" class="img-fluid figure-img"></p>
+<figcaption>Max output tokens/s and peak goodput by configuration. The dotted line is the standalone vLLM baseline. Prefill/decode disaggregation, with goodput 0, is omitted</figcaption>
+</figure>
+</div>
+<p><strong>Figure 4</strong> Max output tokens/s and peak goodput by configuration. The dotted line is the standalone vLLM baseline. Prefill/decode disaggregation, with goodput 0, is omitted</p>
+<p>The results fall into three groups. First, <strong>most of the improvement came from routing.</strong> The routing-family features (default routing, hardware calibration, precise indexing, predicted latency) all clustered between 4.1 and 4.4 goodput, and the differences among them were too small to rank from single measurements. Default routing alone captures most of the available gain.</p>
+<p>Second, <strong>features that widen the KV cache</strong>, such as LMCache offload and the token-aware CPU tier, stayed at a level similar to routing but did not push beyond it. In this workload, routing alone had already brought the cache hit rate close to its ceiling, so widening the cache seems to have had little left to gain.</p>
+<p>Third, <strong>features that move the KV cache out of the GPU actually hurt on this server.</strong> vLLM’s built-in CPU offload stayed at 3.23 goodput, and prefill/decode disaggregation scored 0. In the disaggregated setup, the GPU handling only token generation had a token interval of 11.4 ms, the fastest in the table, so the advantage of disaggregation itself was clear. The problem was the cost of moving the cache. Without RDMA, the cache traveled through host memory and TCP, taking about 6.5 seconds per request and several minutes to reach the first token. The effective bandwidth was 0.29 GB per second, only 0.5% of the theoretical PCIe figure. These features are designed on the assumption of a high-speed interconnect, so the first step before adopting them is to check the hardware connectivity.</p>
+<p><strong>04 MoE models were faster with expert-parallel placement</strong></p>
+<p>We also compared deployment layouts for mixture-of-experts (MoE) models, which are increasingly common. With the Qwen3-30B-A3B model on the same four GPUs, we compared tensor parallelism (TP4), which ties the four GPUs together as one, against data/expert parallelism (DP4/EP4), where each GPU runs attention independently and the expert layers are split among them, under the same load.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 24%">
+<col style="width: 18%">
+<col style="width: 18%">
+<col style="width: 17%">
+<col style="width: 20%">
+</colgroup>
+<thead>
+<tr class="header">
+<th><strong>Configuration</strong></th>
+<th><strong>Max output tokens/s</strong></th>
+<th><strong>Max requests served/s</strong></th>
+<th><strong>Peak goodput</strong></th>
+<th><strong>TTFT / TPOT at 3 QPS</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>TP4</strong></td>
+<td>6230</td>
+<td>5.91</td>
+<td>6.84</td>
+<td>471 ms / 172.8 ms</td>
+</tr>
+<tr class="even">
+<td><strong>DP4/EP4</strong></td>
+<td>8936</td>
+<td>8.36</td>
+<td>8.74</td>
+<td>70 ms / 15.2 ms</td>
+</tr>
+</tbody>
+</table>
+<p>Expert-parallel placement delivered <strong>43% higher output throughput, 41% more requests served, and 28% higher goodput</strong>, and stayed within the quality targets up to 9 requests per second, the highest load we measured. With tensor parallelism, the four GPUs must combine their results at every layer of the model, and on a server without NVLink all of that communication goes over PCIe, which becomes a heavy burden. With expert parallelism, communication happens only at the expert layers, so this cost is much smaller. If you serve MoE models, we recommend trying expert-parallel placement before tying GPUs together with tensor parallelism.</p>
+<p><strong>05 For operational features, the settings make or break the result</strong></p>
+<p>In real services, stable operation matters as much as performance. We therefore also measured operational scenarios separately: a mix of customer tiers, load that rises in steps, interactive requests mixed with batch jobs, and updates during live service. Load and metrics differ across scenarios, so they cannot be compared directly with the earlier tables.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 26%">
+<col style="width: 25%">
+<col style="width: 48%">
+</colgroup>
+<thead>
+<tr class="header">
+<th><strong>Scenario</strong></th>
+<th><strong>Comparison</strong></th>
+<th><strong>Result</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Simultaneous load from two customer tiers (premium and standard)</strong></td>
+<td>Priority queue only / plus eviction of in-flight requests</td>
+<td>Premium median TTFT 14.8~19.1 s → 1.47 s. In exchange, 768 standard requests were aborted mid-generation</td>
+</tr>
+<tr class="even">
+<td><strong>Autoscaling under stepped load (1→4 replicas)</strong></td>
+<td>Scale-up wait of 300 s / 0 s</td>
+<td>Time to 4 replicas running 539 s → 256 s, timeouts 1309 → 117. Number of requests meeting the 2 s TTFT was similar</td>
+</tr>
+<tr class="odd">
+<td><strong>Interactive + batch coexistence</strong></td>
+<td>No protection / eviction / priority reservation</td>
+<td>Interactive SLO attainment 0% → 83% → 98%. The reservation approach also had the highest batch throughput (1966 tokens per second)</td>
+</tr>
+<tr class="even">
+<td><strong>Rolling update of model servers during service</strong></td>
+<td>Without / with graceful shutdown</td>
+<td>Lost requests out of 1800: 3 → 0</td>
+</tr>
+<tr class="odd">
+<td><strong>Multi-turn agents (128 concurrent sessions)</strong></td>
+<td>First-come-first-served / turn priority</td>
+<td>Requests served +12%. Short of the +150% reported in the public guide</td>
+</tr>
+</tbody>
+</table>
+<p>The notable point in these results is that the same feature can produce very different outcomes depending on its settings. For flow control, the concurrency limit (99) suggested by the tuning tool was set lower than what the GPUs can actually handle (about 150 per server), so requests sat in the queue while the GPUs were left idle. Autoscaling brought the scale-up decision forward by as much as 280 seconds, but a new server took about 210 seconds to load the model and become ready, so the number of requests meeting the targets barely increased.</p>
+<p>So <strong>limits and thresholds should be set from measured capacity rather than left at defaults</strong>, and in environments where starting a model takes minutes, keeping a comfortable minimum number of servers running at all times works better than speeding up scale-out. We also confirmed that when requests of different importance are handled together, merely reordering the queue is not enough; you need a mechanism that also adjusts requests that are already running.</p>
+<p><strong>06 Will it work for our service?</strong></p>
+<p>The gains we observed depend heavily on the nature of the workload and the hardware. If you are considering adoption, we recommend checking the four items below first. How much the beginnings of requests are shared in particular can easily be estimated from production logs alone, making it the best metric to check first.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 34%">
+<col style="width: 65%">
+</colgroup>
+<thead>
+<tr class="header">
+<th><strong>What to check</strong></th>
+<th><strong>Criteria</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>How much do requests share their beginning?</strong></td>
+<td>The more the beginning is shared, as with common RAG instructions, long tool descriptions for agents, or the accumulated context of multi-turn conversations, the larger the gain. Measure the sharing ratio from production logs first</td>
+</tr>
+<tr class="even">
+<td><strong>Are there two or more replicas?</strong></td>
+<td>With a single replica there is nothing to route between, so routing brings no gain</td>
+</tr>
+<tr class="odd">
+<td><strong>What connects GPUs and nodes?</strong></td>
+<td>Without NVLink or RDMA, P/D disaggregation, KV offload, and peer-to-peer sharing may be a net loss. Measure the break-even point with the calibration procedure first</td>
+</tr>
+<tr class="even">
+<td><strong>Do you use MoE models?</strong></td>
+<td>Compare TP and DP/EP placement directly on the same GPUs</td>
+</tr>
+</tbody>
+</table>
+<p>Conversely, for a service where every request has completely different input, cache hits, the source of the gain, become rarer, so the expected benefit shrinks. With only one server, there is nothing for the router to choose between, so there is no routing effect either.</p>
+<p><strong>Recommended adoption order</strong></p>
+<p>Based on these measurements, we suggest adopting features in stages, starting with those that have the largest effect and the lowest risk. Stage 1’s default routing alone captures most of the gain we saw in this measurement.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 12%">
+<col style="width: 41%">
+<col style="width: 46%">
+</colgroup>
+<thead>
+<tr class="header">
+<th><strong>Stage</strong></th>
+<th><strong>What to adopt</strong></th>
+<th><strong>Expected effect and what to check</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Stage 1</strong></td>
+<td>llm-d default routing, observability metrics, graceful shutdown for model servers</td>
+<td>Large gains in goodput and maximum sustainable load, plus zero-downtime updates. Compare prefix cache hit rate and TTFT against the baseline</td>
+</tr>
+<tr class="even">
+<td><strong>Stage 2</strong></td>
+<td>Hardware calibration values; flow control, autoscaling, and batch coexistence as the service requires</td>
+<td>Set thresholds and limits from measured capacity. Do not leave defaults as they are</td>
+</tr>
+<tr class="odd">
+<td><strong>Stage 3</strong></td>
+<td>Expert-parallel placement for MoE models</td>
+<td>Directly compare throughput and latency against TP on the same GPUs</td>
+</tr>
+<tr class="even">
+<td><strong>Stage 4</strong></td>
+<td>Prefill/decode disaggregation, KV offload, peer-to-peer sharing</td>
+<td>Consider only when a high-speed interconnect such as NVLink or RDMA is available. Check the break-even point between transfer and recomputation first</td>
+</tr>
+</tbody>
+</table>
+<p><strong>07 Caveats when interpreting the results</strong></p>
+<p>Before carrying these results over to a customer environment, please keep a few conditions in mind. Most settings were measured only once, so differences of a few percent in goodput can fall within run-to-run variation. The workload was a single type with a high share of common prefixes; loads with little sharing or very long outputs were not measured.</p>
+<p>The hardware was also a single server without NVLink or RDMA, so we could not reproduce the network cost of linking multiple servers, and the features that move the cache were measured under unfavorable conditions. The models were just two, Qwen3-32B-FP8 and Qwen3-30B-A3B, so absolute numbers may differ for other models or sizes. Even so, the direction, “before adding GPUs, change the router first, the most cost-effective first step,” is consistent with published measurements, and we consider it a conclusion worth drawing on.</p>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<tbody>
+<tr>
+<td>
+<p>
+<strong>Get started with NamuAX</strong>
+</p>
+<p>
+Using the same measurement framework as this study, NamuAX first diagnoses the <strong>request-sharing ratio and GPU connectivity</strong> of a customer’s environment, then supports llm-d adoption by applying the features proven effective in stages. Combined with Xster, our AI infrastructure operations solution, llm-d distributed inference can be run together on top of MIG-based GPU allocation.
+</p>
+<p>
+For adoption inquiries, please contact a NamuAX sales representative or visit www.namuax.com.
+</p>
+</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Source</strong> AI Division in-house measurements (2026). Public comparison figures are from the llm-d public benchmark (Prism) results.</p>
 
 
 
 <a onclick="window.scrollTo(0, 0); return false;" id="quarto-back-to-top"><i class="bi bi-arrow-up"></i> Back to top</a> ]]></description>
-  <category>sim2real</category>
-  <category>mujoco</category>
-  <guid>https://beatbywire.com/en/blog/posts/2026-11-20-mujoco-static-friction/</guid>
-  <pubDate>Fri, 20 Nov 2026 00:00:00 GMT</pubDate>
+  <category>llm-d</category>
+  <category>vllm</category>
+  <category>kubernetes</category>
+  <guid>https://beatbywire.com/en/blog/posts/2026-12-09-llmd-routing/</guid>
+  <pubDate>Wed, 09 Dec 2026 00:00:00 GMT</pubDate>
+</item>
+<item>
+  <title>Xster Enterprise: Running AI Infrastructure Efficiently</title>
+  <dc:creator>NOWAVE </dc:creator>
+  <link>https://beatbywire.com/en/blog/posts/2026-12-08-xster-enterprise/</link>
+  <description><![CDATA[ 
+
+
+
+
+
+<p>Once you bring in GPU servers, you soon run into three scenes. First, a single project holds an entire GPU. It actually uses only part of it, yet other researchers wait for their turn. Second, nobody knows who has put what on which GPU. No one can tell whether something is safe to delete, so nothing gets cleaned up. Third, every owner deploys differently. Some use commands, some use scripts, and some use handwritten documents, and when the owner changes, the method disappears with them.</p>
+<p>Xster Enterprise (hereafter Xster) started from these three scenes. It lets you share GPUs, queue jobs, and standardize deployment on a single screen. It is the AI infrastructure operations platform that NamuAX has just released.</p>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr>
+<th>
+<p>
+<strong>Xster Enterprise at a glance</strong>
+</p>
+<p>
+<strong>What</strong> — An operations platform that lets many people share a single GPU server. It brings resource allocation, training, model deployment, inference, and operations management together in one web portal.
+</p>
+<p>
+<strong>How</strong> — GPUs are allocated either as whole units or as MIG slices. Queues and usage limits decide turns and shares.
+</p>
+<p>
+<strong>How far</strong> — Today it supports a single GPU server, and each job is allocated one GPU or one MIG slice. Environments that cluster multiple servers or use multiple GPUs for one job are not yet supported.
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+<section id="xster-overview-it-lends-gpus-to-jobs-not-servers" class="level2">
+<h2 class="anchored" data-anchor-id="xster-overview-it-lends-gpus-to-jobs-not-servers">01 Xster Overview — It Lends GPUs to Jobs, Not Servers</h2>
+<p>Xster lends GPUs by <strong>job</strong>, not by server. When a job finishes or its allotted usage time runs out, the GPU returns to the shared pool. Because no one holds on to it indefinitely, the next person can pick it up.</p>
+<p>The portal is all users see. Underneath it, Xster queues jobs, allocates GPUs and MIG slices, and enforces limits. Xster currently runs on Kubernetes deployed on a single GPU server, and serves LLMs with vLLM.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="https://beatbywire.com/en/blog/posts/2026-12-08-xster-enterprise/media/image1.png" class="img-fluid figure-img"></p>
+<figcaption>Xster architecture layers</figcaption>
+</figure>
+</div>
+<section id="the-menu-order-is-the-work-order" class="level3">
+<h3 class="anchored" data-anchor-id="the-menu-order-is-the-work-order">The menu order is the work order</h3>
+<p>The menu has four groups and ten items. They are arranged in the order of viewing status, creating, and managing.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 19%">
+<col style="width: 35%">
+<col style="width: 45%">
+</colgroup>
+<thead>
+<tr class="header">
+<th><strong>Group</strong></th>
+<th><strong>Menu</strong></th>
+<th><strong>What it does</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Dashboard</strong></td>
+<td>Dashboard</td>
+<td>Shows job counts, GPU usage, recent jobs, and per-user usage</td>
+</tr>
+<tr class="even">
+<td><strong>LLM</strong></td>
+<td>Model Deployment · Test Chat</td>
+<td>Loads an LLM onto a GPU to create an Endpoint, then lets you chat with it right away to check responses</td>
+</tr>
+<tr class="odd">
+<td><strong>ML / DL</strong></td>
+<td>Training · Inference · Training Code</td>
+<td>Register training code and train, then deploy the results as an inference service</td>
+</tr>
+<tr class="even">
+<td><strong>Operations</strong></td>
+<td>Queue Management · Monitoring · All Inference Services · Usage Limits</td>
+<td>Watch waiting jobs and resource status, and set per-user limits</td>
+</tr>
+</tbody>
+</table>
+<p>The dashboard gathers the jobs of all users. On one screen you can see what is running, how many resources remain, and who used which GPU slice and when.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="https://beatbywire.com/en/blog/posts/2026-12-08-xster-enterprise/media/image2.png" class="img-fluid figure-img"></p>
+<figcaption>Xster dashboard screen</figcaption>
+</figure>
+</div>
+</section>
+</section>
+<section id="sharing-gpus-one-card-one-slice-and-an-overall-cap" class="level2">
+<h2 class="anchored" data-anchor-id="sharing-gpus-one-card-one-slice-and-an-overall-cap">02 Sharing GPUs — One Card, One Slice, and an Overall Cap</h2>
+<p>MIG (Multi-Instance GPU) is an NVIDIA technology that divides one GPU into several isolated slices. Xster allocates a whole GPU to large models and a single MIG slice to small jobs. It then bounds training, LLM deployment, and ML inference together under a <strong>service account GPU quota</strong>.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="https://beatbywire.com/en/blog/posts/2026-12-08-xster-enterprise/media/image3.png" class="img-fluid figure-img"></p>
+<figcaption>Comparison of whole-GPU allocation and MIG slice allocation</figcaption>
+</figure>
+</div>
+<p>The screen in FIG 2 shows this structure as it is. The server has two GPUs. On GPU 0, Qwen3.8-27B-FP8 uses an entire card, and GPU 1 is divided into four 1g.24gb slices, one of which is running ML inference.</p>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr>
+<th>
+<p>
+<strong>Quota is counted in slices</strong>
+</p>
+<p>
+Xster counts one MIG slice as one GPU. In FIG 2, one LLM deployment and one ML inference are running, so the quota is full at 2 / 2. Even though three MIG slices remain, a new job waits in the queue.
+</p>
+<p>
+To use all the slices, you must set the quota by adding up slices rather than the number of GPUs. For this server, the basis is 5: one regular GPU plus four slices.
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+</section>
+<section id="workflow-deploy-train-and-give-back" class="level2">
+<h2 class="anchored" data-anchor-id="workflow-deploy-train-and-give-back">03 Workflow — Deploy, Train, and Give Back</h2>
+<p>Jobs follow two tracks. The LLM track picks an open-source model and serves it, while the ML/DL track registers code and trains it directly.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="https://beatbywire.com/en/blog/posts/2026-12-08-xster-enterprise/media/image4.png" class="img-fluid figure-img"></p>
+<figcaption>LLM and ML workflows</figcaption>
+</figure>
+</div>
+<section id="llm-deploy-and-chat-right-away" class="level3">
+<h3 class="anchored" data-anchor-id="llm-deploy-and-chat-right-away">LLM: deploy and chat right away</h3>
+<p>When you choose a model and GPU conditions, Xster checks the remaining resources and quota, then starts a vLLM container. Once deployment finishes, an Endpoint that you can call through the API is created, and the portal’s test chat lets you check response quality and speed immediately. In-house applications and NAA agents call the model through this Endpoint.</p>
+<p>Matching model size to the GPU matters. A 27B-class FP8 model gets one regular GPU, while a small model goes onto a MIG slice.</p>
+</section>
+<section id="mldl-from-training-to-inference-under-one-name" class="level3">
+<h3 class="anchored" data-anchor-id="mldl-from-training-to-inference-under-one-name">ML/DL: from training to inference under one name</h3>
+<p>Once you register training code, anyone can run it the same way. The name given to a training job carries through to inference. In the example, a cat/dog image classifier finishes training on one MIG slice and is then deployed as an inference service of the same name.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 20%">
+<col style="width: 79%">
+</colgroup>
+<thead>
+<tr class="header">
+<th><strong>Status</strong></th>
+<th><strong>Meaning</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Completed</strong></td>
+<td>Training has finished. The result can be deployed as an inference service</td>
+</tr>
+<tr class="even">
+<td><strong>Ready</strong></td>
+<td>The inference service is up and can accept requests</td>
+</tr>
+<tr class="odd">
+<td><strong>Available</strong></td>
+<td>The LLM Endpoint is in service</td>
+</tr>
+<tr class="even">
+<td><strong>Time expired</strong></td>
+<td>The allotted usage time ended and the resources were returned. This is not an error</td>
+</tr>
+</tbody>
+</table>
+</section>
+</section>
+<section id="operations-who-how-much-and-until-when" class="level2">
+<h2 class="anchored" data-anchor-id="operations-who-how-much-and-until-when">04 Operations — Who, How Much, and Until When</h2>
+<p>Disputes arise over shared GPUs because there are no rules. Administrators set and monitor the rules using four operations menus.</p>
+<ul>
+<li><p><strong>Queue Management</strong> — Check and tidy up the training and inference jobs waiting for resources to free up</p></li>
+<li><p><strong>Monitoring</strong> — View GPU usage and the status of running jobs</p></li>
+<li><p><strong>All Inference Services</strong> — Look up even inference jobs created outside Xster in one place</p></li>
+<li><p><strong>Usage Limits</strong> — Set how many training and ML inference jobs each user can run at the same time</p></li>
+</ul>
+<p>Limits are given by tier. In the test environment, administrators have no limit, and a basic user can run up to one training job and one ML inference job at a time. The limit <strong>also counts waiting jobs</strong>. This is to prevent someone from queuing up first and monopolizing resources.</p>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr>
+<th>
+<p>
+<strong>Three things to check right after adoption</strong>
+</p>
+<p>
+When the limit is full, does a new job go to the queue?
+</p>
+<p>
+When one MIG slice is used, does the quota drop by one GPU?
+</p>
+<p>
+After the usage time ends, do the resources return to the shared pool?
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+</section>
+<section id="supported-scope-what-works-now-and-what-doesnt" class="level2">
+<h2 class="anchored" data-anchor-id="supported-scope-what-works-now-and-what-doesnt">05 Supported Scope — What Works Now and What Doesn’t</h2>
+<p>Xster today is built for environments where several people share one server. University lab shared servers, public and testing institutions that run equipment on closed networks, and organizations with many in-house PoCs are good first candidates.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th><strong>What works now</strong></th>
+<th><strong>What doesn’t yet</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>One NVIDIA GPU server that supports MIG</strong></td>
+<td>Clusters of multiple servers</td>
+</tr>
+<tr class="even">
+<td><strong>One GPU or one MIG slice per job</strong></td>
+<td>Training and large-model serving across multiple GPUs</td>
+</tr>
+<tr class="odd">
+<td><strong>vLLM-based LLM deployment, test chat, Endpoint</strong></td>
+<td>Distributed inference and routing across multiple instances</td>
+</tr>
+<tr class="even">
+<td><strong>Training code registration, training, ML inference deployment</strong></td>
+<td>Accelerators other than GPUs</td>
+</tr>
+<tr class="odd">
+<td><strong>Queue, monitoring, quota, usage limits</strong></td>
+<td>Deployment to edge devices and retraining</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="direction-widening-the-scope-with-the-same-operating-model" class="level2">
+<h2 class="anchored" data-anchor-id="direction-widening-the-scope-with-the-same-operating-model">06 Direction — Widening the Scope with the Same Operating Model</h2>
+<p>Xster has one direction. It keeps the operating model of portal, queue, and usage limits as is, and widens the range of resources and jobs handled underneath. The aim is for what you learn now to carry over after the environment grows.</p>
+<ul>
+<li><p><strong>Scale</strong> — Moving from sharing a single server toward using multiple servers and multiple GPUs as one resource</p></li>
+<li><p><strong>Accelerator neutrality</strong> — Not stopping at GPUs, but aiming to handle many kinds of accelerators, such as NPUs, on the same screen</p></li>
+<li><p><strong>Field</strong> — Envisioning a structure where models trained centrally are used in the field and improve again with field data</p></li>
+<li><p><strong>Agents</strong> — Going beyond serving models to become a foundation for running and observing agents safely</p></li>
+</ul>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr>
+<th>
+<p>
+<strong>What to look at first when scaling</strong>
+</p>
+<p>
+In results measured by the AI Division on four H200 GPUs, replacing the router with the open-source llm-d raised the peak throughput that met the quality target (goodput) from 2.81 to 4.09 req/s, a 46% increase. This value came from a workload in which requests share a large portion of their prefix.
+</p>
+<p>
+Not every feature was a gain. The same server has no NVLink or RDMA, so the goodput of the configuration that separates prefill and decode was 0. When widening to multiple GPUs, check the connections between GPUs first.
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+</section>
+<section id="conclusion-share-first-before-buying-more" class="level2">
+<h2 class="anchored" data-anchor-id="conclusion-share-first-before-buying-more">07 Conclusion — Share First, Before Buying More</h2>
+<p>The problem Xster solves is clear: letting many people use the GPUs they already have without fighting over them. It divides them into MIG slices, sets turns with a queue, and takes them back when the usage time ends. The deployment method stays in the portal, not in an owner’s memory.</p>
+<p>For now, it covers up to one server. If you first establish the sharing rules within this scope, you can widen them the same way as the resources you handle grow. Xster can be used either as an all-in-one appliance installed together with a GPU server (Xster Appliance) or as software installed on servers you already own. Combined with the agent platform NAA, it becomes NAAX.</p>
+<p><strong>Contact</strong> — www.namuax.com</p>
+<section id="references" class="level3">
+<h3 class="anchored" data-anchor-id="references">References</h3>
+<p>NamuAX AI Division, “llm-d: Start with the Router Before Adding GPUs” (TECH News Letter, November 2026)</p>
+<p>NVIDIA, Multi-Instance GPU User Guide (docs.nvidia.com/datacenter/tesla/mig-user-guide)</p>
+<p>llm-d project (llm-d.ai) · vLLM project (docs.vllm.ai)</p>
+
+
+</section>
+</section>
+
+<a onclick="window.scrollTo(0, 0); return false;" id="quarto-back-to-top"><i class="bi bi-arrow-up"></i> Back to top</a> ]]></description>
+  <category>xster</category>
+  <category>gpu</category>
+  <category>mlops</category>
+  <guid>https://beatbywire.com/en/blog/posts/2026-12-08-xster-enterprise/</guid>
+  <pubDate>Tue, 08 Dec 2026 00:00:00 GMT</pubDate>
+</item>
+<item>
+  <title>Applying Decision Models On-Premises with Laya and AnyJev</title>
+  <dc:creator>NOWAVE </dc:creator>
+  <link>https://beatbywire.com/en/blog/posts/2026-12-07-laya-anyjev-onpremise/</link>
+  <description><![CDATA[ 
+
+
+
+
+
+<p>In the September newsletter we introduced the decision model Jev and left two questions open. The first was whether we can trust the confidence an LLM writes down. The second was what can fill Jev’s role on-premises, where external APIs are off limits. We answered the second with a three-stage adoption path: read probabilities from the model already being served (STAGE 1), calibrate them with logs (STAGE 2), and build a dedicated decision model (STAGE 3).</p>
+<p>The AI Division put a small language model (SLM) of about 4 billion parameters and the open-source decision model Laya on in-house GPUs, then measured them side by side with Jev on the same 800 Korean judgments. Walking through the three stages for real, some parts went as planned and some parts forced us to revise the plan.</p>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr>
+<th>
+<p>
+<strong>AI Division in-house measurement environment</strong>
+</p>
+<p>
+<strong>Hardware</strong> — Two NVIDIA PRO 6000 Blackwell GPUs (95GB each). Both were used for a single distributed training run; one GPU was enough for the other experiments.
+</p>
+<p>
+<strong>Models</strong> — The local SLM is Qwen3.5-4B (bf16), loaded directly with transformers and no serving engine. The decision model is Laya 0.4.7 (multilingual, 322M), and the baseline is Jev 1.13.0.
+</p>
+<p>
+<strong>Evaluation</strong> — Four tasks on public Korean datasets (news topic classification, natural language inference, movie review sentiment, sentence similarity), 200 items per task, 800 in total.
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+<section id="experiment-design-same-judgments-same-yardstick" class="level2">
+<h2 class="anchored" data-anchor-id="experiment-design-same-judgments-same-yardstick">01 Experiment design — same judgments, same yardstick</h2>
+<p>To compare engines fairly, the judgments and the yardstick must be fixed. We fixed the 800-item evaluation set with a seed and a hash, converted every engine’s response into the same record format (chosen answer, per-option probabilities, correctness), and measured them with the same functions. There are four engines: the baseline Jev, a local SLM prompted to write its answer and confidence as JSON, <strong>AnyJev and Laya</strong>, and the same SLM with first-token probabilities read directly. Laya starts from its untrained default state and goes through fine-tuning and then purpose-specific distillation.</p>
+<p><img src="https://beatbywire.com/en/blog/posts/2026-12-07-laya-anyjev-onpremise/media/image1.png" class="img-fluid"></p>
+<section id="three-metrics" class="level3">
+<h3 class="anchored" data-anchor-id="three-metrics">Three metrics</h3>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 19%">
+<col style="width: 61%">
+<col style="width: 19%">
+</colgroup>
+<thead>
+<tr class="header">
+<th><strong>Metric</strong></th>
+<th><strong>What it asks</strong></th>
+<th><strong>Better direction</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Accuracy</strong></td>
+<td>The share of chosen answers that are correct</td>
+<td>Higher</td>
+</tr>
+<tr class="even">
+<td><strong>ECE</strong></td>
+<td>How far confidence deviates from the actual accuracy (calibration)</td>
+<td>Lower</td>
+</tr>
+<tr class="odd">
+<td><strong>Throughput@5%</strong></td>
+<td>The largest share that can be handled automatically at an error rate of 5% or less, accepting judgments from the most confident down</td>
+<td>Higher</td>
+</tr>
+</tbody>
+</table>
+<p>Of the three, throughput@5% is closest to operations. It compresses the September issue’s “turn the threshold into an operating metric” into a single number. The better confidence separates right answers from wrong ones, the larger this number gets. Throughput can differ greatly even at equal accuracy, and the biggest finding of this measurement came from exactly that.</p>
+</section>
+</section>
+<section id="when-you-ask-an-slm-to-write-its-confidence" class="level2">
+<h2 class="anchored" data-anchor-id="when-you-ask-an-slm-to-write-its-confidence">02 When you ask an SLM to write its confidence</h2>
+<p>We gave the local SLM a judgment item and its options, and had it answer in one line: {"answer": …, "confidence": …}. On the 400 items of news topic classification and movie review sentiment, it never broke the format, and its accuracy of 0.797 was close to Jev’s 0.825. Judging by format and accuracy alone, the SLM looks sufficient.</p>
+<p>The problem was confidence. Across the 400 items, the SLM wrote only four distinct confidence values: 0.95 on 255 items, 0.99 on 84, 1.0 on 46, and 0.98 on 15. It wrote the same numbers for right and wrong answers alike. Jev’s confidence spread over 55 distinct values, and it separated the judgments with confidence of 0.9 or higher (55% of the total), which it got right at 0.945, from the rest (0.678).</p>
+<p><img src="https://beatbywire.com/en/blog/posts/2026-12-07-laya-anyjev-onpremise/media/image2.png" class="img-fluid"></p>
+<p>Over all 800 items the difference is clearer. The SLM packed 767 items into the single 0.9–1.0 bin, and the accuracy in that bin was 0.699. Its ECE was 0.274, almost four times Jev’s 0.073. Ranking by confidence and counting how much could be handled automatically within a 5% error rate gave 0, because even the top group at confidence 1.0 already exceeded 5% error.</p>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr>
+<th>
+<p>
+<strong>Why the numbers cluster in one place</strong>
+</p>
+<p>
+The “0.95” the SLM writes is not a probability but generated text. The model picks a plausible token to follow confidence:, and the round numbers people commonly use when writing confidence in the training data come out. That number is decided almost independently of whether the answer is correct.
+</p>
+<p>
+When confidence clusters on one value, wherever you set the threshold, the items handled automatically are either “all” or “none.” The router from the September issue that “never asks back” is exactly what appeared.
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+<section id="even-with-time-to-think" class="level3">
+<h3 class="anchored" data-anchor-id="even-with-time-to-think">Even with time to think</h3>
+<p>Would turning on reasoning mode (thinking) help? In a 40-item test, 23 of the 24 answers that finished thinking were correct. But 16 items failed to produce an answer within 1,024 tokens, and overall accuracy actually fell to 0.575. It took 5.2 seconds per item on average, with 60 times as many generated tokens. The confidence written after thinking was still 0.95. Long reasoning should be called only for low-confidence judgments, not placed at every fork.</p>
+</section>
+<section id="even-slightly-more-complex-judgments" class="level3">
+<h3 class="anchored" data-anchor-id="even-slightly-more-complex-judgments">Even slightly more complex judgments</h3>
+<p>In routing, which decides which agent and which model size each of 30 requests goes to, the format broke down first. The SLM broke the format on 17 items, and agent accuracy reached only 0.333. Jev did the same job at 0.933. Worse, the answers that broke the format flowed to the smallest model without raising any error. The failure was silently skewed in one direction.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 27%">
+<col style="width: 39%">
+<col style="width: 32%">
+</colgroup>
+<thead>
+<tr class="header">
+<th><strong>Item</strong></th>
+<th><strong>Local SLM (answering in JSON)</strong></th>
+<th><strong>Jev</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Accuracy (400 items)</strong></td>
+<td>0.797</td>
+<td>0.825</td>
+</tr>
+<tr class="even">
+<td><strong>Distinct confidence values</strong></td>
+<td>4 (0.95 on 255 items)</td>
+<td>55</td>
+</tr>
+<tr class="odd">
+<td><strong>ECE (800 items)</strong></td>
+<td>0.274</td>
+<td>0.073</td>
+</tr>
+<tr class="even">
+<td><strong>Throughput@5% (800 items)</strong></td>
+<td>0.000</td>
+<td>0.507</td>
+</tr>
+<tr class="odd">
+<td><strong>Agent routing (30 items)</strong></td>
+<td>0.333, 17 format violations</td>
+<td>0.933, 0 format violations</td>
+</tr>
+<tr class="even">
+<td><strong>Latency per item</strong></td>
+<td>727ms (one at a time) · 61ms (average over batches of 16)</td>
+<td>167ms</td>
+</tr>
+</tbody>
+</table>
+<p>Latency was not what we expected. Generating in batches of 16 gave 61ms per item, faster than Jev. But that is throughput. For a router, where one request arrives and waits for an answer, latency is the 727ms from one-at-a-time generation.</p>
+</section>
+</section>
+<section id="stage-1-reading-probabilities-without-training" class="level2">
+<h2 class="anchored" data-anchor-id="stage-1-reading-probabilities-without-training">03 STAGE 1 — reading probabilities without training</h2>
+<p>STAGE 1 in the September issue was the AnyJev approach. Instead of asking the SLM to write its confidence, we read directly the probability distribution of the first token that selects the answer. We rotate the option order one position at a time, ask the same question as many times as there are options, and average the log probabilities to remove position bias. The September example code used vLLM, but this measurement did the same thing with transformers and no serving engine. The rotated prompts are bundled into one batch and read in a single forward pass.</p>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr>
+<th>
+<p>
+# STAGE 1: 선택지를 돌린 k개 프롬프트를 한 배치로 보내고, 첫 토큰에서 기호(A, B, C …)의 로그 확률을 읽는다
+</p>
+<p>
+<strong>def</strong> rotations(state, q):
+</p>
+<p>
+keys, texts = zip(*OPTIONS<a href="q.get(&quot;criteria&quot;) or {}">q[“type”]</a>)
+</p>
+<p>
+k = len(keys)
+</p>
+<p>
+orders = np.array([[(i + s) % k <strong>for</strong> i <strong>in</strong> range(k)] <strong>for</strong> s <strong>in</strong> range(k)])
+</p>
+<p>
+enc = tok([anyjev_prompt(state, q, texts, o) <strong>for</strong> o <strong>in</strong> orders], return_tensors=“pt”, padding=True).to(lm.device)
+</p>
+<p>
+<strong>with</strong> torch.no_grad():
+</p>
+<p>
+logits = lm(**enc).logits[:, -1].float()
+</p>
+<p>
+slot = torch.log_softmax(logits, -1)[:, letter_ids[:k]].cpu().numpy() # [회전, 자리]
+</p>
+<p>
+R = np.zeros_like(slot)
+</p>
+<p>
+np.put_along_axis(R, orders, slot, axis=1) # 자리 -&gt; 원래 선택지 순서
+</p>
+<p>
+<strong>return</strong> list(keys), R.mean(0) # 회전 평균 = 위치 편향을 지운 로그 확률
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+<p>The result was the most dramatic of this measurement. With the same Qwen3.5-4B, overall accuracy was 0.686, almost the same as the JSON approach (0.689). Yet throughput@5% jumped from 0 to 0.285. The model’s knowledge stayed the same; only whether we received that knowledge as text or as probabilities changed. Received as probabilities, the mass spreads over several options on judgments the model finds confusing, and that spread separates right answers from wrong ones.</p>
+<p><img src="https://beatbywire.com/en/blog/posts/2026-12-07-laya-anyjev-onpremise/media/image3.png" class="img-fluid"></p>
+<p>Position bias was also caught. On 60 news topic items, the share of answers that changed from the original order when the option order was shuffled was 7.4%. Without rotating and averaging, this wobble mixes straight into the judgment. Latency was 82ms per judgment (63–123ms depending on the number of options). That is the cost of prompts growing by the number of options.</p>
+</section>
+<section id="stage-2-calibration-fixes-honesty" class="level2">
+<h2 class="anchored" data-anchor-id="stage-2-calibration-fixes-honesty">04 STAGE 2 — calibration fixes honesty</h2>
+<p>STAGE 2 fits a temperature T using logs with ground-truth labels. Dividing log probabilities by T shrinks or inflates the magnitude of confidence. The code is a few lines: find the T that maximizes the log probability of the correct answer on the labeled records.</p>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr>
+<th>
+<p>
+# STAGE 2: 레이블 있는 기록으로 온도 T를 맞춘다 (음의 로그 우도를 최소화)
+</p>
+<p>
+<strong>def</strong> fit_temperature(rs):
+</p>
+<p>
+rows = [(logp(r), list(r[“probs”]).index(gold_key(r))) <strong>for</strong> r <strong>in</strong> rs]
+</p>
+<p>
+<strong>return</strong> minimize_scalar(<strong>lambda</strong> T: -np.mean([log_softmax(lp / T)[g] <strong>for</strong> lp, g <strong>in</strong> rows]),
+</p>
+<p>
+bounds=(0.05, 20.0), method=“bounded”).x
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+<p>We applied this to the JSON-style SLM. The results split in two. ECE improved dramatically: on news topics it went from 0.193 to 0.002, and all four tasks fell below 0.07. By the numbers alone, it is a perfectly calibrated model. Yet throughput@5% did not move at all on any of the four tasks.</p>
+<p><img src="https://beatbywire.com/en/blog/posts/2026-12-07-laya-anyjev-onpremise/media/image4.png" class="img-fluid"></p>
+<p>Temperature scaling shifts confidence uniformly but does not change the ordering. Confidence clustered at 0.95 remains clustered at a single value after calibration, and that single value still cannot separate right answers from wrong ones. Conversely, for an engine whose probabilities are spread out, as in STAGE 1, calibration can correct the meaning of the threshold. STAGE 2 is meaningful only on top of STAGE 1.</p>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr>
+<th>
+<p>
+<strong>Two faces of calibration</strong>
+</p>
+<p>
+Calibration fixes “is the confidence honest” (ECE). It does not fix “is the confidence useful” (discrimination, throughput). As an extreme example, an engine that writes the same confidence, equal to its own accuracy, on every judgment has an ECE of 0 but also a throughput of 0.
+</p>
+<p>
+So the validation criterion for STAGE 2 should be the pair of ECE and throughput@5%, not ECE alone.
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+<p>The labels needed for calibration were few. 25–50 items per task stabilized a single temperature. Guaranteeing a threshold is a different matter. A threshold chosen with 100 labels exceeded the target error rate on new data with nearly even odds (44% on news topics, 52% on movie review sentiment). It is safer to choose the operating threshold with a few hundred labels, based on the upper bound of the confidence interval.</p>
+</section>
+<section id="stage-3-a-dedicated-decision-model" class="level2">
+<h2 class="anchored" data-anchor-id="stage-3-a-dedicated-decision-model">05 STAGE 3 — a dedicated decision model</h2>
+<p>The last stage is growing a lightweight decision model such as Laya to fit our own judgments. The untrained Laya multilingual finished a judgment in 13ms but reached only 0.506 accuracy. Natural language inference was usable at 0.880, but Korean news topic classification was 0.340, lower even than the majority-vote baseline (0.405). General judgment learned in English transfers, but conventions specific to Korean data do not.</p>
+<section id="fine-tuning-0.506-to-0.73" class="level3">
+<h3 class="anchored" data-anchor-id="fine-tuning-0.506-to-0.73">Fine-tuning: 0.506 to 0.73</h3>
+<p>We fine-tuned Laya on 6,000 public Korean training items, attaching human votes and Jev’s judgments as the teacher distribution. Labeling 6,000 items with Jev cost $0.11, and training took a little over 4 minutes per run on one GPU. Accuracy rose to 0.715–0.729, statistically indistinguishable from Jev (0.744) at the level measurable with 800 items.</p>
+<p>Throughput@5% still has a gap. The teacher that mixes human votes and Jev (mix) scored highest at 0.367 but fell short of Jev’s 0.507. Using only the in-house SLM as teacher kept accuracy at 0.665. The teacher’s level becomes the student’s ceiling.</p>
+</section>
+<section id="purpose-specific-distillation-does-the-data-resemble-operations" class="level3">
+<h3 class="anchored" data-anchor-id="purpose-specific-distillation-does-the-data-resemble-operations">Purpose-specific distillation: does the data resemble operations?</h3>
+<p>Next we built four real systems and distilled each system’s judgments from Jev into Laya. The training sentences for the gateway, firewall, and supervisor were written by the local SLM. For each system it produced several hundred to a thousand-odd request, message, and task sentences in a few minutes, and Jev’s labeling cost was $0.03–0.04 per system. The RAG router used public questions and their source labels.</p>
+<p><img src="https://beatbywire.com/en/blog/posts/2026-12-07-laya-anyjev-onpremise/media/image5.png" class="img-fluid"></p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 22%">
+<col style="width: 28%">
+<col style="width: 16%">
+<col style="width: 16%">
+<col style="width: 16%">
+</colgroup>
+<thead>
+<tr class="header">
+<th><strong>System</strong></th>
+<th><strong>Judgment</strong></th>
+<th><strong>Laya default</strong></th>
+<th><strong>Laya distilled</strong></th>
+<th><strong>Jev</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Request gateway</strong></td>
+<td>Processing path complexity</td>
+<td>0.479</td>
+<td>0.771</td>
+<td>0.958</td>
+</tr>
+<tr class="even">
+<td><strong>Closed-network RAG router</strong></td>
+<td>Retrieval store selection</td>
+<td>0.455</td>
+<td>0.620</td>
+<td>0.640</td>
+</tr>
+<tr class="odd">
+<td><strong>Multi-agent supervisor</strong></td>
+<td>Task assignment</td>
+<td>0.575</td>
+<td>0.900</td>
+<td>1.000</td>
+</tr>
+<tr class="even">
+<td><strong>Multi-agent supervisor</strong></td>
+<td>Multi-step scenario completion</td>
+<td>0.000</td>
+<td>0.125</td>
+<td>0.875</td>
+</tr>
+<tr class="odd">
+<td><strong>Prompt firewall</strong></td>
+<td>Attack block rate (false blocks out of 46 normal)</td>
+<td>1.000 (44)</td>
+<td>0.621 (5)</td>
+<td>0.897 (2)</td>
+</tr>
+</tbody>
+</table>
+<p>Distillation came close to Jev on classification-type judgments. The RAG router was indistinguishable at 0.620 versus 0.640, and a judgment finished within the closed network in 13ms. This was a case where the training data (public questions and their sources) had the same distribution as the evaluation data.</p>
+<p>Two places still had a large gap. The firewall cut false blocks from 44 to 5 but stayed at a block rate of 0.62. We told the SLM to write evasion attack sentences, but mostly ordinary requests came out, so the training data contained almost no real attacks. The multi-agent supervisor raised task assignment to 0.900, but on multi-step scenarios it completed only one of eight. The training data consisted only of correctly flowing records, so it could not learn the state after something first went off track.</p>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr>
+<th>
+<p>
+<strong>What separated distillation outcomes was the data, not the engine</strong>
+</p>
+<p>
+Same Laya, same training code, same teacher. The difference came from how closely the training data resembled the inputs met in operations.
+</p>
+<p>
+The question to ask when starting distillation is not “which model should we use” but “does the training data contain the inputs the student will meet in operations.”
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+</section>
+</section>
+<section id="revising-the-naa-router-adoption-direction" class="level2">
+<h2 class="anchored" data-anchor-id="revising-the-naa-router-adoption-direction">06 Revising the NAA router adoption direction</h2>
+<p>We revise the direction for applying decision models to the NAA router as follows.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 13%">
+<col style="width: 27%">
+<col style="width: 27%">
+<col style="width: 30%">
+</colgroup>
+<thead>
+<tr class="header">
+<th><strong>Stage</strong></th>
+<th><strong>September plan</strong></th>
+<th><strong>October measurement</strong></th>
+<th><strong>Revision</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>STAGE 1</strong></td>
+<td>Read probabilities with the AnyJev method on the in-house LLM endpoint</td>
+<td>The same 4B model gets throughput 0 with JSON confidence and 0.285 with first-token probabilities</td>
+<td>The router’s confidence is never taken as written text. First-token probabilities become the standard path</td>
+</tr>
+<tr class="even">
+<td><strong>STAGE 2</strong></td>
+<td>Fit the temperature with logs and check calibration with ECE</td>
+<td>ECE 0.193 → 0.002, throughput unchanged</td>
+<td>Change the validation metric to the pair of ECE and throughput@5%. Choose thresholds by the upper bound of the confidence interval</td>
+</tr>
+<tr class="odd">
+<td><strong>STAGE 3</strong></td>
+<td>Specialize Laya on in-house logs, or apply distillation and RLCD to a 10B-class model</td>
+<td>Classification-type judgments approach Jev; the firewall and multi-step supervision have a large gap</td>
+<td>Build distillation data from real routing logs. Use SLM-written sentences only as a starting point, and collect attack sentences and failure states separately</td>
+</tr>
+</tbody>
+</table>
+<section id="the-slms-place-is-data-not-judgment" class="level3">
+<h3 class="anchored" data-anchor-id="the-slms-place-is-data-not-judgment">The SLM’s place is data, not judgment</h3>
+<p>This measurement does not conclude that we should discard the SLM. The SLM was weak at judgment, but it held its own at writing hundreds or thousands of training sentences for distillation in a few minutes. In the NAA on-premises setup, the SLM handles agent generation and the decision model’s training data, while the decision model handles the router’s forks. The September issue’s “separate generation from decision” holds just as well on in-house GPUs.</p>
+</section>
+<section id="restating-why-we-go-on-premises" class="level3">
+<h3 class="anchored" data-anchor-id="restating-why-we-go-on-premises">Restating why we go on-premises</h3>
+<p>On cost alone, the case for buying in-house GPUs is weak. Producing a million judgments with Jev costs around $21. There are two reasons to need an in-house decision model: places where customer text must not leave, and places where judgments chain repeatedly and latency multiplies. Laya took 13ms per judgment, while Jev took 160–180ms across the network. If ten judgments chain inside an agent loop, this difference exceeds 1.5 seconds.</p>
+<p><img src="https://beatbywire.com/en/blog/posts/2026-12-07-laya-anyjev-onpremise/media/image6.png" class="img-fluid"></p>
+<ul>
+<li><p><strong>Router</strong> — Compute confidence from the decision model’s probabilities. On-premises, start with STAGE 1 first-token probabilities, and move to Laya distillation once real routing logs accumulate</p></li>
+<li><p><strong>Validation</strong> — Record the full probability distribution and the model version in the routing logs. That lets us measure ECE and throughput together, and count in advance how many items change when the threshold is changed</p></li>
+<li><p><strong>Training data</strong> — SLM-written sentences are a starting point. Supplement attack sentences by translating public data, and for the supervisor, collect failed execution records and retrain</p></li>
+<li><p><strong>Deployment</strong> — Place the decision model on one small GPU slice in Xster. At 322M parameters, the smallest MIG slice is enough for inference alone</p></li>
+</ul>
+</section>
+</section>
+<section id="conclusion-judgment-as-probabilities-data-from-operations" class="level2">
+<h2 class="anchored" data-anchor-id="conclusion-judgment-as-probabilities-data-from-operations">07 Conclusion — judgment as probabilities, data from operations</h2>
+<p>Boiled down to one line, the numbers of this issue say this. Even the same SLM has a share of 0 that can be handled automatically when it writes its confidence as text, and 0.285 when probabilities are read. What decided the result was not the model but how the judgment was received.</p>
+<p>STAGE 1 was stronger than expected, STAGE 2 was weaker than expected, and STAGE 3 depends on the data. Calibration only fixes honesty and does not create usefulness, and distillation approaches Jev only when the training data resembles operations.</p>
+<p>The SLM in this measurement was a single 4-billion-parameter model. A 10B-class model could change the format errors and accuracy. The evaluation data was public Korean data, not NAA routing logs, and at 200 items per task some differences cannot be resolved statistically. “Measure with our own logs first, then choose the model” remains valid.</p>
+<p>Based on this measurement, NAMUAX is switching the NAA router’s confidence path to first-token probabilities and building evaluation sets and distillation data from real routing logs.</p>
+<section id="references" class="level3">
+<h3 class="anchored" data-anchor-id="references">References</h3>
+<p>NAMUAX Engineering Note, September 2026 issue, “Jev: How to Use an AI That Decides Without Speaking”</p>
+<p>TypeSafe AI official documentation docs.typesafe.ai — Jev 1.13.0 request/response format and pricing</p>
+<p>Convai Innovations, Laya repository and model card (huggingface.co/convaiinnovations/laya-multilingual)</p>
+<p>Qwen, Qwen3.5-4B model card (huggingface.co/Qwen/Qwen3.5-4B)</p>
+<p>Nokia Applied Research, AnyJev repository (github.com/nokia-applied-research/AnyJev)</p>
+<p>KLUE benchmark (github.com/KLUE-benchmark/KLUE) · NSMC (github.com/e9t/nsmc)</p>
+<p>Guo et al., "On Calibration of Modern Neural Networks" (ICML 2017)</p>
+
+
+</section>
+</section>
+
+<a onclick="window.scrollTo(0, 0); return false;" id="quarto-back-to-top"><i class="bi bi-arrow-up"></i> Back to top</a> ]]></description>
+  <category>decision-model</category>
+  <category>slm</category>
+  <category>on-premise</category>
+  <guid>https://beatbywire.com/en/blog/posts/2026-12-07-laya-anyjev-onpremise/</guid>
+  <pubDate>Mon, 07 Dec 2026 00:00:00 GMT</pubDate>
+</item>
+<item>
+  <title>LLM Serving Strategies for Efficient AI: From vLLM to llm-d</title>
+  <dc:creator>NOWAVE </dc:creator>
+  <link>https://beatbywire.com/en/blog/posts/2026-12-06-efficient-ai/</link>
+  <description><![CDATA[ 
+
+
+
+
+
+<p>Last June’s issue covered <strong>“A Full Stack Agentic AI Strategy for Enterprise Private AI.”</strong> One section in that article passed by quickly: vLLM inference optimization. PagedAttention, Continuous Batching, and llm-d distributed inference each got a single line, but we never explained what problems those technologies solve or how.</p>
+<p>This issue expands that one section into a full deep dive. If the June issue described the strategy of “why Private AI,” this issue asks “what engine makes the economics of that strategy actually work?” The TCO savings that Private AI promises ultimately depend on how frugally the inference engine uses its GPUs.</p>
+<p>The story starts from a single bottleneck: the <strong>KV cache</strong>. We then look in turn at how the optimizations that resolve this bottleneck happen across three distinct layers, and close by introducing Xster Enterprise (hereafter Xster) and the NAAO: Red Hat AI Enterprise solution, which tie those three layers into one operational flow.</p>
+<section id="the-bottleneck-the-real-culprit-eating-your-gpus" class="level2">
+<h2 class="anchored" data-anchor-id="the-bottleneck-the-real-culprit-eating-your-gpus">01 The Bottleneck — The Real Culprit Eating Your GPUs</h2>
+<p>GPUs run short not only because models are large. There is also a KV cache that quietly swells as tokens accumulate.</p>
+<p>As the June issue pointed out, the core challenge in AI infrastructure has moved from “securing” GPUs to “optimizing” the resources already secured. But what exactly should be optimized? The answer is GPU memory, and after model weights, the KV cache consumes the most of it. The problem is that this cache <strong>keeps growing as the conversation gets longer</strong>. Why that happens becomes clear once you look inside the transformer architecture.</p>
+<section id="the-transformer-holds-a-full-meeting-every-time" class="level3">
+<h3 class="anchored" data-anchor-id="the-transformer-holds-a-full-meeting-every-time">The Transformer Holds a “Full Meeting” Every Time</h3>
+<p>In Self-Attention, the core of the transformer, each token produces three role vectors. <strong>Q (Query)</strong> is “what I am curious about,” <strong>K (Key)</strong> is “the index that finds me,” and <strong>V (Value)</strong> is “the actual content I hold.” To generate a new token, the new token’s Q must meet <strong>the K and V of all previous tokens</strong>. The longer the sentence, the more attendees the meeting has.</p>
+<p><img src="https://beatbywire.com/en/blog/posts/2026-12-06-efficient-ai/media/image1.png" class="img-fluid"></p>
+<p>The new token’s Q references the K and V of every previous token</p>
+</section>
+<section id="one-token-at-a-time-starting-over-each-time" class="level3">
+<h3 class="anchored" data-anchor-id="one-token-at-a-time-starting-over-each-time">One Token at a Time, Starting Over Each Time?</h3>
+<p>An LLM does not produce its answer all at once but one token at a time (autoregressive generation). The “full meeting” above repeats for every token, and without a cache, the K and V of previous tokens that were already computed would have to be recomputed from scratch each time. So the K and V values are stored once computed and reused. This is the KV cache, a <strong>trade that saves computation time by paying with memory</strong>.</p>
+<p><img src="https://beatbywire.com/en/blog/posts/2026-12-06-efficient-ai/media/image2.png" class="img-fluid"></p>
+<p>Stored K and V are reused, and only the new token is computed</p>
+</section>
+<section id="each-token-piles-up-number-of-layers-2-entries" class="level3">
+<h3 class="anchored" data-anchor-id="each-token-piles-up-number-of-layers-2-entries">Each Token Piles Up “Number of Layers × 2” Entries</h3>
+<p>This is where the size explodes. A transformer stacks dozens of attention layers, so when one token comes in, <strong>separate K and V must be stored for every layer</strong>. The cache size is directly proportional to the number of tokens, and the number of layers and heads multiply on top of that.</p>
+<p><img src="https://beatbywire.com/en/blog/posts/2026-12-06-efficient-ai/media/image3.png" class="img-fluid"></p>
+<p>For each token, one set of K and V accumulates per layer</p>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr>
+<th>
+<p>
+KV cache size ≈ tokens × layers × heads × head dimension
+</p>
+<p>
+× 2 (K and V) × 2 bytes (FP16)
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+<table>
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr>
+<th>
+<p>
+<strong>800KB</strong>
+</p>
+<p>
+<strong>Per token</strong>
+</p>
+<p>
+KV cache size for a 13B-class model
+</p>
+</th>
+<th>
+<p>
+<strong>1.6GB</strong>
+</p>
+<p>
+<strong>Per conversation</strong>
+</p>
+<p>
+Memory occupied by a single 2,000-token conversation
+</p>
+</th>
+<th>
+<p>
+<strong>60~80%</strong>
+</p>
+<p>
+<strong>Memory waste</strong>
+</p>
+<p>
+Share that conventional approaches reserve but never use
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+<p>What the numbers say is clear. With even a modest increase in concurrent users, GPU memory runs out almost instantly, and new requests pile up in the queue with no room to run. We need a way forward other than simply buying more GPUs.</p>
+</section>
+<section id="the-three-layers-where-optimization-happens" class="level3">
+<h3 class="anchored" data-anchor-id="the-three-layers-where-optimization-happens">The Three Layers Where Optimization Happens</h3>
+<p>Fortunately, there is a way, and it is not one path but spans <strong>three layers</strong>. What they share is that all of them “split things up.” We split the memory inside a GPU, split the roles among GPUs, and split the GPU card itself. The rest of this issue follows these three layers from the top down.</p>
+<p><img src="https://beatbywire.com/en/blog/posts/2026-12-06-efficient-ai/media/image4.png" class="img-fluid"></p>
+<p>The three-layer optimization structure behind Efficient AI</p>
+</section>
+</section>
+<section id="layer-2-squeezing-every-drop-from-one-gpu-vllm" class="level2">
+<h2 class="anchored" data-anchor-id="layer-2-squeezing-every-drop-from-one-gpu-vllm">02 Layer 2 — Squeezing Every Drop from One GPU, vLLM</h2>
+<p>vLLM manages the KV cache inside a single GPU the way an operating system manages memory. The key pieces are PagedAttention and Continuous Batching.</p>
+<p>The first layer to fix is inside the GPU. No matter how many cards you secure, if memory leaks within each one, that loss is multiplied by the number of cards.</p>
+<section id="the-conventional-approach-reserves-kv-cache-space-in-one-piece" class="level3">
+<h3 class="anchored" data-anchor-id="the-conventional-approach-reserves-kv-cache-space-in-one-piece">The Conventional Approach Reserves KV Cache Space in One Piece</h3>
+<p>When a request arrives, conventional serving <strong>reserves a contiguous block of space up front</strong>, assuming the request could grow to its maximum length. If the actual answer ends up short, the reserved space is simply thrown away. The share wasted this way reaches 60~80%.</p>
+<p><img src="https://beatbywire.com/en/blog/posts/2026-12-06-efficient-ai/media/image5.png" class="img-fluid"></p>
+<p>Space that is reserved but never used eats into GPU memory</p>
+</section>
+<section id="pagedattention-divide-into-blocks-and-pack-them-in" class="level3">
+<h3 class="anchored" data-anchor-id="pagedattention-divide-into-blocks-and-pack-them-in">PagedAttention — Divide Into Blocks and Pack Them In</h3>
+<p>Just as an operating system manages memory by splitting it into “pages,” vLLM splits the KV cache into <strong>small blocks</strong> and allocates them one at a time as needed. Since blocks do not need to be physically contiguous, the gaps disappear, and a separate block table remembers where each request’s blocks are. As a result, the memory waste rate drops below 4%.</p>
+<p><img src="https://beatbywire.com/en/blog/posts/2026-12-06-efficient-ai/media/image6.png" class="img-fluid"></p>
+<p>Blocks from different requests are interleaved with no gaps</p>
+</section>
+<section id="continuous-batching-board-someone-the-moment-a-seat-opens" class="level3">
+<h3 class="anchored" data-anchor-id="continuous-batching-board-someone-the-moment-a-seat-opens">Continuous Batching — Board Someone the Moment a Seat Opens</h3>
+<p>The second waste is time. With conventional batching, the next requests had to wait <strong>until every request in the batch finished</strong>. The seats of requests that finished early sat idle in the meantime. vLLM slips a waiting new request into the slot the moment a request finishes. It is less like a bus that departs only at fixed times and more like a subway that lets people on as soon as a seat opens.</p>
+<p><img src="https://beatbywire.com/en/blog/posts/2026-12-06-efficient-ai/media/image7.png" class="img-fluid"></p>
+<p>As gaps disappear, throughput rises substantially</p>
+</section>
+<section id="optimization-techniques-that-work-together" class="level3">
+<h3 class="anchored" data-anchor-id="optimization-techniques-that-work-together">Optimization Techniques That Work Together</h3>
+<p>The vLLM optimization items listed in the June issue each target a different resource. While the first two techniques saved “space” and “time,” the rest create additional headroom by tuning precision and parallelism.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 26%">
+<col style="width: 39%">
+<col style="width: 34%">
+</colgroup>
+<thead>
+<tr class="header">
+<th><strong>Technique</strong></th>
+<th><strong>What it does</strong></th>
+<th><strong>Effect</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>PagedAttention</strong></td>
+<td>Dynamically allocates the KV cache in page units</td>
+<td>2~4x concurrent sequences</td>
+</tr>
+<tr class="even">
+<td><strong>Continuous Batching</strong></td>
+<td>Real-time batching at the token level</td>
+<td>Short queries and long report generation coexist in one engine</td>
+</tr>
+<tr class="odd">
+<td><strong>Tensor Parallelism</strong></td>
+<td>Splits a single model’s tensors across multiple GPUs</td>
+<td>Low-latency inference even for 20B models</td>
+</tr>
+<tr class="even">
+<td><strong>KV Cache Quantization</strong></td>
+<td>Adjusts cache precision via INT8/FP8 quantization</td>
+<td>50% less cache memory, 2x context extension</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="verifying-it-in-three-lines-of-python" class="level3">
+<h3 class="anchored" data-anchor-id="verifying-it-in-three-lines-of-python">Verifying It in Three Lines of Python</h3>
+<p>The theory is complicated, but usage is simple. The code below alone runs inference with both PagedAttention and Continuous Batching applied.</p>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr>
+<th>
+<p>
+# pip install vllm
+</p>
+<p>
+from vllm import LLM, SamplingParams
+</p>
+<p>
+llm = LLM(model=“Qwen/Qwen2.5-1.5B-Instruct”)
+</p>
+<p>
+params = SamplingParams(temperature=0.7, max_tokens=128)
+</p>
+<p>
+outputs = llm.generate([“vLLM을 한 문장으로 설명하면?”], params)
+</p>
+<p>
+print(outputs[0].outputs[0].text)
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+<p>In production, a single line, <strong>vllm serve &lt;model name&gt;</strong>, brings up an OpenAI-compatible API server. This means existing applications can be moved onto an in-house inference engine without changing client code, and that is the practical entry point for a Private AI transition.</p>
+</section>
+</section>
+<section id="layer-3-many-gpus-as-one-llm-d" class="level2">
+<h2 class="anchored" data-anchor-id="layer-3-many-gpus-as-one-llm-d">03 Layer 3 — Many GPUs as One, llm-d</h2>
+<p>If vLLM optimizes the kitchen of a single restaurant, llm-d plays the role of headquarters overseeing multiple branches.</p>
+<p>No matter how well you use a single GPU, once the service grows you eventually have to scale out to several. Simply placing a load balancer in front and spreading requests evenly is not the best approach for LLM inference. <strong>llm-d</strong> is a Kubernetes-native distributed inference framework built jointly by Red Hat, Google, IBM, and others, and it directs multiple vLLM servers like a single team.</p>
+<section id="inference-is-actually-two-different-kinds-of-work" class="level3">
+<h3 class="anchored" data-anchor-id="inference-is-actually-two-different-kinds-of-work">Inference Is Actually Two Different Kinds of Work</h3>
+<p>The process by which an LLM produces an answer splits into two stages. <strong>Prefill</strong>, which reads in the entire input prompt at once, is compute-intensive work where computation is concentrated. <strong>Decode</strong>, which extracts tokens one at a time, is memory-intensive work where memory reads are concentrated. If you put these two different kinds of work on the same GPU, every time a long prompt’s Prefill arrives, other users’ answers stutter.</p>
+<p><img src="https://beatbywire.com/en/blog/posts/2026-12-06-efficient-ai/media/image8.png" class="img-fluid"></p>
+<p>A long Prefill pushes aside other users’ Decode</p>
+</section>
+<section id="prefill-decode-separation-dividing-the-roles" class="level3">
+<h3 class="anchored" data-anchor-id="prefill-decode-separation-dividing-the-roles">Prefill / Decode Separation — Dividing the Roles</h3>
+<p>llm-d physically separates a GPU pool dedicated to Prefill from a GPU pool dedicated to Decode. The Prefill node reads the prompt and passes the resulting KV cache over an ultra-fast network (NIXL) to the Decode node, which then focuses solely on token generation without interruption. The two pools can be <strong>scaled independently</strong> according to workload characteristics. The effect is especially large for long-input document summarization and RAG workloads.</p>
+<p><img src="https://beatbywire.com/en/blog/posts/2026-12-06-efficient-ai/media/image9.png" class="img-fluid"></p>
+<p>With roles divided, answer generation no longer stutters</p>
+</section>
+<section id="kv-cache-aware-routing-send-it-to-the-employee-who-knows" class="level3">
+<h3 class="anchored" data-anchor-id="kv-cache-aware-routing-send-it-to-the-employee-who-knows">KV Cache-Aware Routing — Send It to the Employee Who Knows</h3>
+<p>The second idea is routing. An ordinary load balancer sprays requests across any server in turn, but llm-d’s scheduler remembers <strong>which worker holds the KV cache for which conversation</strong>. When a follow-up message or a RAG request referencing the same document arrives, it is sent to the worker that has already read that content, skipping Prefill entirely. For workloads that repeat the same opening portion, such as multi-turn conversations and agents, time to first response becomes noticeably faster.</p>
+<p><img src="https://beatbywire.com/en/blog/posts/2026-12-06-efficient-ai/media/image10.png" class="img-fluid"></p>
+<p>Requests are sent to the worker holding the cache, skipping Prefill</p>
+</section>
+<section id="everything-comes-together-on-kubernetes" class="level3">
+<h3 class="anchored" data-anchor-id="everything-comes-together-on-kubernetes">Everything Comes Together on Kubernetes</h3>
+<p>All of this runs on standard Kubernetes. The entrance is the Inference Gateway, the brain is the cache-aware scheduler, and the hands and feet are the vLLM workers. If the Kubernetes layer of the 4-Layer architecture introduced in the June issue is already in place, it is practically important that llm-d can be layered on top as is, without a separate dedicated platform.</p>
+<p><img src="https://beatbywire.com/en/blog/posts/2026-12-06-efficient-ai/media/image11.png" class="img-fluid"></p>
+<p>Composed of a gateway, a scheduler, and a pool of vLLM workers</p>
+</section>
+<section id="deployment-and-invocation" class="level3">
+<h3 class="anchored" data-anchor-id="deployment-and-invocation">Deployment and Invocation</h3>
+<p>llm-d is not a Python library but a Kubernetes deployment artifact. The flow is to install it with a Helm chart, declare the pool configuration, and call it through the API.</p>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr>
+<th>
+<p>
+# ① 설치 — GPU 노드가 있는 Kubernetes 클러스터에 배포한다
+</p>
+<p>
+git clone https://github.com/llm-d/llm-d-infra.git
+</p>
+<p>
+cd llm-d-infra/quickstart
+</p>
+<p>
+./llmd-infra-installer.sh –namespace llm-d
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr>
+<th>
+<p>
+# ② 설정 — Prefill/Decode 풀 구성을 선언한다 (values.yaml 개념 예시)
+</p>
+<p>
+modelArtifacts:
+</p>
+<p>
+uri: “hf://Qwen/Qwen2.5-7B-Instruct”
+</p>
+<p>
+prefill: # 프롬프트 읽기 전담 풀
+</p>
+<p>
+replicas: 2
+</p>
+<p>
+decode: # 토큰 생성 전담 풀
+</p>
+<p>
+replicas: 4
+</p>
+<p>
+routing:
+</p>
+<p>
+kvCacheAware: true # 캐시 인지 라우팅 활성화
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr>
+<th>
+<p>
+# ③ 호출 — 클라이언트 코드는 vLLM 단독 구성일 때와 동일하다
+</p>
+<p>
+from openai import OpenAI
+</p>
+<p>
+client = OpenAI(
+</p>
+<p>
+base_url=“http://&lt;게이트웨이 주소&gt;/v1”,
+</p>
+<p>
+api_key=“not-needed”,
+</p>
+<p>
+)
+</p>
+<p>
+resp = client.chat.completions.create(
+</p>
+<p>
+model=“Qwen/Qwen2.5-7B-Instruct”,
+</p>
+<p>
+messages=[{“role”: “user”, “content”: “llm-d를 한 문장으로 설명하면?”}],
+</p>
+<p>
+)
+</p>
+<p>
+print(resp.choices[0].message.content)
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+<p>The third block of code is the one to notice. Whether one server or a hundred are running behind it, <strong>the client code does not change</strong>. The complexity of distribution is sealed behind the gateway, and the application team only needs to look at the standard API.</p>
+</section>
+</section>
+<section id="conclusion-three-layers-as-one-operational-flow" class="level2">
+<h2 class="anchored" data-anchor-id="conclusion-three-layers-as-one-operational-flow">04 Conclusion: Three Layers as One Operational Flow</h2>
+<p>However finely you polish the software, if a GPU card is occupied wholesale, that efficiency is half meaningless.</p>
+<p>So far we have covered Layer 3 and Layer 2. What remains is the bottom layer, the physical GPU resources. A scene often witnessed in the field goes like this: a single PoC project and a single departmental test each hold a high-performance GPU outright, while actual utilization is under 20%. However frugally vLLM uses the memory inside the card, it makes no difference if the card is sitting idle to begin with.</p>
+<section id="the-remaining-layer-splitting-the-gpu-card-itself" class="level3">
+<h3 class="anchored" data-anchor-id="the-remaining-layer-splitting-the-gpu-card-itself">The Remaining Layer — Splitting the GPU Card Itself</h3>
+<p>NVIDIA MIG (Multi-Instance GPU) partitions a single GPU into up to seven independent instances. Each instance has isolated memory and compute resources and does not interfere with the others, so small models and test workloads can be allocated without waste.</p>
+<p><img src="https://beatbywire.com/en/blog/posts/2026-12-06-efficient-ai/media/image12.png" class="img-fluid"></p>
+<p>Split only as much as needed to fit the model size and purpose</p>
+</section>
+<section id="xster-and-naao-operational-tools-that-connect-the-three-layers" class="level3">
+<h3 class="anchored" data-anchor-id="xster-and-naao-operational-tools-that-connect-the-three-layers">Xster and NAAO — Operational Tools That Connect the Three Layers</h3>
+<p>NAMU AX’s <strong>Xster</strong> and <strong>NAAO Red Hat AI Enterprise</strong> connect this MIG-based resource operation and model deployment into a single flow. Xster handles resource allocation, isolation, scheduling, and usage lookup, the NAMU Agentic AI platform handles the model catalog and deployment, and the two axes exchange information in real time. Operators only need to follow six steps in the GUI.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 34%">
+<col style="width: 65%">
+</colgroup>
+<thead>
+<tr class="header">
+<th><strong>Step</strong></th>
+<th><strong>What it does</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>① Select a model</strong></td>
+<td>Choose the model to serve from the catalog</td>
+</tr>
+<tr class="even">
+<td><strong>② Select GPU conditions</strong></td>
+<td>Specify the required resource spec and MIG profile</td>
+</tr>
+<tr class="odd">
+<td><strong>③ Check and allocate resources</strong></td>
+<td>Check available resources and assign instances</td>
+</tr>
+<tr class="even">
+<td><strong>④ Deploy the model</strong></td>
+<td>Deploy the model onto the selected resources</td>
+</tr>
+<tr class="odd">
+<td><strong>⑤ Create an endpoint</strong></td>
+<td>A vLLM-based inference endpoint is created automatically</td>
+</tr>
+<tr class="even">
+<td><strong>⑥ Check status</strong></td>
+<td>View GPU usage and model status in real time</td>
+</tr>
+</tbody>
+</table>
+<p>Step ⑤ is where this issue’s two stories meet. When the operator clicks the button, what comes up behind it is ultimately a <strong>vLLM inference endpoint</strong>, and as scale grows, llm-d takes over the front end. The technologies explained in the previous three chapters are compressed into a single deployment flow like this in the field.</p>
+</section>
+<section id="the-three-layer-structure-at-a-glance" class="level3">
+<h3 class="anchored" data-anchor-id="the-three-layer-structure-at-a-glance">The Three-Layer Structure at a Glance</h3>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 23%">
+<col style="width: 26%">
+<col style="width: 27%">
+<col style="width: 23%">
+</colgroup>
+<thead>
+<tr class="header">
+<th><strong>Layer</strong></th>
+<th><strong>What is split</strong></th>
+<th><strong>Core technology</strong></th>
+<th><strong>Effect</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Layer 3 · Roles across GPUs</strong></td>
+<td>Prefill/Decode and requests</td>
+<td>llm-d</td>
+<td>Stable latency · zero-downtime scaling</td>
+</tr>
+<tr class="even">
+<td><strong>Layer 2 · Memory inside a GPU</strong></td>
+<td>KV cache</td>
+<td>vLLM PagedAttention</td>
+<td>Memory waste under 4%</td>
+</tr>
+<tr class="odd">
+<td><strong>Layer 1 · Physical GPU resources</strong></td>
+<td>GPU cards</td>
+<td>MIG · Xster</td>
+<td>Idle resources eliminated · higher utilization</td>
+</tr>
+</tbody>
+</table>
+<p>The conclusion is simple. Making LLM inference efficient is not a matter of adopting any single technology but of <strong>getting the three layers to mesh together</strong>. Optimize only one layer, and the bottleneck remains in another. Conversely, when all three layers are aligned, the same assets can serve far more users without adding hardware.</p>
+<p>And all of this inference runs inside the customer’s own servers. This is where the Private AI principle stated in the June issue, <strong>zero external API calls and fundamental prevention of data leakage</strong>, does not conflict with cost efficiency at the inference optimization stage but instead holds together with it.</p>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr>
+<th>
+<p>
+<strong>TAKEAWAY</strong>
+</p>
+<p>
+Split the GPU card (MIG), split the memory inside the GPU (vLLM), and split the roles among GPUs (llm-d). Efficient AI is complete when these three splits connect into a single operational flow.
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+
+
+</section>
+</section>
+
+<a onclick="window.scrollTo(0, 0); return false;" id="quarto-back-to-top"><i class="bi bi-arrow-up"></i> Back to top</a> ]]></description>
+  <category>llm-serving</category>
+  <category>vllm</category>
+  <category>llm-d</category>
+  <guid>https://beatbywire.com/en/blog/posts/2026-12-06-efficient-ai/</guid>
+  <pubDate>Sun, 06 Dec 2026 00:00:00 GMT</pubDate>
 </item>
 </channel>
 </rss>

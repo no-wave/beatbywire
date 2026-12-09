@@ -1,0 +1,1535 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="author" content="NOWAVE">
+<meta name="description" content="Introducing hvme, a causal analysis tool that combines a causal engine with a language model">
+
+<title>Introducing hvme, Our In-House Library: A Fast Analysis Framework Combining a Causal Engine and a Language Model – beat by wire</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="../../../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../../../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../../../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../../../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../../../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../../../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../../../">
+<script src="../../../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../../../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../../../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="../../../site_libs/quarto-html/popper.min.js"></script>
+<script src="../../../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../../../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../../../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../../../site_libs/quarto-html/quarto-syntax-highlighting-5de16f5e46225c21e2daa90d340bf64f.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="../../../site_libs/quarto-html/quarto-syntax-highlighting-dark-3218d7d29a29f08bc4fdf3802c3e3ca5.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="../../../site_libs/quarto-html/quarto-syntax-highlighting-5de16f5e46225c21e2daa90d340bf64f.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<script src="../../../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../../../site_libs/bootstrap/bootstrap-a7624c9f0c638927be3c7912ffcb0adc.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../../../site_libs/bootstrap/bootstrap-dark-99ce7fc9ef52446f6adeb5de69ae7fd6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../../../site_libs/bootstrap/bootstrap-a7624c9f0c638927be3c7912ffcb0adc.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+
+</head>
+
+<body class="nav-fixed fullcontent quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          toggle.setAttribute("aria-checked", alternate ? "true" : "false");
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+    }
+    // Hack to workaround the fact that safari doesn't
+    // properly recolor the scrollbar when toggling (#1455).
+    // Not run on load: stylesheets are set before first paint there, and
+    // scrolling would undo the scroll to a URL fragment (#14973).
+    // The one pixel nudge keeps the reader where they were.
+    const refreshSafariScrollbar = () => {
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        const scrollY = window.scrollY;
+        window.scrollTo(0, scrollY > 0 ? scrollY - 1 : 1);
+        setTimeout(() => {
+          window.scrollTo(0, scrollY);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = false;
+    const queryPrefersDark = window.matchMedia('(prefers-color-scheme: dark)');
+    const darkModeDefault = queryPrefersDark.matches;
+      document.querySelector('link#quarto-text-highlighting-styles.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+      document.querySelector('link#quarto-bootstrap.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      refreshSafariScrollbar();
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    queryPrefersDark.addEventListener("change", e => {
+      if(window.localStorage.getItem("quarto-color-scheme") !== null)
+        return;
+      const alternate = e.matches
+      toggleColorMode(alternate);
+      refreshSafariScrollbar();
+      localAlternateSentinel = e.matches ? 'alternate' : 'default'; // this is used alongside local storage!
+      toggleGiscusIfUsed(alternate, darkModeDefault);
+    });
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="Site">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="../../../index.html">
+    <span class="navbar-title">beat by wire</span>
+    </a>
+  </div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="../../../about.html"> 
+<span class="menu-text">About</span></a>
+  </li>  
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-book" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">Book</span>
+    </a>
+    <ul class="dropdown-menu" aria-labelledby="nav-menu-book">    
+        <li>
+    <a class="dropdown-item" href="../../../books/index.html">
+ <span class="dropdown-text">All books</span></a>
+  </li>  
+        <li><hr class="dropdown-divider"></li>
+        <li class="dropdown-header">Physical AI series</li>
+        <li>
+    <a class="dropdown-item" href="../../../books/sim2real/index.html">
+ <span class="dropdown-text">Vol. 3 · Hands-on Sim2Real for Physical AI</span></a>
+  </li>  
+    </ul>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link" href="../../../blog/index.html"> 
+<span class="menu-text">Blog</span></a>
+  </li>  
+</ul>
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="https://github.com/no-wave"> 
+<span class="menu-text">GitHub ↗</span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+  <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="Toggle dark mode" aria-label="Toggle dark mode"><i class="bi"></i></button>
+</div>
+            <div id="quarto-search" class="" title="Search"></div>
+      </div> <!-- /container-fluid -->
+    </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+    
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">Introducing hvme, Our In-House Library: A Fast Analysis Framework Combining a Causal Engine and a Language Model</h1>
+  <div class="quarto-categories">
+    <div class="quarto-category">causal-inference</div>
+    <div class="quarto-category">hvme</div>
+    <div class="quarto-category">llm</div>
+  </div>
+  </div>
+
+<div>
+  <div class="description">
+    Introducing hvme, a causal analysis tool that combines a causal engine with a language model
+  </div>
+</div>
+
+
+<div class="quarto-title-meta">
+
+    <div>
+    <div class="quarto-title-meta-heading">Author</div>
+    <div class="quarto-title-meta-contents">
+             <p>NOWAVE </p>
+          </div>
+  </div>
+    
+    <div>
+    <div class="quarto-title-meta-heading">Published</div>
+    <div class="quarto-title-meta-contents">
+      <p class="date">Dec 10, 2026</p>
+    </div>
+  </div>
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p>The name Hvme (pronounced “Hume”) comes from the 18th-century Scottish philosopher David Hume (1711–1776). The V in place of the U imitates old Roman inscriptions, which carved U as V (HVME). It also lets us keep Hume’s name while avoiding overlap with the many existing products that already use it.</p>
+<p>David Hume was the first person to doubt causation thoroughly. In <em>A Treatise of Human Nature</em> (1739) and <em>An Enquiry Concerning Human Understanding</em> (1748), he asked the following. One ball strikes another, and the second ball moves. But all we actually see is that “the second event always follows the first.” The power by which the first event produces the second is nowhere to be seen. Hume argued that what we call causation is really a habit of the mind, formed by seeing things happen together repeatedly. This is the starting point of the “problem of causation” and the “problem of induction,” which remain with us today. In the same work, Hume also defined causation this way: “if the first object had not been, the second never had existed.” This counterfactual definition, which asks “what if it had been otherwise,” was carried forward some 200 years later by David Lewis and Judea Pearl. Pearl’s ladder of causation has three rungs: observation (association), intervention, and counterfactuals. hvme covers all three rungs, and the top rung is exactly the question Hume posed.</p>
+<section id="why-llms-need-hvme-now" class="level5">
+<h5 class="anchored" data-anchor-id="why-llms-need-hvme-now">Why LLMs Need hvme Now</h5>
+<p>Hume’s doubt applies to today’s large language models (LLMs) with surprising precision. An LLM learns from an enormous amount of text which words tend to follow which. In Hume’s terms, it is a machine of habit that has learned what “always appears together.” So it writes the sentence “customers who received a coupon bought more” fluently, but it cannot separately work out whether the coupon actually increased purchases. The coupons may have gone first to top customers who already bought a lot. Mistaking correlation for causation is common among people too, but it is harder to notice when an LLM answers in confident sentences.</p>
+<p>In causal inference evaluations, general-purpose LLMs produce plausible answers but have low accuracy. The 9B model we built on scored 51.0% on CaLM-lite. When a problem is solved only in words, it is easy to miss which variables must be controlled when computing the effect of an intervention, or what must be held fixed in a counterfactual question. Making the model bigger or having it read more text does not solve this on its own. As Hume said, no amount of observation produces causation from observation alone.</p>
+<p>hvme starts by accepting this limitation head-on. It does not try to extract causation from the habits of text. Instead, it writes causal assumptions out explicitly as a graph and leaves the computation to a causal engine with clear rules. The language model reads the question and organizes which variables affect what. Values such as intervention effects and counterfactuals are computed by the engine after it checks the identification conditions. The language model then turns the result into words a person can read. Because the computation is delegated, even the 4B model scores higher than the base 9B model.</p>
+<p>hvme does not “solve” Hume’s doubt. Which graph is correct must still be judged with data and domain knowledge. What hvme does is lay out, without hiding anything, what was assumed and what is computed under those assumptions. If an assumption is wrong, you can point to where; if an answer is wrong, you can trace back to the step where it went wrong. Turning the doubt Hume left behind into something that can be verified, rather than concealed, is what we meant by this name.</p>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr>
+<th>
+<p>
+<strong>hvme at a glance</strong>
+</p>
+<p>
+<strong>Components</strong> — A causal engine that computes effects on a causal graph, and a language model that reads a person’s question and hands it to the engine.
+</p>
+<p>
+<strong>Release</strong> — First released on PyPI on November 23, 2026; the current version is 0.1.2. Both code and models are Apache-2.0.
+</p>
+<p>
+<strong>Models</strong> — Four models trained on the open model Qwen3.5 (LM 9B, LM 4B, Fast 4B, Router 4B) can be downloaded from Hugging Face. They also accept Korean questions.
+</p>
+<p>
+<strong>Performance</strong> — In our own measurements, hvme LM 9B reaches 91.8% accuracy on CaLM-lite and 75.7% on CauGym. The base model of the same size scored 51.0% and 31.3%, respectively. The average of the two evaluations rose from 41.1% to 83.7%.
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+</section>
+<section id="hvme-overview-an-engine-that-computes-a-language-model-that-interprets" class="level2">
+<h2 class="anchored" data-anchor-id="hvme-overview-an-engine-that-computes-a-language-model-that-interprets">01 hvme Overview — An Engine That Computes, a Language Model That Interprets</h2>
+<p>hvme has two parts: a <strong>causal engine</strong> and a <strong>language model</strong>. The engine computes effects mathematically on a causal graph, and the language model acts as an interpreter between words and computation.</p>
+<p>The graph is built from tables and documents. hvme stores it in a format called HCG (Hvme Causal Graph), and for each edge between variables it records the basis: a data test, a sentence in a document, or the language model’s prior knowledge. The graph is checked against data before it is used.</p>
+<section id="three-levels-of-causal-questions" class="level3">
+<h3 class="anchored" data-anchor-id="three-levels-of-causal-questions">Three Levels of Causal Questions</h3>
+<p>Causal questions fall into three levels. Each level needs different computation and data. So hvme first determines which level a question belongs to, then answers with the matching method.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 18%">
+<col style="width: 38%">
+<col style="width: 43%">
+</colgroup>
+<thead>
+<tr class="header">
+<th><strong>Level</strong></th>
+<th><strong>What it asks</strong></th>
+<th><strong>In terms of coupons</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Association</strong></td>
+<td>Do the two move together?</td>
+<td>Did customers who received a coupon buy more?</td>
+</tr>
+<tr class="even">
+<td><strong>Intervention</strong></td>
+<td>If we change something, does the outcome change?</td>
+<td>If we give out coupons, will sales rise?</td>
+</tr>
+<tr class="odd">
+<td><strong>Counterfactual</strong></td>
+<td>What would have happened otherwise?</td>
+<td>If we had not given that customer a coupon, would they still have bought?</td>
+</tr>
+</tbody>
+</table>
+</section>
+</section>
+<section id="how-it-works-read-compute-explain" class="level2">
+<h2 class="anchored" data-anchor-id="how-it-works-read-compute-explain">02 How It Works — Read, Compute, Explain</h2>
+<p>hvme’s language model does not make up answers itself. It first reads the question, translates it into variables, a causal graph, and probabilities, and calls the engine. Once the engine finds the variables to adjust for and computes the effect, the language model turns the result into an answer a person can read, along with its basis.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="./media/image1.png" class="img-fluid figure-img"></p>
+<figcaption>The three steps by which hvme answers a question: read, compute, conclude</figcaption>
+</figure>
+</div>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr>
+<th>
+<p>
+<strong>Example answer to a coupon question</strong>
+</p>
+<p>
+“Season affects both coupon issuance and sales, so season must be adjusted for. The adjusted coupon effect is +3.2 percentage points in sales, and it passed the refutation tests.”
+</p>
+<p>
+※ +3.2%p is an illustrative figure for explanation.
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+<p>The answer comes with the adjusted variables, the assumptions relied on, and the causal path. It also includes bootstrap confidence intervals, refutation tests, and graph validation results, and if experimental data exists, a comparison against the estimate. If a conclusion is wrong, you can trace back to see where.</p>
+<p>The effect of delegating computation to the engine shows up in the numbers as well. Compared with a base model of the same size solving alone, hvme LM 9B, which calls the engine, scores more than 40 points higher on CaLM-lite and CauGym.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="./media/image2.png" class="img-fluid figure-img"></p>
+<figcaption>Accuracy comparison of base Qwen3.5-9B and hvme LM 9B</figcaption>
+</figure>
+</div>
+</section>
+<section id="benchmarks-the-4b-model-beats-the-base-9b" class="level2">
+<h2 class="anchored" data-anchor-id="benchmarks-the-4b-model-beats-the-base-9b">03 Benchmarks — The 4B Model Beats the Base 9B</h2>
+<p>We checked performance on six causal reasoning benchmarks. CaLM-lite covers 45 English causal tasks, and CauGym covers 7 types of causal effect computation, such as intervention effects and counterfactuals. CLadder contains causal reasoning questions spread evenly across the three levels, and Corr2Cause asks whether causation can be derived from independence and dependence relationships among variables. KoCLadder and KoCorr2Cause are machine-translated Korean versions of the latter two.</p>
+<p>On the three evaluations where comparison with the base model is possible, hvme with the engine scores higher even with the light 4B model than the base 9B model, which is more than twice its size. The gap is largest on CauGym, which requires a lot of computation, and smallest on CLadder, where the base model already solves a fair share. Korean results vary by evaluation. On KoCorr2Cause the score equals the English one, and on KoCLadder it is lower than English. We return to this in Section 06.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="./media/image3.png" class="img-fluid figure-img"></p>
+<figcaption>Accuracy by model on four benchmarks</figcaption>
+</figure>
+</div>
+<p>Detailed figures are in the table below. All values were measured by running the evaluations directly in the AI division; the base model solved without tools, and hvme solved by calling the engine.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 52%">
+<col style="width: 23%">
+<col style="width: 23%">
+</colgroup>
+<thead>
+<tr class="header">
+<th><strong>Evaluation</strong></th>
+<th><strong>Base Qwen3.5-9B</strong></th>
+<th><strong>hvme LM 9B</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>CaLM-lite (45 English tasks × 30 questions)</strong></td>
+<td>51.0%</td>
+<td>91.8%</td>
+</tr>
+<tr class="even">
+<td><strong>CauGym (6 sets × 7 types × 15 questions)</strong></td>
+<td>31.3%</td>
+<td>75.7%</td>
+</tr>
+<tr class="odd">
+<td><strong>Average of the two above (target metric)</strong></td>
+<td>41.1%</td>
+<td>83.7%</td>
+</tr>
+<tr class="even">
+<td><strong>CLadder 150 (causal reasoning questions)</strong></td>
+<td>86.7%</td>
+<td>90.0%</td>
+</tr>
+<tr class="odd">
+<td><strong>Corr2Cause 300 (accuracy / F1)</strong></td>
+<td>—</td>
+<td>98.0% / 0.923</td>
+</tr>
+<tr class="even">
+<td><strong>KoCLadder (528 Korean questions, mean of 3 runs)</strong></td>
+<td>—</td>
+<td>78.7%</td>
+</tr>
+<tr class="odd">
+<td><strong>KoCorr2Cause (1,157 Korean questions, mean of 3 runs)</strong></td>
+<td>—</td>
+<td>97.6%</td>
+</tr>
+</tbody>
+</table>
+<p>The base model value for CLadder is the result of using a step-by-step reasoning prompt (CausalCoT). hvme Fast 4B, a model dedicated to judgments, recorded 84.3% on 600 CLadder questions and 75.1% on 2,500 CauGym yes/no questions with a single computation. The rate at which hvme Router 4B correctly identified the level of a question is 99.7% on CLadder and 98.7% on KoCLadder.</p>
+<p>Teaching causation did not degrade general ability. MATH-500 and KMMLU scores differ from the base model by about one point. When training is rerun, CLadder 150 can fluctuate by up to 8 questions and KMMLU by up to 2 points, so differences smaller than that are treated as noise. The raw figures are in the repository’s bench folder.</p>
+</section>
+<section id="applications-where-candidate-causes-are-clear-and-data-has-accumulated" class="level2">
+<h2 class="anchored" data-anchor-id="applications-where-candidate-causes-are-clear-and-data-has-accumulated">04 Applications — Where Candidate Causes Are Clear and Data Has Accumulated</h2>
+<p>hvme delivers results fastest where candidate causes are clear and data has accumulated.</p>
+<ul>
+<li><p><strong>Manufacturing</strong> — Ask “Did the defect rate rise because of the equipment or the material lot?” and “How much would defects fall if we lowered the temperature by 2 degrees?”</p></li>
+<li><p><strong>IT operations</strong> — Examine whether this outage occurred through a memory leak and then a DB lock, breaking down the effect by path</p></li>
+<li><p><strong>Marketing and sales</strong> — Examine whether the correlation between a campaign and sales is really causal, and what must be adjusted for to make a fair comparison</p></li>
+<li><p><strong>Management decisions</strong> — Review counterfactual questions such as “Would the outcome have been different if we had not adopted that policy?” together with their assumptions</p></li>
+</ul>
+<section id="three-ways-to-use-it" class="level3">
+<h3 class="anchored" data-anchor-id="three-ways-to-use-it">Three Ways to Use It</h3>
+<table>
+<colgroup>
+<col style="width: 21%">
+<col style="width: 26%">
+<col style="width: 52%">
+</colgroup>
+<thead>
+<tr>
+<th>
+<strong>Method</strong>
+</th>
+<th>
+<strong>Best for</strong>
+</th>
+<th>
+<strong>How it works</strong>
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<strong>MCP server and Skills</strong>
+</td>
+<td>
+In-house LLM agents
+</td>
+<td>
+Attaches hvme through 17 tools and nine skills. The agent writes answers or reports based on the graph and effect estimates
+</td>
+</tr>
+<tr>
+<td>
+<strong>Judgment API</strong>
+</td>
+<td>
+Batch judgment of many questions
+</td>
+<td>
+Returns answers to yes/no, multiple-choice, and scoring questions along with probabilities. Connects directly to dashboards and alerts
+</td>
+</tr>
+<tr>
+<td>
+<p>
+<strong>Python library</strong>
+</p>
+<p>
+pip install hvme
+</p>
+</td>
+<td>
+Data analysis
+</td>
+<td>
+Builds and validates a causal graph from tabular data and estimates effects. Works without a model
+</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="four-models" class="level3">
+<h3 class="anchored" data-anchor-id="four-models">Four Models</h3>
+<p>The models fall into four types by use. All were trained on Qwen3.5 and accept Korean questions.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 20%">
+<col style="width: 30%">
+<col style="width: 49%">
+</colgroup>
+<thead>
+<tr class="header">
+<th><strong>Model</strong></th>
+<th><strong>Hugging Face</strong></th>
+<th><strong>Role</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>hvme LM 9B</strong></td>
+<td>namuax/hvme-lm-9b</td>
+<td>Main reasoning model. Reads the question, calls the engine, and answers</td>
+</tr>
+<tr class="even">
+<td><strong>hvme LM 4B</strong></td>
+<td>namuax/hvme-lm-4b</td>
+<td>Lightweight reasoning model. Suited to low-resource environments</td>
+</tr>
+<tr class="odd">
+<td><strong>hvme Fast 4B</strong></td>
+<td>namuax/hvme-fast-4b</td>
+<td>Judges yes/no, multiple-choice, and scoring questions in a single computation. Hands off to the LM if confidence is below 0.8</td>
+</tr>
+<tr class="even">
+<td><strong>hvme Router 4B</strong></td>
+<td>namuax/hvme-router-4b</td>
+<td>Determines whether a question is at the association, intervention, or counterfactual level. If confidence is below 0.9, the LM decides</td>
+</tr>
+</tbody>
+</table>
+</section>
+</section>
+<section id="usage-guide-from-engine-to-agent" class="level2">
+<h2 class="anchored" data-anchor-id="usage-guide-from-engine-to-agent">05 Usage Guide — From Engine to Agent</h2>
+<p>Hvme’s source code is on GitHub, the Python library is on PyPI, and the models are on Hugging Face.</p>
+<ul>
+<li><p>Code: GitHub (<a href="https://github.com/namuax/hvme" class="uri">https://github.com/namuax/hvme</a>)</p></li>
+<li><p>Models: Hugging Face ( <a href="https://huggingface.co/namuax" class="uri">https://huggingface.co/namuax</a> )</p></li>
+<li><p>Library: pip install hvme (<a href="https://pypi.org/project/hvme" class="uri">https://pypi.org/project/hvme</a>)</p></li>
+</ul>
+<p>Following the steps below, you can first try the engine without a GPU, then connect the models and an agent.</p>
+<section id="step-1.-install" class="level3">
+<h3 class="anchored" data-anchor-id="step-1.-install">STEP 1. Install</h3>
+<p>Install from PyPI. Python 3.10 or later is required. The base installation includes the graph, engine, validation, and question generator (Gym), and runs on CPU alone. Install the rest as needed.</p>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr>
+<th>
+<p>
+pip install hvme # Base: graph, engine, validation (CPU)
+</p>
+<p>
+pip install “hvme[mcp]” # MCP server
+</p>
+<p>
+pip install “hvme[hf]” # Local Hugging Face models
+</p>
+<p>
+pip install “hvme[vllm]” # Connect to OpenAI-compatible servers such as vLLM
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+</section>
+<section id="step-2.-try-the-engine-without-a-gpu" class="level3">
+<h3 class="anchored" data-anchor-id="step-2.-try-the-engine-without-a-gpu">STEP 2. Try the Engine Without a GPU</h3>
+<p>The examples and skills are included in the repository, so clone it. The example generates data for a marketing scenario, validates the causal graph, and then computes the effect of ad spend on sales. It runs with the engine alone, without a language model, so it also works on a laptop.</p>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr>
+<th>
+<p>
+git clone https://github.com/namuax/hvme &amp;&amp; cd hvme
+</p>
+<p>
+HVME_HOME=./hvme_work python examples/01_quickstart.py
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+<p>The output shown in the repository is as follows. It gives the effect size, the confidence interval, and the identification strategy together.</p>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr>
+<th>
+<p>
+strategy: backdoor
+</p>
+<p>
+answer: 광고비를 1로 바꾸면 매출=1일 확률이 +0.211 (95% 구간 +0.185 ~ +0.241)만큼
+</p>
+<p>
+달라진다. 즉 광고비는 매출을 높인다.
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+<p>In Python, you can also call the steps one at a time. Check whether the graph matches the data, identify and estimate the effect, then get an answer to a question. “marketing” is the name of the graph created earlier, and data.csv is where you put the path to the table to analyze.</p>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr>
+<th>
+<p>
+<strong>from</strong> hvme <strong>import</strong> api
+</p>
+<p>
+api.validate_run(“marketing”, “data.csv”) # Graph validation
+</p>
+<p>
+api.engine_identify(“marketing”, “ad_spend”, “sales”, “data.csv”) # Identification strategy
+</p>
+<p>
+api.engine_estimate(“marketing”, “data.csv”, “ad_spend”, “sales”) # Effect and confidence interval
+</p>
+<p>
+api.engine_counterfactual(“marketing”, “data.csv”, “ad_spend”, “sales”,
+</p>
+<p>
+“nie”, [“web_traffic”]) # Mediation effect
+</p>
+<p>
+api.ask(“광고비를 늘리면 매출이 오르는가?”, “marketing”, “data.csv”)
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+</section>
+<section id="step-3.-connect-the-models" class="level3">
+<h3 class="anchored" data-anchor-id="step-3.-connect-the-models">STEP 3. Connect the Models</h3>
+<p>To handle questions written in text, you need a language model. Serve hvme LM 9B with vLLM on a GPU server, and set environment variables so hvme uses that server. The 9B model can be served on a single GPU (40GB or more of memory recommended).</p>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr>
+<th>
+<p>
+pip install vllm “hvme[vllm]”
+</p>
+<p>
+vllm serve namuax/hvme-lm-9b –served-model-name hvme-lm –port 8011
+</p>
+<p>
+<strong>export</strong> HVME_LM_URL=http://127.0.0.1:8011/v1
+</p>
+<p>
+<strong>export</strong> HVME_LM_NAME=hvme-lm
+</p>
+<p>
+<strong>export</strong> HVME_LM=namuax/hvme-lm-9b # Used to load the tokenizer
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+<p>The judgment model and the router are downloaded automatically from Hugging Face on first use. To use a model from another repository or a local folder, set HVME_FAST or HVME_ROUTER to its name or path. Because these models run directly, a GPU is recommended.</p>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr>
+<th>
+<p>
+pip install “hvme[hf]”
+</p>
+<p>
+# Only if you want to use a downloaded folder
+</p>
+<p>
+hf download namuax/hvme-fast-4b –local-dir models/hvme-fast-4b
+</p>
+<p>
+<strong>export</strong> HVME_FAST=models/hvme-fast-4b
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+</section>
+<section id="step-4.-attach-it-to-an-agent" class="level3">
+<h3 class="anchored" data-anchor-id="step-4.-attach-it-to-an-agent">STEP 4. Attach It to an Agent</h3>
+<p>For agents such as Claude Code, register the MCP server and the nine hvme skills. The skills guide the agent through the same sequence: “state the assumptions, check the graph, call the tools, interpret the results, and report the limitations.” Link the skills from the cloned repository.</p>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr>
+<th>
+<p>
+mkdir -p ~/.claude/skills
+</p>
+<p>
+ln -s “$PWD”/skills/hvme-* ~/.claude/skills/
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+<p>Next, register the MCP server. The server provides 17 tools. The server name must be hvme so that it matches the skill text.</p>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr>
+<th>
+<p>
+pip install “hvme[mcp]”
+</p>
+<p>
+claude mcp add hvme -e HVME_HOME=$PWD/hvme_work – hvme-mcp
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+<p>For other clients that read the server list from JSON, write it as below. To build a graph from documents or analyze free-form questions with an LLM, also set HVME_LLM in env.</p>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr>
+<th>
+<p>
+{“mcpServers”: {“hvme”: {“command”: “hvme-mcp”,
+</p>
+<p>
+“env”: {“HVME_HOME”: “&lt;working folder path&gt;”}}}}
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+<p>Once registered, you can ask the agent in everyday language, such as “Check with data.csv whether the coupon raised sales.” The agent picks the appropriate skill and calls the hvme tools in turn.</p>
+</section>
+</section>
+<section id="four-things-to-know-before-using-it" class="level2">
+<h2 class="anchored" data-anchor-id="four-things-to-know-before-using-it">06 Four Things to Know Before Using It</h2>
+<p>hvme is not omnipotent. There are four things to know before using it.</p>
+<ul>
+<li><p><strong>Assumptions</strong> — Conclusions hold only when the graph and assumptions are correct. A graph built from documents depends on the LLM used for extraction, so edges whose only basis is the LLM’s prior knowledge need separate checking. For medical, legal, and policy decisions, a person must always review the graph and assumptions</p></li>
+<li><p><strong>Engine scope</strong> — The engine handles structural causal models (SCMs) built from binary variables and linear relationships. Other forms of causal relationships need different estimators</p></li>
+<li><p><strong>Problem form</strong> — It is strong on problems that can be expressed as variables and probabilities. Extracting causation from events in news articles or reports is still weak, and there are times when it cannot translate freely written text into a form the engine can accept</p></li>
+<li><p><strong>Korean</strong> — On KoCLadder, Korean performance is about 13 points lower than English. The same questions score 78.7% in Korean and 91.7% in English</p></li>
+</ul>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr>
+<th>
+<p>
+<strong>Reading the Korean scores</strong>
+</p>
+<p>
+KoCLadder is an evaluation set made by machine translation and passed through automated checks; it has not been fully reviewed by humans. Scores fluctuate by up to about 3 points between runs, so we report the average of three measurements.
+</p>
+<p>
+Examining the 74 questions the model got wrong only in Korean, 22 were translation errors or ambiguous in meaning, and in the other 52 the model misread correct Korean.
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+</section>
+<section id="conclusion-the-engine-handles-the-numbers-the-language-model-handles-the-explanation" class="level2">
+<h2 class="anchored" data-anchor-id="conclusion-the-engine-handles-the-numbers-the-language-model-handles-the-explanation">07 Conclusion — The Engine Handles the Numbers, the Language Model Handles the Explanation</h2>
+<p>To answer whether a coupon raised sales, you must separate what moved together from what caused it. hvme leaves that computation to the causal engine, and gives the language model the job of translating the question and explaining the result. Because the graph and assumptions come out with the answer, people can review and correct them.</p>
+<p>Going forward, we plan to continue training to improve reading of Korean sentences and to review the evaluation sets. To discuss a demo tailored to your team’s problem or integration with an in-house agent, please contact us below.</p>
+<section id="references" class="level3">
+<h3 class="anchored" data-anchor-id="references">References</h3>
+<p>hvme repository v0.1.2 (github.com/namuax/hvme) · PyPI (pypi.org/project/hvme)</p>
+<p>hvme models (huggingface.co/namuax) — hvme-lm-9b, hvme-lm-4b, hvme-fast-4b, hvme-router-4b</p>
+<p>Qwen, Qwen3.5 model card (huggingface.co/Qwen)</p>
+<p>Jin et al., "CLadder: Assessing Causal Reasoning in Language Models" (NeurIPS 2023)</p>
+<p>Chen et al., "Causal Evaluation of Language Models" (arXiv:2405.00622, 2024)</p>
+
+
+</section>
+</section>
+
+<a onclick="window.scrollTo(0, 0); return false;" role="button" id="quarto-back-to-top"><i class="bi bi-arrow-up"></i> Back to top</a></main> <!-- /main -->
+<script>
+// 한국어 ↔ English 전환. 영어판은 en/ 아래에 같은 경로로 있다.
+{
+  const off = document.querySelector('meta[name="quarto:offset"]').content;
+  const root = new URL(off, location.href);
+  const isEn = document.documentElement.lang === 'en';
+  const koRoot = isEn ? new URL('../', root) : root;
+  const rel = location.href.split('#')[0].slice(root.href.length) || 'index.html';
+  const target = isEn ? new URL(rel, koRoot) : new URL('en/' + rel, koRoot);
+  const fallback = isEn ? koRoot : new URL('en/', koRoot);
+  const store = (v) => { try { localStorage.setItem('site-lang', v); } catch (e) {} };
+  const saved = (() => { try { return localStorage.getItem('site-lang'); } catch (e) { return null; } })();
+
+  const go = async () => {
+    const ok = await fetch(target, { method: 'HEAD' }).then(r => r.ok, () => false);
+    location.href = ok ? target : fallback;
+  };
+
+  const ul = document.querySelector('#navbarCollapse ul.ms-auto');
+  const li = document.createElement('li');
+  li.className = 'nav-item';
+  li.innerHTML = `<a class="nav-link lang-switch" href="${target}" hreflang="${isEn ? 'ko' : 'en'}">${isEn ? '한국어' : 'EN'}</a>`;
+  li.firstChild.addEventListener('click', (e) => { e.preventDefault(); store(isEn ? 'ko' : 'en'); go(); });
+  ul.prepend(li);
+
+  if (isEn) {
+    const note = document.createElement('div');
+    note.className = 'ai-notice';
+    note.innerHTML = `This page was translated from Korean with AI. See the <a href="${target}">Korean original</a> for the most accurate version.`;
+    (document.querySelector('main') || document.body).prepend(note);
+  }
+
+  if (!isEn && !saved && !navigator.language.toLowerCase().startsWith('ko')) go();
+}
+</script>
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const toggle = window.document.createElement('button');
+      toggle.type = "button";
+      toggle.setAttribute("role", "switch");
+      toggle.setAttribute("aria-checked", "false");
+      toggle.classList.add('top-right');
+      toggle.classList.add('quarto-color-scheme-toggle');
+      toggle.setAttribute("aria-label", "Toggle dark mode");
+      toggle.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      toggle.appendChild(i);
+      // Put the toggle in a landmark of its own, so that landmark navigation
+      // can reach it.
+      //
+      // The container is always a fresh direct child of body, and the toggle is
+      // never moved into page furniture that the theme or the author controls.
+      // The toggle is positioned against the page, so any ancestor that
+      // establishes a containing block captures it: a positioned element or a
+      // grid for position: absolute, and transform, filter, will-change or
+      // contain for position: fixed. A direct child of body has none of these
+      // to inherit, and the shift when one appears is silent and visual.
+      //
+      // ARIA says a document should have at most one banner, and axe reports a
+      // duplicate whether or not the banners carry distinct labels. So use a
+      // header when the page has no banner yet, and a named region otherwise.
+      //
+      // A header is a banner wherever it sits, unless it is inside sectioning
+      // content, so this cannot just look at the children of body: a custom
+      // page layout wraps the title block header in a plain div. An explicit
+      // role="banner" always counts.
+      const sectioning = 'article, aside, main, nav, section, [role="article"], [role="complementary"], [role="main"], [role="navigation"], [role="region"]';
+      const hasBanner = Array.from(
+        window.document.querySelectorAll('header:not([role]), [role="banner"]')
+      ).some(function(el) {
+        return el.hasAttribute("role") || el.closest(sectioning) === null;
+      });
+      const container = window.document.createElement(hasBanner ? "div" : "header");
+      if (hasBanner) {
+        container.setAttribute("role", "region");
+        container.setAttribute("aria-label", "Toggle dark mode");
+      }
+      container.classList.add('quarto-color-scheme-toggle-container');
+      container.appendChild(toggle);
+      window.document.body.appendChild(container);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/beatbywire\.com\/en");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
+  </script>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+<p>© 2026 NOWAVE</p>
+</div>   
+    <div class="nav-footer-center">
+      &nbsp;
+    </div>
+    <div class="nav-footer-right">
+<p>Built with <a href="https://quarto.org">Quarto</a></p>
+</div>
+  </div>
+</footer>
+
+
+
+
+</body></html>

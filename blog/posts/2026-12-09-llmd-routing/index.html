@@ -1,0 +1,1426 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="ko" xml:lang="ko"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="author" content="NOWAVE">
+<meta name="description" content="llm-d 분산 추론 서빙, 같은 H200 네 장에서 직접 잰 효율">
+
+<title>llm-d: GPU를 늘리기 전에 라우터부터 – beat by wire</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="../../../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../../../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../../../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../../../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../../../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../../../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../../../">
+<script src="../../../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../../../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../../../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="../../../site_libs/quarto-html/popper.min.js"></script>
+<script src="../../../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../../../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../../../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../../../site_libs/quarto-html/quarto-syntax-highlighting-5de16f5e46225c21e2daa90d340bf64f.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="../../../site_libs/quarto-html/quarto-syntax-highlighting-dark-3218d7d29a29f08bc4fdf3802c3e3ca5.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="../../../site_libs/quarto-html/quarto-syntax-highlighting-5de16f5e46225c21e2daa90d340bf64f.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<script src="../../../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../../../site_libs/bootstrap/bootstrap-a7624c9f0c638927be3c7912ffcb0adc.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../../../site_libs/bootstrap/bootstrap-dark-99ce7fc9ef52446f6adeb5de69ae7fd6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../../../site_libs/bootstrap/bootstrap-a7624c9f0c638927be3c7912ffcb0adc.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "language": {
+    "search-no-results-text": "일치 없음",
+    "search-matching-documents-text": "일치된 문서",
+    "search-copy-link-title": "검색 링크 복사",
+    "search-hide-matches-text": "추가 검색 결과 숨기기",
+    "search-more-match-text": "추가 검색결과",
+    "search-more-matches-text": "추가 검색결과",
+    "search-clear-button-title": "제거",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "취소",
+    "search-submit-button-title": "검색",
+    "search-label": "검색"
+  }
+}</script>
+
+
+</head>
+
+<body class="nav-fixed fullcontent quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          toggle.setAttribute("aria-checked", alternate ? "true" : "false");
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+    }
+    // Hack to workaround the fact that safari doesn't
+    // properly recolor the scrollbar when toggling (#1455).
+    // Not run on load: stylesheets are set before first paint there, and
+    // scrolling would undo the scroll to a URL fragment (#14973).
+    // The one pixel nudge keeps the reader where they were.
+    const refreshSafariScrollbar = () => {
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        const scrollY = window.scrollY;
+        window.scrollTo(0, scrollY > 0 ? scrollY - 1 : 1);
+        setTimeout(() => {
+          window.scrollTo(0, scrollY);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = false;
+    const queryPrefersDark = window.matchMedia('(prefers-color-scheme: dark)');
+    const darkModeDefault = queryPrefersDark.matches;
+      document.querySelector('link#quarto-text-highlighting-styles.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+      document.querySelector('link#quarto-bootstrap.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      refreshSafariScrollbar();
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    queryPrefersDark.addEventListener("change", e => {
+      if(window.localStorage.getItem("quarto-color-scheme") !== null)
+        return;
+      const alternate = e.matches
+      toggleColorMode(alternate);
+      refreshSafariScrollbar();
+      localAlternateSentinel = e.matches ? 'alternate' : 'default'; // this is used alongside local storage!
+      toggleGiscusIfUsed(alternate, darkModeDefault);
+    });
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="웹사이트">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="../../../index.html">
+    <span class="navbar-title">beat by wire</span>
+    </a>
+  </div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="탐색 전환" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="../../../about.html"> 
+<span class="menu-text">소개</span></a>
+  </li>  
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-book" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">Book</span>
+    </a>
+    <ul class="dropdown-menu" aria-labelledby="nav-menu-book">    
+        <li>
+    <a class="dropdown-item" href="../../../books/index.html">
+ <span class="dropdown-text">전체 책</span></a>
+  </li>  
+        <li><hr class="dropdown-divider"></li>
+        <li class="dropdown-header">Physical AI 시리즈</li>
+        <li>
+    <a class="dropdown-item" href="../../../books/sim2real/index.html">
+ <span class="dropdown-text">3권 · Physical AI 핸즈온 Sim2Real</span></a>
+  </li>  
+    </ul>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link" href="../../../blog/index.html"> 
+<span class="menu-text">블로그</span></a>
+  </li>  
+</ul>
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="https://github.com/no-wave"> 
+<span class="menu-text">GitHub ↗</span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+  <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="다크 모드 전환" aria-label="다크 모드 전환"><i class="bi"></i></button>
+</div>
+            <div id="quarto-search" class="" title="검색"></div>
+      </div> <!-- /container-fluid -->
+    </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+    
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">llm-d: GPU를 늘리기 전에 라우터부터</h1>
+  <div class="quarto-categories">
+    <div class="quarto-category">llm-d</div>
+    <div class="quarto-category">vllm</div>
+    <div class="quarto-category">kubernetes</div>
+  </div>
+  </div>
+
+<div>
+  <div class="description">
+    llm-d 분산 추론 서빙, 같은 H200 네 장에서 직접 잰 효율
+  </div>
+</div>
+
+
+<div class="quarto-title-meta">
+
+    <div>
+    <div class="quarto-title-meta-heading">저자</div>
+    <div class="quarto-title-meta-contents">
+             <p>NOWAVE </p>
+          </div>
+  </div>
+    
+    <div>
+    <div class="quarto-title-meta-heading">공개</div>
+    <div class="quarto-title-meta-contents">
+      <p class="date">2026.12.09</p>
+    </div>
+  </div>
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p>생성형 AI 서비스를 운영하다 보면 사용자가 늘어날 때마다 같은 고민에 부딪힙니다. 응답이 느려지기 시작하면 가장 먼저 떠오르는 해법은 GPU 를 더 들이는 것입니다. 하지만 GPU 는 비싸고, 들여오는 데 시간도 걸립니다. 그래서 질문을 조금 바꿔 보았습니다. 지금 가진 GPU 로 더 많은 요청을 감당할 방법은 없을까?</p>
+<p>쿠버테니스 기반의 분산 추론 스택 <strong>llm-d 1.0</strong> 을 GPU 서버 한 대에 올리고, 많은 기업이 쓰는 <strong>vLLM 단독 배치</strong>, 즉 vLLM 서버 여러 개를 쿠버네티스의 일반 Service 뒤에 두는 구성과 나란히 놓고 측정했습니다. 같은 GPU, 같은 모델, 같은 부하에서 요청을 나누는 방식만 바꿨을 때 결과가 얼마나 달라지는지가 이번 측정의 핵심입니다.</p>
+<p>결론부터 말씀드리면, GPU 를 한 장도 늘리지 않고 라우터만 바꿨는데 품질 기준을 지킨 처리량(굿풋)이 46% 늘었습니다. 동시에 이번 환경에서는 오히려 손해였던 기능도 있었습니다. 어떤 조건에서 효과가 없는지 아는 것도 도입을 판단하는 데 똑같이 중요하기 때문에, 그 결과도 감추지 않고 함께 담았습니다.</p>
+<table>
+<colgroup>
+<col style="width: 24%">
+<col style="width: 24%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<tbody>
+<tr>
+<td style="text-align: center;">
+<p>
+<strong>+46%</strong>
+</p>
+<p>
+<strong>굿풋 최고치</strong>
+</p>
+<p>
+2.81 → 4.09 req/s
+</p>
+</td>
+<td style="text-align: center;">
+<p>
+<strong>+31%</strong>
+</p>
+<p>
+<strong>출력 처리량 천장</strong>
+</p>
+<p>
+3080 → 4030 토큰/s
+</p>
+</td>
+<td style="text-align: center;">
+<p>
+<strong>0.23초</strong>
+</p>
+<p>
+<strong>4.5 QPS TTFT 중앙값</strong>
+</p>
+<p>
+vLLM 단독은 32.9초
+</p>
+</td>
+<td style="text-align: center;">
+<p>
+<strong>83%</strong>
+</p>
+<p>
+<strong>접두사 캐시 적중률</strong>
+</p>
+<p>
+vLLM 단독은 53%
+</p>
+</td>
+</tr>
+</tbody>
+</table>
+<p>같은 GPU 4장 · 같은 모델 · 같은 부하에서 vLLM 단독 대비 llm-d 기본 라우팅</p>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<tbody>
+<tr>
+<td>
+<p>
+<strong>AI부문 사내 실측 환경</strong>
+</p>
+<p>
+측정은 NVIDIA H200 NVL 네 장(장당 141 GB)을 단 서버 한 대에서 진행했습니다. 이 서버는 GPU 사이에 NVLink 가 없고 RDMA 도 없어 GPU 간 통신이 모두 PCIe 를 거칩니다. 이 조건은 뒤에서 일부 기능의 결과를 해석할 때 중요한 단서가 됩니다.
+</p>
+<p>
+소프트웨어는 llm-d 1.0(EPP 1.0.0), vLLM 0.31.0, k3s v1.37.2, NVIDIA GPU Operator v26.7.2, Gateway API Inference Extension v1.6.2 를 썼고, 모델은 Qwen3-32B-FP8 을 두 개의 레플리카(TP2)로 나눠 올렸습니다. MoE 비교에만 Qwen3-30B-A3B 를 썼습니다.
+</p>
+<p>
+워크로드는 llm-d 가 공개한 벤치마크(Prism)의 야간 측정과 같게 맞췄습니다. 요청 하나는 150종 가운데 하나인 6000 토큰 시스템 프롬프트와 1200 토큰 질문으로 이루어지고 1000 토큰을 출력합니다. 부하는 초당 1건에서 9건까지 12단계로 올리며 단계마다 5분씩 걸었습니다.
+</p>
+<p>
+이 글에서 가장 중요하게 보는 지표는 <strong>굿풋</strong>입니다. 첫 토큰이 2초 안에 나오고 이후 토큰이 100 ms 안에 이어진 요청만 세어, 초당 몇 건을 처리했는지를 봅니다. 처리량이 높아도 응답이 늦으면 사용자에게는 의미가 없기 때문입니다.
+</p>
+</td>
+</tr>
+</tbody>
+</table>
+<p><strong>01 왜 일반 Service 로는 부족한가</strong></p>
+<p>일반적인 웹 요청은 짧고, 이전 요청의 기억을 들고 있을 필요가 없습니다. 그래서 쿠버네티스 Service 처럼 요청을 서버 여러 대에 고르게 나누기만 해도 충분히 잘 동작합니다. LLM 요청은 사정이 다릅니다. 요청마다 길이와 처리 시간이 크게 다르고, 서버는 앞서 읽은 문맥을 GPU 메모리에 KV 캐시라는 형태로 쌓아 둡니다. 같은 시스템 프롬프트를 이미 읽어 둔 서버로 요청을 보내면 그 부분을 다시 계산하지 않아도 되지만, Service 는 이런 사정을 알지 못한 채 연결을 무작위로 나눕니다.</p>
+<p>그 결과 같은 프롬프트를 서버마다 따로 계산하게 되고, 캐시 자리가 모자라면 이미 처리 중이던 요청을 밀어내고 다시 계산하는 일까지 겹칩니다. llm-d 는 바로 이 지점을 겨냥해, 요청 내용과 서버 상태를 함께 보고 보낼 곳을 고르는 라우터를 앞에 둡니다. 기본 라우팅(optimized-baseline)은 요청의 앞부분이 이미 캐시에 남아 있는 서버를 먼저 후보로 고르고, 그 가운데 처리 중인 작업이 가장 적은 서버로 요청을 보냅니다. <strong>GPU 와 vLLM 설정은 그대로 두고 요청을 고르는 방식만 바꾼 것입니다.</strong></p>
+<p>아래 그림은 이번 측정에서 비교한 세 가지 서빙 방식과 각각의 대표 수치를 한눈에 보여 줍니다.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="./media/image1.png" title="같은 GPU 네 장, 세 가지 서빙 방식의 대표 수치" class="img-fluid figure-img"></p>
+<figcaption>같은 GPU 네 장, 세 가지 서빙 방식의 대표 수치</figcaption>
+</figure>
+</div>
+<p><strong>그림 1</strong> 같은 GPU 네 장, 세 가지 서빙 방식의 대표 수치</p>
+<p><strong>02 라우터만 바꿨을 때 생긴 변화</strong></p>
+<p>부하가 여유로운 초당 3건에서는 두 구성의 굿풋이 거의 같습니다. 그래도 사용자가 체감하는 속도에는 이미 차이가 있어서, llm-d 쪽의 첫 토큰 대기 시간(TTFT)은 3분의 1 이하, 토큰이 이어져 나오는 간격(TPOT)은 절반 수준이었습니다. 진짜 차이는 부하가 높아질 때 드러났습니다. 아래 표는 부하 단계별로 두 구성을 나란히 놓은 것입니다.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 13%">
+<col style="width: 17%">
+<col style="width: 16%">
+<col style="width: 20%">
+<col style="width: 14%">
+<col style="width: 17%">
+</colgroup>
+<thead>
+<tr class="header">
+<th><strong>목표 부하</strong></th>
+<th><strong>구성</strong></th>
+<th><strong>출력 토큰/s</strong></th>
+<th><strong>TTFT 중앙값 / p99</strong></th>
+<th><strong>TPOT 중앙값</strong></th>
+<th><strong>굿풋(SLO 충족률)</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>3 QPS</strong></td>
+<td>vLLM 단독</td>
+<td>2789</td>
+<td>606 ms / 1.86 s</td>
+<td>48.6 ms</td>
+<td>2.81 (93%)</td>
+</tr>
+<tr class="even">
+<td><strong>3 QPS</strong></td>
+<td>llm-d</td>
+<td>2680</td>
+<td>177 ms / 0.68 s</td>
+<td>24.8 ms</td>
+<td>2.73 (94%)</td>
+</tr>
+<tr class="odd">
+<td><strong>4 QPS</strong></td>
+<td>vLLM 단독</td>
+<td>3043</td>
+<td>11.1 s / 56.7 s</td>
+<td>99.1 ms</td>
+<td>1.14 (29%)</td>
+</tr>
+<tr class="even">
+<td><strong>4 QPS</strong></td>
+<td>llm-d</td>
+<td>3473</td>
+<td>212 ms / 0.77 s</td>
+<td>41.4 ms</td>
+<td>3.58 (92%)</td>
+</tr>
+<tr class="odd">
+<td><strong>4.5 QPS</strong></td>
+<td>vLLM 단독</td>
+<td>3080</td>
+<td>32.9 s / 108.1 s</td>
+<td>101.1 ms</td>
+<td>0.81 (18%)</td>
+</tr>
+<tr class="even">
+<td><strong>4.5 QPS</strong></td>
+<td>llm-d</td>
+<td>3854</td>
+<td>233 ms / 0.78 s</td>
+<td>46.8 ms</td>
+<td>4.09 (92%)</td>
+</tr>
+</tbody>
+</table>
+<p>초당 4건이 되자 vLLM 단독 구성은 첫 토큰을 받기까지 평균 11초가 걸렸고, 품질 기준을 지킨 요청은 29% 에 그쳤습니다. 초당 4.5건에서는 그 비율이 18% 까지 떨어졌습니다. 같은 부하에서 llm-d 는 첫 토큰 시간을 0.2초대로 유지하면서 요청의 92% 를 기준 안에서 처리했습니다. 다시 말해 <strong>서비스가 무너지기 시작하는 지점이 초당 3~4건에서 5~6건으로 뒤로 밀려난 것</strong>입니다. 그림 2는 이 변화를 부하 전 구간에 걸쳐 보여 줍니다.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="./media/image2.png" title="목표 부하별 TTFT 중앙값(왼쪽, 로그 축)과 출력 처리량(오른쪽). 빨강 vLLM 단독, 파랑·초록 llm-d 기본 라우팅(기본값·보정값)" class="img-fluid figure-img"></p>
+<figcaption>목표 부하별 TTFT 중앙값(왼쪽, 로그 축)과 출력 처리량(오른쪽). 빨강 vLLM 단독, 파랑·초록 llm-d 기본 라우팅(기본값·보정값)</figcaption>
+</figure>
+</div>
+<p><strong>그림 2</strong> 목표 부하별 TTFT 중앙값(왼쪽, 로그 축)과 출력 처리량(오른쪽). 빨강 vLLM 단독, 파랑·초록 llm-d 기본 라우팅(기본값·보정값)</p>
+<p><strong>성능 향상의 원천은 캐시 적중률입니다</strong></p>
+<p>요청을 무작위로 나누면 서버마다 150종의 시스템 프롬프트를 모두 캐시에 들고 있어야 하지만, GPU 메모리에는 그만한 여유가 없습니다. llm-d 는 같은 프롬프트를 쓰는 요청을 같은 서버로 모아, 캐시에서 앞부분을 바로 찾아내는 비율을 53% 에서 83% 로 끌어올렸습니다. 이 워크로드에서 요청 7200 토큰 가운데 6000 토큰이 공유 프롬프트이므로, 83% 는 사실상 도달할 수 있는 최댓값입니다.</p>
+<p>이 현상은 이번 서버에만 해당하는 이야기가 아닙니다. llm-d 가 H100 여덟 장으로 공개한 같은 측정에서도, 일반 Service 는 초당 7건부터 첫 토큰 시간이 4초를 넘긴 반면 llm-d 기본 라우팅은 초당 8건까지 0.17초를 지켰습니다. 하드웨어 규모와 관계없이, 요청의 앞부분을 공유하는 서비스라면 라우팅만으로 감당할 수 있는 부하가 커진다는 뜻입니다. 그림 3은 기준선이 이미 무너진 초당 5건에서 사용자가 실제로 겪는 대기 시간의 차이를 보여 줍니다.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="./media/image3.png" title="기준선이 무너진 5 QPS 에서의 TTFT 중앙값(초, 로그 축). vLLM 단독 67.6초, llm-d 계열은 0.3~0.5초" class="img-fluid figure-img"></p>
+<figcaption>기준선이 무너진 5 QPS 에서의 TTFT 중앙값(초, 로그 축). vLLM 단독 67.6초, llm-d 계열은 0.3~0.5초</figcaption>
+</figure>
+</div>
+<p><strong>그림 3</strong> 기준선이 무너진 5 QPS 에서의 TTFT 중앙값(초, 로그 축). vLLM 단독 67.6초, llm-d 계열은 0.3~0.5초</p>
+<p><strong>03 어떤 기능이 실제로 효과가 있었나</strong></p>
+<p>llm-d 에는 기본 라우팅 말고도 더 정교한 라우팅, KV 캐시를 CPU 메모리로 넓히는 기능, 프롬프트 처리와 토큰 생성을 다른 GPU 로 나누는 기능 등 여러 선택지가 있습니다. 같은 조건에서 이 기능들을 하나씩 켜 보았습니다. 아래 표의 기준선 대비 칸은 vLLM 단독(굿풋 2.81, 초당 3080 토큰)과 견준 비율입니다. 각 설정을 한 번씩 측정했기 때문에, 몇 % 정도의 차이는 측정 오차 범위 안에 있을 수 있다는 점을 함께 고려해 주시기 바랍니다.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 30%">
+<col style="width: 16%">
+<col style="width: 17%">
+<col style="width: 17%">
+<col style="width: 17%">
+</colgroup>
+<thead>
+<tr class="header">
+<th><strong>구성</strong></th>
+<th><strong>최대 출력 토큰/s</strong></th>
+<th><strong>굿풋 최고 (QPS)</strong></th>
+<th><strong>기준선 대비 굿풋 / 토큰</strong></th>
+<th><strong>5 QPS TTFT 중앙값</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>vLLM 단독 (기준선)</strong></td>
+<td>3080</td>
+<td>2.81 (3)</td>
+<td>기준</td>
+<td>67.6 s</td>
+</tr>
+<tr class="even">
+<td><strong>llm-d 기본 라우팅</strong></td>
+<td>4030</td>
+<td>4.09 (4.5)</td>
+<td>+46% / +31%</td>
+<td>368 ms</td>
+</tr>
+<tr class="odd">
+<td><strong>기본 라우팅 + 하드웨어 보정</strong></td>
+<td>4081</td>
+<td>4.23 (4.5)</td>
+<td>+51% / +32%</td>
+<td>366 ms</td>
+</tr>
+<tr class="even">
+<td><strong>정밀 접두사 색인 라우팅</strong></td>
+<td>4168</td>
+<td>4.37 (4.5)</td>
+<td>+56% / +35%</td>
+<td>445 ms</td>
+</tr>
+<tr class="odd">
+<td><strong>예측 지연 라우팅</strong></td>
+<td>3979</td>
+<td>4.34 (4.5)</td>
+<td>+54% / +29%</td>
+<td>340 ms</td>
+</tr>
+<tr class="even">
+<td><strong>흐름 제어 (문턱 99)</strong></td>
+<td>3347</td>
+<td>2.78 (3)</td>
+<td>-1% / +9%</td>
+<td>45.8 s</td>
+</tr>
+<tr class="odd">
+<td><strong>CPU KV 오프로드 (vLLM 내장)</strong></td>
+<td>3557</td>
+<td>3.23 (4)</td>
+<td>+15% / +15%</td>
+<td>64.6 s</td>
+</tr>
+<tr class="even">
+<td><strong>CPU KV 오프로드 (LMCache)</strong></td>
+<td>4161</td>
+<td>4.25 (5)</td>
+<td>+51% / +35%</td>
+<td>318 ms</td>
+</tr>
+<tr class="odd">
+<td><strong>토큰 인지 CPU 층</strong></td>
+<td>4124</td>
+<td>4.27 (4.5)</td>
+<td>+52% / +34%</td>
+<td>680 ms</td>
+</tr>
+<tr class="even">
+<td><strong>피어 간 KV 공유</strong></td>
+<td>4264</td>
+<td>3.98 (4.5)</td>
+<td>+42% / +38%</td>
+<td>2.19 s</td>
+</tr>
+<tr class="odd">
+<td><strong>프리필·디코드 분리 (2P1D)</strong></td>
+<td>93</td>
+<td>0</td>
+<td>—</td>
+<td>184.5 s</td>
+</tr>
+</tbody>
+</table>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="./media/image4.png" title="구성별 최대 출력 토큰/s 와 굿풋 최고치. 점선이 vLLM 단독 기준선. 굿풋 0 인 프리필·디코드 분리는 생략" class="img-fluid figure-img"></p>
+<figcaption>구성별 최대 출력 토큰/s 와 굿풋 최고치. 점선이 vLLM 단독 기준선. 굿풋 0 인 프리필·디코드 분리는 생략</figcaption>
+</figure>
+</div>
+<p><strong>그림 4</strong> 구성별 최대 출력 토큰/s 와 굿풋 최고치. 점선이 vLLM 단독 기준선. 굿풋 0 인 프리필·디코드 분리는 생략</p>
+<p>결과는 크게 세 갈래로 나뉩니다. 먼저 <strong>성능 향상의 대부분은 라우팅에서 나왔습니다.</strong> 기본 라우팅에 하드웨어 보정, 정밀 색인, 예측 지연까지 라우팅 계열 기능은 모두 굿풋 4.1~4.4 사이에 모였고, 서로의 차이는 한 번의 측정으로 우열을 가리기 어려울 만큼 작았습니다. 기본 라우팅만으로도 얻을 수 있는 이득의 대부분을 얻는다는 뜻입니다.</p>
+<p>다음으로 LMCache 오프로드와 토큰 인지 CPU 층처럼 <strong>KV 캐시를 넓히는 기능은 라우팅과 비슷한 수준</strong>을 유지했지만 그 위로 더 끌어올리지는 못했습니다. 이번 워크로드는 라우팅만으로 캐시 적중률이 이미 상한에 가까웠기 때문에, 캐시를 더 넓혀도 얻을 것이 많지 않았던 것으로 보입니다.</p>
+<p>마지막으로 <strong>KV 캐시를 GPU 밖으로 옮기는 기능은 이 서버에서 오히려 손해</strong>였습니다. vLLM 내장 CPU 오프로드는 굿풋이 3.23 에 머물렀고, 프리필·디코드 분리는 0 이었습니다. 분리 구성에서 토큰 생성만 맡은 GPU 는 토큰 간격이 11.4 ms 로 표에서 가장 빨랐으니 분리의 장점 자체는 분명히 드러났습니다. 문제는 캐시를 옮기는 비용이었습니다. RDMA 가 없어 캐시가 호스트 메모리와 TCP 를 거쳐 이동했고, 요청 하나당 약 6.5초가 걸려 첫 토큰까지 수 분이 걸렸습니다. 이때의 실효 대역폭은 초당 0.29 GB 로 PCIe 이론값의 0.5% 에 불과했습니다. 이런 기능들은 고속 인터커넥트를 전제로 설계된 만큼, 도입 전에 하드웨어 연결부터 확인하는 것이 순서입니다.</p>
+<p><strong>04 MoE 모델은 전문가 병렬로 배치할 때 빨랐습니다</strong></p>
+<p>최근 많이 쓰이는 전문가 혼합(MoE) 모델에 대해서도 배치 방식을 비교했습니다. Qwen3-30B-A3B 모델을 같은 GPU 네 장에 올리면서, 네 장을 하나로 묶는 텐서 병렬(TP4)과 GPU 마다 어텐션을 따로 돌리고 전문가 층만 나눠 맡는 데이터·전문가 병렬(DP4/EP4)을 같은 부하로 견줬습니다.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 24%">
+<col style="width: 18%">
+<col style="width: 18%">
+<col style="width: 17%">
+<col style="width: 20%">
+</colgroup>
+<thead>
+<tr class="header">
+<th><strong>구성</strong></th>
+<th><strong>최대 출력 토큰/s</strong></th>
+<th><strong>최대 처리 요청/s</strong></th>
+<th><strong>굿풋 최고</strong></th>
+<th><strong>3 QPS TTFT / TPOT</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>TP4</strong></td>
+<td>6230</td>
+<td>5.91</td>
+<td>6.84</td>
+<td>471 ms / 172.8 ms</td>
+</tr>
+<tr class="even">
+<td><strong>DP4/EP4</strong></td>
+<td>8936</td>
+<td>8.36</td>
+<td>8.74</td>
+<td>70 ms / 15.2 ms</td>
+</tr>
+</tbody>
+</table>
+<p>전문가 병렬 배치는 <strong>출력 처리량이 43%, 처리 요청이 41%, 굿풋이 28% 높았고</strong>, 측정한 최고 부하인 초당 9건까지 품질 기준을 벗어나지 않았습니다. 텐서 병렬은 모델의 층마다 네 GPU 가 계산 결과를 합쳐야 하는데, NVLink 가 없는 서버에서는 이 통신이 모두 PCIe 를 거치면서 큰 부담이 됩니다. 전문가 병렬은 통신이 전문가 층에서만 일어나므로 이 비용이 훨씬 작습니다. MoE 모델을 서빙하신다면 텐서 병렬로 묶기 전에 전문가 병렬 배치를 먼저 시험해 보시기를 권합니다.</p>
+<p><strong>05 운영 기능은 설정값이 성패를 가릅니다</strong></p>
+<p>실제 서비스에서는 성능만큼이나 안정적인 운영이 중요합니다. 그래서 고객군이 나뉜 상황, 부하가 계단처럼 오르는 상황, 대화형 요청과 배치 작업이 섞인 상황, 서비스 중 업데이트 같은 운영 시나리오도 따로 측정했습니다. 시나리오마다 부하와 지표가 달라 앞의 표와 직접 견줄 수는 없습니다.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 26%">
+<col style="width: 25%">
+<col style="width: 48%">
+</colgroup>
+<thead>
+<tr class="header">
+<th><strong>시나리오</strong></th>
+<th><strong>비교</strong></th>
+<th><strong>결과</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>두 고객군(프리미엄·일반) 동시 부하</strong></td>
+<td>우선순위 대기열만 / 진행 중 요청 퇴출 추가</td>
+<td>프리미엄 TTFT 중앙값 14.8~19.1초 → 1.47초. 대가로 일반 요청 768건이 생성 도중 중단</td>
+</tr>
+<tr class="even">
+<td><strong>계단형 부하 자동 확장 (1→4 레플리카)</strong></td>
+<td>확장 대기 300초 / 0초</td>
+<td>4 레플리카 가동 539초 → 256초, 시간 초과 1309건 → 117건. TTFT 2초를 지킨 요청 수는 비슷</td>
+</tr>
+<tr class="odd">
+<td><strong>대화형 + 배치 작업 공존</strong></td>
+<td>보호 없음 / 퇴출 / 우선순위 유보</td>
+<td>대화형 SLO 충족 0% → 83% → 98%. 유보 방식이 배치 처리량도 가장 높음(초당 1966 토큰)</td>
+</tr>
+<tr class="even">
+<td><strong>서비스 중 모델 서버 롤링 업데이트</strong></td>
+<td>우아한 종료 없음 / 있음</td>
+<td>요청 1800개 중 유실 3 → 0</td>
+</tr>
+<tr class="odd">
+<td><strong>에이전트 다중 턴 (동시 세션 128)</strong></td>
+<td>선착순 / 턴 우선순위</td>
+<td>처리 요청 +12%. 공개 가이드가 보고한 +150% 에는 미치지 못함</td>
+</tr>
+</tbody>
+</table>
+<p>이 결과에서 눈여겨볼 점은 같은 기능이라도 설정값에 따라 결과가 크게 달라진다는 것입니다. 흐름 제어 기능은 튜닝 도구가 제안한 동시 처리 한도(99)가 GPU 가 실제로 감당할 수 있는 수준(서버당 약 150)보다 낮게 잡히는 바람에, GPU 를 놀려 둔 채 요청을 대기열에 묶어 두었습니다. 자동 확장은 확장 결정을 280초나 앞당겼지만, 새 서버 하나가 모델을 올리고 준비되기까지 약 210초가 걸려 기준을 지킨 요청 수는 거의 늘지 않았습니다.</p>
+<p>따라서 <strong>한도와 임계값은 기본값을 그대로 쓰기보다 실제로 측정한 용량에 맞춰 정해야 하고</strong>, 모델 기동에 분 단위 시간이 걸리는 환경에서는 확장 속도를 높이기보다 평소에 최소 서버 수를 넉넉히 유지하는 편이 효과적입니다. 중요도가 다른 요청을 한 곳에서 함께 처리한다면, 대기 순서만 바꾸는 것으로는 부족하고 이미 실행 중인 요청까지 조정하는 장치가 필요하다는 점도 확인했습니다.</p>
+<p><strong>06 우리 서비스에도 효과가 있을까요</strong></p>
+<p>이번에 확인한 성능 향상은 워크로드의 성격과 하드웨어 조건에 크게 좌우됩니다. 도입을 검토하신다면 아래 네 가지를 먼저 살펴보시기를 권합니다. 특히 요청의 앞부분을 얼마나 공유하는지는 운영 로그만으로도 쉽게 가늠할 수 있어, 가장 먼저 확인해 볼 만한 지표입니다.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 34%">
+<col style="width: 65%">
+</colgroup>
+<thead>
+<tr class="header">
+<th><strong>확인할 것</strong></th>
+<th><strong>판단 기준</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>요청 앞부분을 얼마나 공유하나</strong></td>
+<td>RAG 공통 지시문, 에이전트의 긴 도구 설명, 다중 턴 대화의 누적 문맥처럼 앞부분을 공유할수록 이득이 크다. 운영 로그로 공유 비율을 먼저 잰다</td>
+</tr>
+<tr class="even">
+<td><strong>레플리카가 둘 이상인가</strong></td>
+<td>레플리카가 하나뿐이면 라우팅할 대상이 없어 라우팅 이득이 없다</td>
+</tr>
+<tr class="odd">
+<td><strong>GPU 간·노드 간 연결은 무엇인가</strong></td>
+<td>NVLink·RDMA 가 없으면 P/D 분리, KV 오프로드, 피어 간 공유는 손해일 수 있다. 보정 절차로 손익분기를 먼저 잰다</td>
+</tr>
+<tr class="even">
+<td><strong>MoE 모델을 쓰는가</strong></td>
+<td>같은 GPU 에서 TP 와 DP/EP 배치를 직접 비교한다</td>
+</tr>
+</tbody>
+</table>
+<p>반대로 요청마다 입력이 완전히 다른 서비스라면 캐시 적중이라는 성능의 원천이 작아지므로 기대할 수 있는 이득도 줄어듭니다. 서버가 한 대뿐이라면 라우터가 고를 대상이 없으니 라우팅 효과도 없습니다.</p>
+<p><strong>권장 도입 순서</strong></p>
+<p>이번 측정을 바탕으로, 효과가 크고 위험이 낮은 것부터 단계적으로 도입하는 순서를 제안합니다. 1단계의 기본 라우팅만으로도 이번 측정에서 얻은 이득의 대부분을 얻을 수 있습니다.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 12%">
+<col style="width: 41%">
+<col style="width: 46%">
+</colgroup>
+<thead>
+<tr class="header">
+<th><strong>단계</strong></th>
+<th><strong>도입 항목</strong></th>
+<th><strong>기대 효과와 확인할 것</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>1단계</strong></td>
+<td>llm-d 기본 라우팅, 관측 지표 수집, 모델 서버 우아한 종료</td>
+<td>굿풋과 부하 상한의 큰 폭 개선, 무중단 업데이트. 접두사 캐시 적중률과 TTFT 를 기준선과 비교</td>
+</tr>
+<tr class="even">
+<td><strong>2단계</strong></td>
+<td>하드웨어 보정값, 서비스 특성에 따른 흐름 제어·자동 확장·배치 공존</td>
+<td>문턱과 임계값은 실측 용량으로 정한다. 기본값을 그대로 쓰지 않는다</td>
+</tr>
+<tr class="odd">
+<td><strong>3단계</strong></td>
+<td>MoE 모델의 전문가 병렬 배치</td>
+<td>같은 GPU 에서 TP 대비 처리량과 지연을 직접 비교</td>
+</tr>
+<tr class="even">
+<td><strong>4단계</strong></td>
+<td>프리필·디코드 분리, KV 오프로드, 피어 간 공유</td>
+<td>NVLink·RDMA 같은 고속 연결이 있을 때 검토. 전송과 재계산의 손익분기를 먼저 확인</td>
+</tr>
+</tbody>
+</table>
+<p><strong>07 결과를 해석할 때 유의할 점</strong></p>
+<p>이번 결과를 고객 환경에 그대로 옮기기 전에 몇 가지 조건을 함께 고려해 주시기 바랍니다. 대부분의 설정은 한 번씩만 측정했기 때문에 굿풋 몇 % 수준의 차이는 측정마다 생기는 흔들림 안에 들 수 있습니다. 워크로드는 앞부분 공유 비율이 높은 한 가지 형태였고, 공유가 적거나 출력이 아주 긴 부하는 측정하지 않았습니다.</p>
+<p>하드웨어 역시 NVLink 와 RDMA 가 없는 서버 한 대였기 때문에, 여러 서버를 잇는 네트워크 비용은 재현하지 못했고 캐시를 옮기는 기능들은 불리한 조건에서 측정되었습니다. 모델도 Qwen3-32B-FP8 과 Qwen3-30B-A3B 두 가지였으므로, 다른 모델이나 크기에서는 절대 수치가 달라질 수 있습니다. 그럼에도 "GPU 를 늘리기 전에 라우터부터 바꾸는 것이 가장 비용 효율적인 첫걸음"이라는 방향은 공개 측정 결과와도 일치해, 충분히 참고할 만한 결론이라고 봅니다.</p>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<tbody>
+<tr>
+<td>
+<p>
+<strong>나무AX 와 함께 시작하기</strong>
+</p>
+<p>
+나무AX 는 이번과 같은 실측 체계로 고객 환경의 <strong>요청 공유 비율과 GPU 연결 조건</strong>을 먼저 진단하고, 효과가 확인된 기능부터 단계적으로 적용하는 llm-d 도입을 지원합니다. AI 인프라 운영 솔루션 Xster 와 연계하면 MIG 기반 GPU 할당 위에서 llm-d 분산 추론을 함께 운영할 수 있습니다.
+</p>
+<p>
+도입 상담은 나무AX 영업 담당자 또는 www.namuax.com 으로 문의해 주시기 바랍니다.
+</p>
+</td>
+</tr>
+</tbody>
+</table>
+<p><strong>출처</strong> AI부문 사내 실측(2026). 공개 비교값은 llm-d 공개 벤치마크(Prism) 결과.</p>
+
+
+
+<a onclick="window.scrollTo(0, 0); return false;" role="button" id="quarto-back-to-top"><i class="bi bi-arrow-up"></i> 맨 위로</a></main> <!-- /main -->
+<script>
+// 한국어 ↔ English 전환. 영어판은 en/ 아래에 같은 경로로 있다.
+{
+  const off = document.querySelector('meta[name="quarto:offset"]').content;
+  const root = new URL(off, location.href);
+  const isEn = document.documentElement.lang === 'en';
+  const koRoot = isEn ? new URL('../', root) : root;
+  const rel = location.href.split('#')[0].slice(root.href.length) || 'index.html';
+  const target = isEn ? new URL(rel, koRoot) : new URL('en/' + rel, koRoot);
+  const fallback = isEn ? koRoot : new URL('en/', koRoot);
+  const store = (v) => { try { localStorage.setItem('site-lang', v); } catch (e) {} };
+  const saved = (() => { try { return localStorage.getItem('site-lang'); } catch (e) { return null; } })();
+
+  const go = async () => {
+    const ok = await fetch(target, { method: 'HEAD' }).then(r => r.ok, () => false);
+    location.href = ok ? target : fallback;
+  };
+
+  const ul = document.querySelector('#navbarCollapse ul.ms-auto');
+  const li = document.createElement('li');
+  li.className = 'nav-item';
+  li.innerHTML = `<a class="nav-link lang-switch" href="${target}" hreflang="${isEn ? 'ko' : 'en'}">${isEn ? '한국어' : 'EN'}</a>`;
+  li.firstChild.addEventListener('click', (e) => { e.preventDefault(); store(isEn ? 'ko' : 'en'); go(); });
+  ul.prepend(li);
+
+  if (isEn) {
+    const note = document.createElement('div');
+    note.className = 'ai-notice';
+    note.innerHTML = `This page was translated from Korean with AI. See the <a href="${target}">Korean original</a> for the most accurate version.`;
+    (document.querySelector('main') || document.body).prepend(note);
+  }
+
+  if (!isEn && !saved && !navigator.language.toLowerCase().startsWith('ko')) go();
+}
+</script>
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const toggle = window.document.createElement('button');
+      toggle.type = "button";
+      toggle.setAttribute("role", "switch");
+      toggle.setAttribute("aria-checked", "false");
+      toggle.classList.add('top-right');
+      toggle.classList.add('quarto-color-scheme-toggle');
+      toggle.setAttribute("aria-label", "다크 모드 전환");
+      toggle.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      toggle.appendChild(i);
+      // Put the toggle in a landmark of its own, so that landmark navigation
+      // can reach it.
+      //
+      // The container is always a fresh direct child of body, and the toggle is
+      // never moved into page furniture that the theme or the author controls.
+      // The toggle is positioned against the page, so any ancestor that
+      // establishes a containing block captures it: a positioned element or a
+      // grid for position: absolute, and transform, filter, will-change or
+      // contain for position: fixed. A direct child of body has none of these
+      // to inherit, and the shift when one appears is silent and visual.
+      //
+      // ARIA says a document should have at most one banner, and axe reports a
+      // duplicate whether or not the banners carry distinct labels. So use a
+      // header when the page has no banner yet, and a named region otherwise.
+      //
+      // A header is a banner wherever it sits, unless it is inside sectioning
+      // content, so this cannot just look at the children of body: a custom
+      // page layout wraps the title block header in a plain div. An explicit
+      // role="banner" always counts.
+      const sectioning = 'article, aside, main, nav, section, [role="article"], [role="complementary"], [role="main"], [role="navigation"], [role="region"]';
+      const hasBanner = Array.from(
+        window.document.querySelectorAll('header:not([role]), [role="banner"]')
+      ).some(function(el) {
+        return el.hasAttribute("role") || el.closest(sectioning) === null;
+      });
+      const container = window.document.createElement(hasBanner ? "div" : "header");
+      if (hasBanner) {
+        container.setAttribute("role", "region");
+        container.setAttribute("aria-label", "다크 모드 전환");
+      }
+      container.classList.add('quarto-color-scheme-toggle-container');
+      container.appendChild(toggle);
+      window.document.body.appendChild(container);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "복사완료!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "복사완료!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/beatbywire\.com");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"스크롤 가능한 코드","output":"스크롤 가능한 출력"};
+  </script>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+<p>© 2026 NOWAVE</p>
+</div>   
+    <div class="nav-footer-center">
+      &nbsp;
+    </div>
+    <div class="nav-footer-right">
+<p>Built with <a href="https://quarto.org">Quarto</a></p>
+</div>
+  </div>
+</footer>
+
+
+
+
+</body></html>

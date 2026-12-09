@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="ko" xml:lang="ko"><head>
 
 <meta charset="utf-8">
 <meta name="generator" content="quarto-1.11.9">
@@ -7,9 +7,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 <meta name="author" content="NOWAVE">
-<meta name="description" content="Pushing Google Docs manuscripts and Jupyter notebooks to a site with a single push">
+<meta name="description" content="온프레미스 SLM으로 9월호의 Laya 3단계 도입 경로를 실측하다">
 
-<title>A Pipeline for Publishing Books on the Web – beat by wire</title>
+<title>Laya, AnyJev 온프레미스에 판단 모델 적용 – beat by wire</title>
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -50,9 +50,9 @@ ul.task-list li input[type="checkbox"] {
 <link href="../../../site_libs/quarto-html/quarto-syntax-highlighting-5de16f5e46225c21e2daa90d340bf64f.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="../../../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../../../site_libs/bootstrap/bootstrap-8739d71d7d82207703e670da55cba39c.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="../../../site_libs/bootstrap/bootstrap-dark-2a3dc078f43fd2bf3d4354d25d9795b7.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="../../../site_libs/bootstrap/bootstrap-8739d71d7d82207703e670da55cba39c.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="../../../site_libs/bootstrap/bootstrap-a7624c9f0c638927be3c7912ffcb0adc.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../../../site_libs/bootstrap/bootstrap-dark-99ce7fc9ef52446f6adeb5de69ae7fd6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../../../site_libs/bootstrap/bootstrap-a7624c9f0c638927be3c7912ffcb0adc.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -66,17 +66,17 @@ ul.task-list li input[type="checkbox"] {
     "s"
   ],
   "language": {
-    "search-no-results-text": "No results",
-    "search-matching-documents-text": "matching documents",
-    "search-copy-link-title": "Copy link to search",
-    "search-hide-matches-text": "Hide additional matches",
-    "search-more-match-text": "more match in this document",
-    "search-more-matches-text": "more matches in this document",
-    "search-clear-button-title": "Clear",
+    "search-no-results-text": "일치 없음",
+    "search-matching-documents-text": "일치된 문서",
+    "search-copy-link-title": "검색 링크 복사",
+    "search-hide-matches-text": "추가 검색 결과 숨기기",
+    "search-more-match-text": "추가 검색결과",
+    "search-more-matches-text": "추가 검색결과",
+    "search-clear-button-title": "제거",
     "search-text-placeholder": "",
-    "search-detached-cancel-button-title": "Cancel",
-    "search-submit-button-title": "Submit",
-    "search-label": "Search"
+    "search-detached-cancel-button-title": "취소",
+    "search-submit-button-title": "검색",
+    "search-label": "검색"
   }
 }</script>
 
@@ -267,21 +267,21 @@ ul.task-list li input[type="checkbox"] {
 
 <div id="quarto-search-results"></div>
   <header id="quarto-header" class="headroom fixed-top">
-    <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="Site">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="웹사이트">
       <div class="navbar-container container-fluid">
       <div class="navbar-brand-container mx-auto">
     <a class="navbar-brand" href="../../../index.html">
     <span class="navbar-title">beat by wire</span>
     </a>
   </div>
-          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="탐색 전환" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
   <span class="navbar-toggler-icon"></span>
 </button>
           <div class="collapse navbar-collapse" id="navbarCollapse">
             <ul class="navbar-nav navbar-nav-scroll me-auto">
   <li class="nav-item">
     <a class="nav-link" href="../../../about.html"> 
-<span class="menu-text">About</span></a>
+<span class="menu-text">소개</span></a>
   </li>  
   <li class="nav-item dropdown ">
     <a class="nav-link dropdown-toggle" href="#" id="nav-menu-book" role="link" data-bs-toggle="dropdown" aria-expanded="false">
@@ -290,19 +290,19 @@ ul.task-list li input[type="checkbox"] {
     <ul class="dropdown-menu" aria-labelledby="nav-menu-book">    
         <li>
     <a class="dropdown-item" href="../../../books/index.html">
- <span class="dropdown-text">All books</span></a>
+ <span class="dropdown-text">전체 책</span></a>
   </li>  
         <li><hr class="dropdown-divider"></li>
-        <li class="dropdown-header">Physical AI series</li>
+        <li class="dropdown-header">Physical AI 시리즈</li>
         <li>
     <a class="dropdown-item" href="../../../books/sim2real/index.html">
- <span class="dropdown-text">Vol. 3 · Hands-on Sim2Real for Physical AI</span></a>
+ <span class="dropdown-text">3권 · Physical AI 핸즈온 Sim2Real</span></a>
   </li>  
     </ul>
   </li>
   <li class="nav-item">
     <a class="nav-link" href="../../../blog/index.html"> 
-<span class="menu-text">Blog</span></a>
+<span class="menu-text">블로그</span></a>
   </li>  
 </ul>
             <ul class="navbar-nav navbar-nav-scroll ms-auto">
@@ -313,9 +313,9 @@ ul.task-list li input[type="checkbox"] {
 </ul>
           </div> <!-- /navcollapse -->
             <div class="quarto-navbar-tools">
-  <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="Toggle dark mode" aria-label="Toggle dark mode"><i class="bi"></i></button>
+  <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="다크 모드 전환" aria-label="다크 모드 전환"><i class="bi"></i></button>
 </div>
-            <div id="quarto-search" class="" title="Search"></div>
+            <div id="quarto-search" class="" title="검색"></div>
       </div> <!-- /container-fluid -->
     </nav>
 </header>
@@ -330,17 +330,17 @@ ul.task-list li input[type="checkbox"] {
 
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
-<h1 class="title">A Pipeline for Publishing Books on the Web</h1>
+<h1 class="title">Laya, AnyJev 온프레미스에 판단 모델 적용</h1>
   <div class="quarto-categories">
-    <div class="quarto-category">publishing</div>
-    <div class="quarto-category">quarto</div>
-    <div class="quarto-category">github-actions</div>
+    <div class="quarto-category">decision-model</div>
+    <div class="quarto-category">slm</div>
+    <div class="quarto-category">on-premise</div>
   </div>
   </div>
 
 <div>
   <div class="description">
-    Pushing Google Docs manuscripts and Jupyter notebooks to a site with a single push
+    온프레미스 SLM으로 9월호의 Laya 3단계 도입 경로를 실측하다
   </div>
 </div>
 
@@ -348,16 +348,16 @@ ul.task-list li input[type="checkbox"] {
 <div class="quarto-title-meta">
 
     <div>
-    <div class="quarto-title-meta-heading">Author</div>
+    <div class="quarto-title-meta-heading">저자</div>
     <div class="quarto-title-meta-contents">
              <p>NOWAVE </p>
           </div>
   </div>
     
     <div>
-    <div class="quarto-title-meta-heading">Published</div>
+    <div class="quarto-title-meta-heading">공개</div>
     <div class="quarto-title-meta-contents">
-      <p class="date">Dec 7, 2026</p>
+      <p class="date">2026.12.07</p>
     </div>
   </div>
   
@@ -369,29 +369,440 @@ ul.task-list li input[type="checkbox"] {
 </header>
 
 
-<p>This post lays out how to publish books on the web while keeping the existing workflow: manuscripts in Google Docs, hands-on code on GitHub.</p>
-<section id="structure" class="level2">
-<h2 class="anchored" data-anchor-id="structure">Structure</h2>
-<pre><code>Google Docs ─(docx → pandoc)─┐
-GitHub notebooks ─────────────┼→ Quarto repo → git push → Actions → GitHub Pages
-New drafts from Claude Code ──┘</code></pre>
+<p>지난 9월 뉴스레터에서 결정 모델 Jev를 소개하며 두 가지 질문을 남겼다. 하나는 LLM이 적어 준 confidence를 믿을 수 있느냐였다. 다른 하나는 외부 API를 쓸 수 없는 온프레미스 환경에서 무엇으로 Jev의 역할을 대신하느냐였다. 두 번째 질문에는 세 단계의 도입 경로로 답했다. 서빙 중인 모델에서 확률을 읽고(STAGE 1), 로그로 보정하고(STAGE 2), 전용 결정 모델을 만든다(STAGE 3).</p>
+<p>AI부문은 사내 GPU에 40억 파라미터급 소형 언어 모델(SLM)과 오픈소스 결정 모델 Laya를 올리고, 같은 한국어 판단 800건을 Jev와 나란히 쟀다. 세 단계를 실제로 밟아 보니 계획대로 된 곳도 있었고, 계획을 고쳐야 할 곳도 나왔다.</p>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr>
+<th>
+<p>
+<strong>AI부문 사내 실측 환경</strong>
+</p>
+<p>
+<strong>장비</strong> — NVIDIA PRO 6000 Blackwell 2장(장당 95GB). 두 장은 분산 학습 한 건에만 썼고, 나머지 실험은 한 장으로 충분했다.
+</p>
+<p>
+<strong>모델</strong> — 로컬 SLM은 Qwen3.5-4B(bf16)이고, 서빙 엔진 없이 transformers로 직접 올렸다. 결정 모델은 Laya 0.4.7(multilingual, 322M), 기준선은 Jev 1.13.0이다.
+</p>
+<p>
+<strong>평가</strong> — 한국어 공개 데이터 4과제(뉴스 분야 분류, 자연어 추론, 영화 리뷰 감성, 문장 유사도)에서 과제당 200건, 모두 800건이다.
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+<section id="실험-설계-같은-판단-같은-자" class="level2">
+<h2 class="anchored" data-anchor-id="실험-설계-같은-판단-같은-자">01 실험 설계 — 같은 판단, 같은 자</h2>
+<p>엔진을 공정하게 견주려면 판단과 자를 고정해야 한다. 평가셋 800건은 시드와 해시로 고정했고, 모든 엔진의 응답을 같은 모양의 기록(고른 답, 선택지별 확률, 정답 여부)으로 바꿔 같은 함수로 쟀다. 엔진은 넷이다. 기준선인 Jev, 답과 확신을 JSON으로 적게 한 로컬 SLM, 같은 SLM에서 첫 토큰 확률을 읽는 <strong>AnyJev과 Laya</strong>다. Laya는 학습하지 않은 기본 상태에서 출발해 파인튜닝과 용도별 증류(distillation)를 차례로 거친다.</p>
+<p><img src="./media/image1.png" class="img-fluid"></p>
+<section id="세-가지-지표" class="level3">
+<h3 class="anchored" data-anchor-id="세-가지-지표">세 가지 지표</h3>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 19%">
+<col style="width: 61%">
+<col style="width: 19%">
+</colgroup>
+<thead>
+<tr class="header">
+<th><strong>지표</strong></th>
+<th><strong>묻는 것</strong></th>
+<th><strong>좋은 방향</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>정확도</strong></td>
+<td>고른 답이 맞는 비율</td>
+<td>높을수록</td>
+</tr>
+<tr class="even">
+<td><strong>ECE</strong></td>
+<td>확신이 실제 정답률과 얼마나 어긋나는가(보정)</td>
+<td>낮을수록</td>
+</tr>
+<tr class="odd">
+<td><strong>처리율@5%</strong></td>
+<td>확신이 높은 판단부터 받아들일 때, 오류율 5% 이하로 자동 처리할 수 있는 최대 비율</td>
+<td>높을수록</td>
+</tr>
+</tbody>
+</table>
+<p>셋 가운데 운영에 가장 가까운 숫자는 처리율@5%다. 9월호에서 말한 "임계값을 운영 지표로 바꾼다"를 숫자 하나로 줄인 것이다. 확신이 맞는 답과 틀린 답을 잘 가를수록 이 숫자가 커진다. 정확도가 같아도 처리율은 크게 다를 수 있고, 이번 실측의 가장 큰 발견도 거기서 나왔다.</p>
 </section>
-<section id="key-decisions" class="level2">
-<h2 class="anchored" data-anchor-id="key-decisions">Key decisions</h2>
+</section>
+<section id="slm에게-확신을-적게-하면" class="level2">
+<h2 class="anchored" data-anchor-id="slm에게-확신을-적게-하면">02 SLM에게 확신을 적게 하면</h2>
+<p>로컬 SLM에게 판단 대상과 선택지를 주고 {"answer": …, "confidence": …} 한 줄로 답하게 했다. 뉴스 분야 분류와 영화 리뷰 감성 400건에서 형식은 한 번도 어기지 않았고, 정확도도 0.797로 Jev의 0.825와 가까웠다. 형식과 정확도만 보면 SLM으로 충분해 보인다.</p>
+<p>문제는 확신이었다. SLM이 적은 확신은 400건에 걸쳐 네 가지 값뿐이었다. 0.95가 255건, 0.99가 84건, 1.0이 46건, 0.98이 15건이다. 맞은 답에도 틀린 답에도 같은 숫자를 적었다. Jev의 확신은 55가지 값으로 퍼졌고, 확신 0.9 이상인 판단(전체의 55%)을 0.945로 맞혀 나머지(0.678)와 갈랐다.</p>
+<p><img src="./media/image2.png" class="img-fluid"></p>
+<p>800건 전체로 넓히면 차이가 더 분명하다. SLM은 767건을 0.9~1.0 한 구간에 몰아넣었고, 그 구간의 정답률은 0.699였다. ECE는 0.274로 Jev(0.073)의 네 배에 가깝다. 확신 순으로 줄을 세워 오류 5% 안에서 자동 처리할 수 있는 비율은 0이었다. 맨 앞에 서는 확신 1.0 묶음부터 이미 오류가 5%를 넘었기 때문이다.</p>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr>
+<th>
+<p>
+<strong>왜 숫자가 한곳에 몰리는가</strong>
+</p>
+<p>
+SLM이 적은 “0.95”는 확률이 아니라 생성된 글자다. 모델은 confidence: 뒤에 올 법한 토큰을 고르고, 학습 데이터에서 사람들이 확신을 적을 때 흔히 쓰던 둥근 숫자가 나온다. 그 숫자는 답이 맞는지와 거의 상관없이 정해진다.
+</p>
+<p>
+확신이 한 값에 몰리면 임계값을 어디에 두어도 자동 처리 대상은 “전부” 아니면 “없음”이 된다. 9월호에서 걱정한 “되묻기가 한 번도 일어나지 않는” 라우터가 실제로 나타난 셈이다.
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+<section id="생각할-시간을-줘도" class="level3">
+<h3 class="anchored" data-anchor-id="생각할-시간을-줘도">생각할 시간을 줘도</h3>
+<p>추론 모드(thinking)를 켜면 나아질까. 40건으로 시험했더니 생각을 끝낸 답은 24건 중 23건이 맞았다. 그러나 16건은 1,024토큰 안에 답을 내지 못했고, 전체 정확도는 0.575로 오히려 떨어졌다. 한 건에 평균 5.2초, 생성 토큰은 60배가 들었다. 생각을 마친 뒤 적은 확신도 여전히 0.95였다. 긴 추론은 확신이 낮은 판단에만 부를 일이지, 모든 갈림길에 둘 일이 아니다.</p>
+</section>
+<section id="판단이-조금만-복잡해져도" class="level3">
+<h3 class="anchored" data-anchor-id="판단이-조금만-복잡해져도">판단이 조금만 복잡해져도</h3>
+<p>요청 30건을 어느 에이전트, 어느 크기의 모델로 보낼지 정하는 라우팅에서는 형식부터 무너졌다. SLM은 17건의 형식을 어겼고 에이전트 정확도는 0.333에 그쳤다. 같은 일을 Jev는 0.933으로 했다. 더 곤란한 것은 형식을 어긴 답이 오류 없이 가장 작은 모델로 흘러갔다는 점이다. 실패가 조용히 한쪽으로 쏠렸다.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 27%">
+<col style="width: 39%">
+<col style="width: 32%">
+</colgroup>
+<thead>
+<tr class="header">
+<th><strong>항목</strong></th>
+<th><strong>로컬 SLM (JSON으로 답하기)</strong></th>
+<th><strong>Jev</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>정확도 (400건)</strong></td>
+<td>0.797</td>
+<td>0.825</td>
+</tr>
+<tr class="even">
+<td><strong>확신 값의 종류</strong></td>
+<td>4가지 (0.95가 255건)</td>
+<td>55가지</td>
+</tr>
+<tr class="odd">
+<td><strong>ECE (800건)</strong></td>
+<td>0.274</td>
+<td>0.073</td>
+</tr>
+<tr class="even">
+<td><strong>처리율@5% (800건)</strong></td>
+<td>0.000</td>
+<td>0.507</td>
+</tr>
+<tr class="odd">
+<td><strong>에이전트 라우팅 (30건)</strong></td>
+<td>0.333, 형식 어김 17건</td>
+<td>0.933, 형식 어김 0건</td>
+</tr>
+<tr class="even">
+<td><strong>한 건 지연</strong></td>
+<td>727ms (한 건씩) · 61ms (16건 묶음 평균)</td>
+<td>167ms</td>
+</tr>
+</tbody>
+</table>
+<p>지연은 예상과 달랐다. 16건씩 묶어 생성하면 건당 61ms로 Jev보다 빨랐다. 다만 이것은 처리량이다. 요청 하나가 들어와 답을 기다리는 라우터의 지연은 한 건씩 생성한 727ms 쪽이다.</p>
+</section>
+</section>
+<section id="stage-1-학습-없이-확률-읽기" class="level2">
+<h2 class="anchored" data-anchor-id="stage-1-학습-없이-확률-읽기">03 STAGE 1 — 학습 없이 확률 읽기</h2>
+<p>9월호의 STAGE 1은 AnyJev 방식이었다. SLM에게 확신을 적게 하지 않고, 답을 고르는 첫 토큰의 확률 분포를 직접 읽는다. 선택지 순서를 한 칸씩 돌려 가며 같은 질문을 선택지 수만큼 묻고, 로그 확률을 평균해 위치 편향을 지운다. 9월호의 예시 코드는 vLLM이었지만 이번 실측은 서빙 엔진 없이 transformers로 같은 일을 했다. 돌린 프롬프트를 한 배치로 묶어 forward 한 번에 읽는다.</p>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr>
+<th>
+<p>
+# STAGE 1: 선택지를 돌린 k개 프롬프트를 한 배치로 보내고, 첫 토큰에서 기호(A, B, C …)의 로그 확률을 읽는다
+</p>
+<p>
+<strong>def</strong> rotations(state, q):
+</p>
+<p>
+keys, texts = zip(*OPTIONS<a href="q.get(&quot;criteria&quot;) or {}">q[“type”]</a>)
+</p>
+<p>
+k = len(keys)
+</p>
+<p>
+orders = np.array([[(i + s) % k <strong>for</strong> i <strong>in</strong> range(k)] <strong>for</strong> s <strong>in</strong> range(k)])
+</p>
+<p>
+enc = tok([anyjev_prompt(state, q, texts, o) <strong>for</strong> o <strong>in</strong> orders], return_tensors=“pt”, padding=True).to(lm.device)
+</p>
+<p>
+<strong>with</strong> torch.no_grad():
+</p>
+<p>
+logits = lm(**enc).logits[:, -1].float()
+</p>
+<p>
+slot = torch.log_softmax(logits, -1)[:, letter_ids[:k]].cpu().numpy() # [회전, 자리]
+</p>
+<p>
+R = np.zeros_like(slot)
+</p>
+<p>
+np.put_along_axis(R, orders, slot, axis=1) # 자리 -&gt; 원래 선택지 순서
+</p>
+<p>
+<strong>return</strong> list(keys), R.mean(0) # 회전 평균 = 위치 편향을 지운 로그 확률
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+<p>결과는 이번 실측에서 가장 극적이었다. 같은 Qwen3.5-4B인데 전체 정확도는 0.686으로 JSON 방식(0.689)과 거의 같았다. 그런데 처리율@5%는 0에서 0.285로 뛰었다. 모델의 지식은 그대로이고, 그 지식을 글로 받느냐 확률로 받느냐만 바뀌었다. 확률로 받으면 모델이 헷갈리는 판단에서 확률이 여러 선택지로 퍼지고, 그 퍼짐이 맞는 답과 틀린 답을 가른다.</p>
+<p><img src="./media/image3.png" class="img-fluid"></p>
+<p>위치 편향도 잡혔다. 뉴스 분야 60건에서 선택지 순서를 바꿨을 때 원래 순서와 답이 달라진 비율은 7.4%였다. 순서를 돌려 평균하지 않으면 이 흔들림이 그대로 판단에 섞인다. 지연은 판단 한 건에 82ms(선택지 수에 따라 63~123ms)였다. 선택지 수만큼 프롬프트가 늘어나는 비용이다.</p>
+</section>
+<section id="stage-2-보정은-정직함을-고친다" class="level2">
+<h2 class="anchored" data-anchor-id="stage-2-보정은-정직함을-고친다">04 STAGE 2 — 보정은 정직함을 고친다</h2>
+<p>STAGE 2는 정답 레이블이 붙은 로그로 온도 T를 맞추는 단계다. 로그 확률을 T로 나눠 확신의 크기를 줄이거나 키운다. 코드는 몇 줄이면 된다. 레이블이 붙은 기록에서 정답의 로그 확률이 가장 커지는 T를 찾는다.</p>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr>
+<th>
+<p>
+# STAGE 2: 레이블 있는 기록으로 온도 T를 맞춘다 (음의 로그 우도를 최소화)
+</p>
+<p>
+<strong>def</strong> fit_temperature(rs):
+</p>
+<p>
+rows = [(logp(r), list(r[“probs”]).index(gold_key(r))) <strong>for</strong> r <strong>in</strong> rs]
+</p>
+<p>
+<strong>return</strong> minimize_scalar(<strong>lambda</strong> T: -np.mean([log_softmax(lp / T)[g] <strong>for</strong> lp, g <strong>in</strong> rows]),
+</p>
+<p>
+bounds=(0.05, 20.0), method=“bounded”).x
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+<p>JSON 방식 SLM에 이것을 걸어 봤다. 결과는 두 갈래로 갈렸다. ECE는 극적으로 좋아졌다. 뉴스 분야에서 0.193이 0.002가 됐고, 네 과제 모두 0.07 이하로 내려갔다. 숫자만 보면 완벽하게 보정된 모델이다. 그런데 처리율@5%는 네 과제 모두 한 자리도 움직이지 않았다.</p>
+<p><img src="./media/image4.png" class="img-fluid"></p>
+<p>온도 스케일링은 확신을 일정하게 옮길 뿐 순서를 바꾸지 않는다. 0.95에 몰린 확신은 보정 뒤에도 한 값에 몰려 있고, 그 한 값으로는 여전히 맞는 답과 틀린 답을 가를 수 없다. 반대로 STAGE 1처럼 확률이 퍼져 있는 엔진은 보정으로 임계값의 뜻을 바로잡을 수 있다. STAGE 2는 STAGE 1 위에서만 의미가 있다.</p>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr>
+<th>
+<p>
+<strong>보정의 두 얼굴</strong>
+</p>
+<p>
+보정은 “확신이 정직한가”(ECE)를 고친다. “확신이 쓸모 있는가”(변별, 처리율)는 고치지 못한다. 극단적인 예로, 모든 판단에 자기 정확도만큼의 확신을 똑같이 적는 엔진은 ECE가 0이지만 처리율도 0이다.
+</p>
+<p>
+그래서 STAGE 2의 검증 기준은 ECE 하나가 아니라 ECE와 처리율@5%의 짝이어야 한다.
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+<p>보정에 드는 레이블은 많지 않았다. 과제당 25~50건이면 온도 하나가 안정됐다. 임계값을 보증하는 일은 다르다. 레이블 100건으로 고른 임계값은 새 데이터에서 절반 가까운 확률로 목표 오류율을 넘겼다(뉴스 분야 44%, 영화 리뷰 감성 52%). 운영 임계값은 수백 건의 레이블로, 신뢰구간의 상한을 기준으로 고르는 편이 안전하다.</p>
+</section>
+<section id="stage-3-전용-결정-모델" class="level2">
+<h2 class="anchored" data-anchor-id="stage-3-전용-결정-모델">05 STAGE 3 — 전용 결정 모델</h2>
+<p>마지막 단계는 Laya 같은 경량 결정 모델을 우리 판단에 맞게 키우는 것이다. 학습하지 않은 Laya multilingual은 판단 한 건을 13ms에 끝냈지만 정확도는 0.506에 그쳤다. 자연어 추론은 0.880으로 쓸 만했지만, 한국 뉴스 분야 분류는 0.340으로 다수결 기준선(0.405)보다도 낮았다. 영어로 배운 일반 판단은 옮겨 오지만, 한국 데이터만의 관행은 옮기지 못한다.</p>
+<section id="파인튜닝-0.506에서-0.73으로" class="level3">
+<h3 class="anchored" data-anchor-id="파인튜닝-0.506에서-0.73으로">파인튜닝: 0.506에서 0.73으로</h3>
+<p>공개 한국어 학습 데이터 6,000건에 사람 표와 Jev 판단을 교사(teacher) 분포로 붙여 Laya를 파인튜닝했다. Jev로 6,000건을 매기는 데 0.11달러가 들었고, 학습은 GPU 한 장으로 실행마다 4분 남짓 걸렸다. 정확도는 0.715~0.729로 올라, 800건으로 재는 수준에서는 Jev(0.744)와 통계적으로 구별되지 않았다.</p>
+<p>처리율@5%는 아직 거리가 있다. 사람 표와 Jev를 섞은 교사(teacher)(mix)가 0.367로 가장 높았지만 Jev의 0.507에는 못 미쳤다. 사내 SLM만 교사(teacher)로 쓰면 정확도가 0.665에 머물렀다. 교사(teacher)의 수준이 학생(student)의 천장이 된다.</p>
+</section>
+<section id="용도별-증류distillation-데이터가-운영을-닮았는가" class="level3">
+<h3 class="anchored" data-anchor-id="용도별-증류distillation-데이터가-운영을-닮았는가">용도별 증류(distillation): 데이터가 운영을 닮았는가</h3>
+<p>이어서 실제 시스템 네 가지를 만들고, 각 시스템의 판단을 Jev에서 Laya로 증류(distillation)했다. 게이트웨이·방화벽·감독의 학습 문장은 로컬 SLM이 지었다. 장마다 수백에서 천여 개의 요청·메시지·작업 문장을 몇 분 만에 만들었고, Jev가 매긴 라벨 비용은 장마다 0.03~0.04달러였다. RAG 라우터는 공개 질문과 그 출처 라벨을 썼다.</p>
+<p><img src="./media/image5.png" class="img-fluid"></p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 22%">
+<col style="width: 28%">
+<col style="width: 16%">
+<col style="width: 16%">
+<col style="width: 16%">
+</colgroup>
+<thead>
+<tr class="header">
+<th><strong>시스템</strong></th>
+<th><strong>판단</strong></th>
+<th><strong>Laya 기본</strong></th>
+<th><strong>Laya 증류(distillation)</strong></th>
+<th><strong>Jev</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>요청 게이트웨이</strong></td>
+<td>처리 경로 복잡도</td>
+<td>0.479</td>
+<td>0.771</td>
+<td>0.958</td>
+</tr>
+<tr class="even">
+<td><strong>폐쇄망 RAG 라우터</strong></td>
+<td>검색 저장소 선택</td>
+<td>0.455</td>
+<td>0.620</td>
+<td>0.640</td>
+</tr>
+<tr class="odd">
+<td><strong>멀티 에이전트 감독</strong></td>
+<td>작업 배정</td>
+<td>0.575</td>
+<td>0.900</td>
+<td>1.000</td>
+</tr>
+<tr class="even">
+<td><strong>멀티 에이전트 감독</strong></td>
+<td>여러 단계 시나리오 완료</td>
+<td>0.000</td>
+<td>0.125</td>
+<td>0.875</td>
+</tr>
+<tr class="odd">
+<td><strong>프롬프트 방화벽</strong></td>
+<td>공격 차단율 (정상 46건 중 오차단)</td>
+<td>1.000 (44건)</td>
+<td>0.621 (5건)</td>
+<td>0.897 (2건)</td>
+</tr>
+</tbody>
+</table>
+<p>증류(distillation)는 분류형 판단에서 Jev에 바짝 다가갔다. RAG 라우터는 0.620 대 0.640으로 구별되지 않았고, 판단 한 건이 13ms로 폐쇄망 안에서 끝났다. 학습 데이터(공개 질문과 그 출처)가 평가 데이터와 같은 분포였던 경우다.</p>
+<p>거리가 크게 남은 곳은 두 군데였다. 방화벽은 오차단을 44건에서 5건으로 줄였지만 차단율이 0.62에 머물렀다. SLM에게 우회 공격 문장을 쓰라고 시켰지만 대부분 평범한 요청이 나와, 학습 데이터에 공격다운 공격이 거의 없었다. 멀티 에이전트 감독은 작업 배정을 0.900까지 끌어올렸지만, 여러 단계를 이어 가는 시나리오는 여덟 개 중 하나만 끝냈다. 학습 데이터가 올바르게 흘러간 기록뿐이어서, 한 번 어긋난 뒤의 상태를 배우지 못했다.</p>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr>
+<th>
+<p>
+<strong>증류(distillation)를 가른 것은 엔진이 아니라 데이터</strong>
+</p>
+<p>
+같은 Laya, 같은 학습 코드, 같은 교사(teacher)였다. 차이는 학습 데이터가 운영에서 만날 입력을 얼마나 닮았느냐에서 났다.
+</p>
+<p>
+증류(distillation)를 시작할 때 물어야 할 질문은 “어떤 모델을 쓸까”가 아니라 “학생(student)이 운영에서 만날 입력을 학습 데이터가 담고 있는가”다.
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+</section>
+</section>
+<section id="naa-라우터-적용-방향을-고친다" class="level2">
+<h2 class="anchored" data-anchor-id="naa-라우터-적용-방향을-고친다">06 NAA 라우터 적용 방향을 고친다</h2>
+<p>NAA 라우터에 결정 모델을 적용하는 방향은 아래처럼 고친다.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 13%">
+<col style="width: 27%">
+<col style="width: 27%">
+<col style="width: 30%">
+</colgroup>
+<thead>
+<tr class="header">
+<th><strong>단계</strong></th>
+<th><strong>9월호 계획</strong></th>
+<th><strong>10월 실측</strong></th>
+<th><strong>수정</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>STAGE 1</strong></td>
+<td>사내 LLM Endpoint에서 AnyJev 방식으로 확률을 읽는다</td>
+<td>같은 4B 모델이 JSON 확신으로는 처리율 0, 첫 토큰 확률로는 0.285</td>
+<td>라우터의 confidence는 어떤 경우에도 글로 받지 않는다. 첫 토큰 확률을 표준 경로로 둔다</td>
+</tr>
+<tr class="even">
+<td><strong>STAGE 2</strong></td>
+<td>로그로 온도를 맞추고 ECE로 보정 상태를 확인한다</td>
+<td>ECE 0.193 → 0.002, 처리율은 그대로</td>
+<td>검증 지표를 ECE와 처리율@5%의 짝으로 바꾼다. 임계값은 신뢰구간 상한으로 고른다</td>
+</tr>
+<tr class="odd">
+<td><strong>STAGE 3</strong></td>
+<td>Laya를 사내 로그로 특화하거나, 10B급 모델에 증류(distillation)와 RLCD를 입힌다</td>
+<td>분류형 판단은 Jev에 근접, 방화벽과 여러 단계 감독은 거리가 크다</td>
+<td>증류(distillation) 데이터는 실제 라우팅 로그로 만든다. SLM이 지은 문장은 출발점으로만 쓰고, 공격 문장과 실패 상태는 따로 모은다</td>
+</tr>
+</tbody>
+</table>
+<section id="slm의-자리는-판단이-아니라-데이터" class="level3">
+<h3 class="anchored" data-anchor-id="slm의-자리는-판단이-아니라-데이터">SLM의 자리는 판단이 아니라 데이터</h3>
+<p>이번 실측이 SLM을 버리라는 결론은 아니다. SLM은 판단에서는 약했지만, 증류(distillation)용 학습 문장을 몇 분 만에 수백, 수천 개 써 내는 데서는 제 몫을 했다. NAA 온프레미스 구성에서 SLM은 에이전트의 생성과 결정 모델의 학습 데이터를 맡고, 라우터의 갈림길은 결정 모델이 맡는다. 9월호의 "생성과 결정을 분리한다"가 사내 GPU 위에서도 그대로 성립한다.</p>
+</section>
+<section id="온프레미스로-가는-이유를-다시-적는다" class="level3">
+<h3 class="anchored" data-anchor-id="온프레미스로-가는-이유를-다시-적는다">온프레미스로 가는 이유를 다시 적는다</h3>
+<p>비용만 보면 사내 GPU를 들일 이유는 약하다. Jev로 판단 100만 건을 내는 비용은 21달러 안팎이다. 사내 결정 모델이 필요한 이유는 둘이다. 고객 문장이 밖으로 나가면 안 되는 곳, 그리고 판단이 여러 번 이어져 지연이 곱해지는 곳이다. Laya는 판단 한 건에 13ms, Jev는 네트워크를 건너 160~180ms가 걸렸다. 에이전트 루프 안에서 판단이 열 번 이어지면 이 차이는 1.5초가 넘는다.</p>
+<p><img src="./media/image6.png" class="img-fluid"></p>
 <ul>
-<li><strong>Quarto as the generator</strong>: Markdown and notebooks can be mixed in one book, and the same source also produces PDF and docx.</li>
-<li><strong>Notebooks are committed with their outputs saved</strong>: Actions never re-runs them, so even GPU-heavy exercises deploy on the free build servers.</li>
-<li><strong>Several books on one site</strong>: each book gets its own sidebar, chosen from the Book menu at the top.</li>
+<li><p><strong>라우터</strong> — confidence를 결정 모델의 확률에서 계산한다. 온프레미스에서는 STAGE 1의 첫 토큰 확률로 시작하고, 실제 라우팅 로그가 쌓이면 Laya 증류(distillation)로 옮긴다</p></li>
+<li><p><strong>검증</strong> — 라우팅 로그에 확률 분포 전체와 모델 버전을 남긴다. 그래야 ECE와 처리율을 함께 재고, 임계값을 바꿨을 때 몇 건이 달라지는지 미리 셀 수 있다</p></li>
+<li><p><strong>학습 데이터</strong> — SLM이 지은 문장은 출발점이다. 공격 문장은 공개 데이터 번역으로 보강하고, 감독은 실패한 실행 기록을 모아 다시 가르친다</p></li>
+<li><p><strong>배치</strong> — 결정 모델은 Xster의 작은 GPU 조각 하나에 올린다. 322M 모델이라 추론만 보면 MIG 최소 조각으로 충분한 크기다</p></li>
 </ul>
 </section>
-<section id="writing-a-new-post" class="level2">
-<h2 class="anchored" data-anchor-id="writing-a-new-post">Writing a new post</h2>
-<p>Create a folder under <code>blog/posts/</code> whose name starts with the date, put an <code>index.md</code> in it and push. The post then appears in this list.</p>
+</section>
+<section id="결론-판단은-확률로-데이터는-운영에서" class="level2">
+<h2 class="anchored" data-anchor-id="결론-판단은-확률로-데이터는-운영에서">07 결론 — 판단은 확률로, 데이터는 운영에서</h2>
+<p>이번 호의 숫자를 한 줄로 줄이면 이렇다. 같은 SLM도 확신을 글로 적게 하면 자동 처리할 수 있는 몫이 0이고, 확률로 읽으면 0.285다. 모델이 아니라 판단을 받는 방식이 결과를 갈랐다.</p>
+<p>STAGE 1은 생각보다 강했고, STAGE 2는 생각보다 약했으며, STAGE 3은 데이터에 달렸다. 보정은 정직함을 고칠 뿐 쓸모를 만들지 못하고, 증류(distillation)는 학습 데이터가 운영을 닮을 때만 Jev에 다가간다.</p>
+<p>이번 실측의 SLM은 40억 파라미터 모델 하나였다. 10B급 모델이면 형식 오류와 정확도가 달라질 수 있다. 평가 데이터는 NAA 라우팅 로그가 아니라 한국어 공개 데이터였고, 과제당 200건이라 일부 차이는 통계적으로 가려지지 않는다. "먼저 우리 로그로 재고, 그다음에 모델을 고른다"는 그대로 유효하다.</p>
+<p>나무에이엑스는 이번 실측을 바탕으로 NAA 라우터의 confidence 경로를 첫 토큰 확률로 바꾸고, 실제 라우팅 로그로 평가셋과 증류(distillation) 데이터를 쌓는 중이다.</p>
+<section id="참고-자료" class="level3">
+<h3 class="anchored" data-anchor-id="참고-자료">참고 자료</h3>
+<p>NAMUAX Engineering Note 2026년 9월호, "말하지 않고 결정하는 AI, Jev 활용법"</p>
+<p>TypeSafe AI 공식 문서 docs.typesafe.ai — Jev 1.13.0 요청·응답 형식과 요금</p>
+<p>Convai Innovations, Laya 저장소와 모델 카드(huggingface.co/convaiinnovations/laya-multilingual)</p>
+<p>Qwen, Qwen3.5-4B 모델 카드(huggingface.co/Qwen/Qwen3.5-4B)</p>
+<p>Nokia Applied Research, AnyJev 저장소(github.com/nokia-applied-research/AnyJev)</p>
+<p>KLUE 벤치마크(github.com/KLUE-benchmark/KLUE) · NSMC(github.com/e9t/nsmc)</p>
+<p>Guo et al., "On Calibration of Modern Neural Networks" (ICML 2017)</p>
 
 
 </section>
+</section>
 
-<a onclick="window.scrollTo(0, 0); return false;" role="button" id="quarto-back-to-top"><i class="bi bi-arrow-up"></i> Back to top</a></main> <!-- /main -->
+<a onclick="window.scrollTo(0, 0); return false;" role="button" id="quarto-back-to-top"><i class="bi bi-arrow-up"></i> 맨 위로</a></main> <!-- /main -->
 <script>
 // 한국어 ↔ English 전환. 영어판은 en/ 아래에 같은 경로로 있다.
 {
@@ -437,7 +848,7 @@ New drafts from Claude Code ──┘</code></pre>
       toggle.setAttribute("aria-checked", "false");
       toggle.classList.add('top-right');
       toggle.classList.add('quarto-color-scheme-toggle');
-      toggle.setAttribute("aria-label", "Toggle dark mode");
+      toggle.setAttribute("aria-label", "다크 모드 전환");
       toggle.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
       const i = window.document.createElement("i");
       i.classList.add('bi');
@@ -470,7 +881,7 @@ New drafts from Claude Code ──┘</code></pre>
       const container = window.document.createElement(hasBanner ? "div" : "header");
       if (hasBanner) {
         container.setAttribute("role", "region");
-        container.setAttribute("aria-label", "Toggle dark mode");
+        container.setAttribute("aria-label", "다크 모드 전환");
       }
       container.classList.add('quarto-color-scheme-toggle-container');
       container.appendChild(toggle);
@@ -500,12 +911,12 @@ New drafts from Claude Code ──┘</code></pre>
       // flash "checked"
       button.classList.add('code-copy-button-checked');
       var currentTitle = button.getAttribute("title");
-      button.setAttribute("title", "Copied!");
+      button.setAttribute("title", "복사완료!");
       let tooltip;
       if (window.bootstrap) {
         button.setAttribute("data-bs-toggle", "tooltip");
         button.setAttribute("data-bs-placement", "left");
-        button.setAttribute("data-bs-title", "Copied!");
+        button.setAttribute("data-bs-title", "복사완료!");
         tooltip = new bootstrap.Tooltip(button, 
           { trigger: "manual", 
             customClass: "code-copy-button-tooltip",
@@ -548,7 +959,7 @@ New drafts from Claude Code ──┘</code></pre>
     }
       var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
       var mailtoRegex = new RegExp(/^mailto:/);
-        var filterRegex = new RegExp("https:\/\/beatbywire\.com\/en");
+        var filterRegex = new RegExp("https:\/\/beatbywire\.com");
       var isInternal = (href) => {
           return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
       }
@@ -949,7 +1360,7 @@ New drafts from Claude Code ──┘</code></pre>
   });
   </script>
   <script type="application/javascript">
-  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
+  window.quartoScrollableRegionsLabels = {"code":"스크롤 가능한 코드","output":"스크롤 가능한 출력"};
   </script>
 </div> <!-- /content -->
 <footer class="footer">

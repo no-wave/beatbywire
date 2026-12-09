@@ -1,16 +1,22 @@
 [
   {
-    "listing": "/blog/index.html",
+    "listing": "/index.html",
     "items": [
-      "/blog/posts/2026-12-07-book-web-publishing/index.html",
-      "/blog/posts/2026-11-20-mujoco-static-friction/index.html"
+      "/blog/posts/2026-12-10-hvme-causal/index.html",
+      "/blog/posts/2026-12-09-llmd-routing/index.html",
+      "/blog/posts/2026-12-08-xster-enterprise/index.html",
+      "/blog/posts/2026-12-07-laya-anyjev-onpremise/index.html",
+      "/blog/posts/2026-12-06-efficient-ai/index.html"
     ]
   },
   {
-    "listing": "/index.html",
+    "listing": "/blog/index.html",
     "items": [
-      "/blog/posts/2026-12-07-book-web-publishing/index.html",
-      "/blog/posts/2026-11-20-mujoco-static-friction/index.html"
+      "/blog/posts/2026-12-10-hvme-causal/index.html",
+      "/blog/posts/2026-12-09-llmd-routing/index.html",
+      "/blog/posts/2026-12-08-xster-enterprise/index.html",
+      "/blog/posts/2026-12-07-laya-anyjev-onpremise/index.html",
+      "/blog/posts/2026-12-06-efficient-ai/index.html"
     ]
   }
 ]

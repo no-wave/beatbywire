@@ -44,141 +44,104 @@
     ]
   },
   {
-    "objectID": "blog/posts/2026-11-20-mujoco-static-friction/index.html",
-    "href": "blog/posts/2026-11-20-mujoco-static-friction/index.html",
-    "title": "MuJoCo에는 정지 마찰이 없다",
+    "objectID": "blog/posts/2026-12-09-llmd-routing/index.html",
+    "href": "blog/posts/2026-12-09-llmd-routing/index.html",
+    "title": "llm-d: GPU를 늘리기 전에 라우터부터",
     "section": "",
-    "text": "Sim2Real 책 2장을 쓰다가 확인한 사실이다. MuJoCo의 접촉 모델에는 정지 마찰이 없다.\n\n\n\n가한 힘 (마찰 한계 대비)\n5초 동안 이동 거리\n\n\n\n\n20%\n3.06 mm\n\n\n80%\n42.4 mm\n\n\n\n현실이라면 둘 다 0이어야 한다. 물체를 쥐고 가만히 있는 동작이나 부품을 끼우고 손을 떼는 동작이 시뮬에서 조용히 무너진다면 이것부터 의심해 볼 만하다.\n자세한 실험은 2장 엔진은 무엇을 근사하는가에 있다.\n\n\n\n 맨 위로"
+    "text": "생성형 AI 서비스를 운영하다 보면 사용자가 늘어날 때마다 같은 고민에 부딪힙니다. 응답이 느려지기 시작하면 가장 먼저 떠오르는 해법은 GPU 를 더 들이는 것입니다. 하지만 GPU 는 비싸고, 들여오는 데 시간도 걸립니다. 그래서 질문을 조금 바꿔 보았습니다. 지금 가진 GPU 로 더 많은 요청을 감당할 방법은 없을까?\n쿠버테니스 기반의 분산 추론 스택 llm-d 1.0 을 GPU 서버 한 대에 올리고, 많은 기업이 쓰는 vLLM 단독 배치, 즉 vLLM 서버 여러 개를 쿠버네티스의 일반 Service 뒤에 두는 구성과 나란히 놓고 측정했습니다. 같은 GPU, 같은 모델, 같은 부하에서 요청을 나누는 방식만 바꿨을 때 결과가 얼마나 달라지는지가 이번 측정의 핵심입니다.\n결론부터 말씀드리면, GPU 를 한 장도 늘리지 않고 라우터만 바꿨는데 품질 기준을 지킨 처리량(굿풋)이 46% 늘었습니다. 동시에 이번 환경에서는 오히려 손해였던 기능도 있었습니다. 어떤 조건에서 효과가 없는지 아는 것도 도입을 판단하는 데 똑같이 중요하기 때문에, 그 결과도 감추지 않고 함께 담았습니다.\n\n\n\n\n\n\n\n\n\n\n\n+46%\n\n\n굿풋 최고치\n\n\n2.81 → 4.09 req/s\n\n\n\n\n+31%\n\n\n출력 처리량 천장\n\n\n3080 → 4030 토큰/s\n\n\n\n\n0.23초\n\n\n4.5 QPS TTFT 중앙값\n\n\nvLLM 단독은 32.9초\n\n\n\n\n83%\n\n\n접두사 캐시 적중률\n\n\nvLLM 단독은 53%\n\n\n\n\n\n같은 GPU 4장 · 같은 모델 · 같은 부하에서 vLLM 단독 대비 llm-d 기본 라우팅\n\n\n\n\n\n\n\n\nAI부문 사내 실측 환경\n\n\n측정은 NVIDIA H200 NVL 네 장(장당 141 GB)을 단 서버 한 대에서 진행했습니다. 이 서버는 GPU 사이에 NVLink 가 없고 RDMA 도 없어 GPU 간 통신이 모두 PCIe 를 거칩니다. 이 조건은 뒤에서 일부 기능의 결과를 해석할 때 중요한 단서가 됩니다.\n\n\n소프트웨어는 llm-d 1.0(EPP 1.0.0), vLLM 0.31.0, k3s v1.37.2, NVIDIA GPU Operator v26.7.2, Gateway API Inference Extension v1.6.2 를 썼고, 모델은 Qwen3-32B-FP8 을 두 개의 레플리카(TP2)로 나눠 올렸습니다. MoE 비교에만 Qwen3-30B-A3B 를 썼습니다.\n\n\n워크로드는 llm-d 가 공개한 벤치마크(Prism)의 야간 측정과 같게 맞췄습니다. 요청 하나는 150종 가운데 하나인 6000 토큰 시스템 프롬프트와 1200 토큰 질문으로 이루어지고 1000 토큰을 출력합니다. 부하는 초당 1건에서 9건까지 12단계로 올리며 단계마다 5분씩 걸었습니다.\n\n\n이 글에서 가장 중요하게 보는 지표는 굿풋입니다. 첫 토큰이 2초 안에 나오고 이후 토큰이 100 ms 안에 이어진 요청만 세어, 초당 몇 건을 처리했는지를 봅니다. 처리량이 높아도 응답이 늦으면 사용자에게는 의미가 없기 때문입니다.\n\n\n\n\n\n01 왜 일반 Service 로는 부족한가\n일반적인 웹 요청은 짧고, 이전 요청의 기억을 들고 있을 필요가 없습니다. 그래서 쿠버네티스 Service 처럼 요청을 서버 여러 대에 고르게 나누기만 해도 충분히 잘 동작합니다. LLM 요청은 사정이 다릅니다. 요청마다 길이와 처리 시간이 크게 다르고, 서버는 앞서 읽은 문맥을 GPU 메모리에 KV 캐시라는 형태로 쌓아 둡니다. 같은 시스템 프롬프트를 이미 읽어 둔 서버로 요청을 보내면 그 부분을 다시 계산하지 않아도 되지만, Service 는 이런 사정을 알지 못한 채 연결을 무작위로 나눕니다.\n그 결과 같은 프롬프트를 서버마다 따로 계산하게 되고, 캐시 자리가 모자라면 이미 처리 중이던 요청을 밀어내고 다시 계산하는 일까지 겹칩니다. llm-d 는 바로 이 지점을 겨냥해, 요청 내용과 서버 상태를 함께 보고 보낼 곳을 고르는 라우터를 앞에 둡니다. 기본 라우팅(optimized-baseline)은 요청의 앞부분이 이미 캐시에 남아 있는 서버를 먼저 후보로 고르고, 그 가운데 처리 중인 작업이 가장 적은 서버로 요청을 보냅니다. GPU 와 vLLM 설정은 그대로 두고 요청을 고르는 방식만 바꾼 것입니다.\n아래 그림은 이번 측정에서 비교한 세 가지 서빙 방식과 각각의 대표 수치를 한눈에 보여 줍니다.\n\n\n\n같은 GPU 네 장, 세 가지 서빙 방식의 대표 수치\n\n\n그림 1 같은 GPU 네 장, 세 가지 서빙 방식의 대표 수치\n02 라우터만 바꿨을 때 생긴 변화\n부하가 여유로운 초당 3건에서는 두 구성의 굿풋이 거의 같습니다. 그래도 사용자가 체감하는 속도에는 이미 차이가 있어서, llm-d 쪽의 첫 토큰 대기 시간(TTFT)은 3분의 1 이하, 토큰이 이어져 나오는 간격(TPOT)은 절반 수준이었습니다. 진짜 차이는 부하가 높아질 때 드러났습니다. 아래 표는 부하 단계별로 두 구성을 나란히 놓은 것입니다.\n\n\n\n\n\n\n\n\n\n\n\n목표 부하\n구성\n출력 토큰/s\nTTFT 중앙값 / p99\nTPOT 중앙값\n굿풋(SLO 충족률)\n\n\n\n\n3 QPS\nvLLM 단독\n2789\n606 ms / 1.86 s\n48.6 ms\n2.81 (93%)\n\n\n3 QPS\nllm-d\n2680\n177 ms / 0.68 s\n24.8 ms\n2.73 (94%)\n\n\n4 QPS\nvLLM 단독\n3043\n11.1 s / 56.7 s\n99.1 ms\n1.14 (29%)\n\n\n4 QPS\nllm-d\n3473\n212 ms / 0.77 s\n41.4 ms\n3.58 (92%)\n\n\n4.5 QPS\nvLLM 단독\n3080\n32.9 s / 108.1 s\n101.1 ms\n0.81 (18%)\n\n\n4.5 QPS\nllm-d\n3854\n233 ms / 0.78 s\n46.8 ms\n4.09 (92%)\n\n\n\n초당 4건이 되자 vLLM 단독 구성은 첫 토큰을 받기까지 평균 11초가 걸렸고, 품질 기준을 지킨 요청은 29% 에 그쳤습니다. 초당 4.5건에서는 그 비율이 18% 까지 떨어졌습니다. 같은 부하에서 llm-d 는 첫 토큰 시간을 0.2초대로 유지하면서 요청의 92% 를 기준 안에서 처리했습니다. 다시 말해 서비스가 무너지기 시작하는 지점이 초당 3~4건에서 5~6건으로 뒤로 밀려난 것입니다. 그림 2는 이 변화를 부하 전 구간에 걸쳐 보여 줍니다.\n\n\n\n목표 부하별 TTFT 중앙값(왼쪽, 로그 축)과 출력 처리량(오른쪽). 빨강 vLLM 단독, 파랑·초록 llm-d 기본 라우팅(기본값·보정값)\n\n\n그림 2 목표 부하별 TTFT 중앙값(왼쪽, 로그 축)과 출력 처리량(오른쪽). 빨강 vLLM 단독, 파랑·초록 llm-d 기본 라우팅(기본값·보정값)\n성능 향상의 원천은 캐시 적중률입니다\n요청을 무작위로 나누면 서버마다 150종의 시스템 프롬프트를 모두 캐시에 들고 있어야 하지만, GPU 메모리에는 그만한 여유가 없습니다. llm-d 는 같은 프롬프트를 쓰는 요청을 같은 서버로 모아, 캐시에서 앞부분을 바로 찾아내는 비율을 53% 에서 83% 로 끌어올렸습니다. 이 워크로드에서 요청 7200 토큰 가운데 6000 토큰이 공유 프롬프트이므로, 83% 는 사실상 도달할 수 있는 최댓값입니다.\n이 현상은 이번 서버에만 해당하는 이야기가 아닙니다. llm-d 가 H100 여덟 장으로 공개한 같은 측정에서도, 일반 Service 는 초당 7건부터 첫 토큰 시간이 4초를 넘긴 반면 llm-d 기본 라우팅은 초당 8건까지 0.17초를 지켰습니다. 하드웨어 규모와 관계없이, 요청의 앞부분을 공유하는 서비스라면 라우팅만으로 감당할 수 있는 부하가 커진다는 뜻입니다. 그림 3은 기준선이 이미 무너진 초당 5건에서 사용자가 실제로 겪는 대기 시간의 차이를 보여 줍니다.\n\n\n\n기준선이 무너진 5 QPS 에서의 TTFT 중앙값(초, 로그 축). vLLM 단독 67.6초, llm-d 계열은 0.3~0.5초\n\n\n그림 3 기준선이 무너진 5 QPS 에서의 TTFT 중앙값(초, 로그 축). vLLM 단독 67.6초, llm-d 계열은 0.3~0.5초\n03 어떤 기능이 실제로 효과가 있었나\nllm-d 에는 기본 라우팅 말고도 더 정교한 라우팅, KV 캐시를 CPU 메모리로 넓히는 기능, 프롬프트 처리와 토큰 생성을 다른 GPU 로 나누는 기능 등 여러 선택지가 있습니다. 같은 조건에서 이 기능들을 하나씩 켜 보았습니다. 아래 표의 기준선 대비 칸은 vLLM 단독(굿풋 2.81, 초당 3080 토큰)과 견준 비율입니다. 각 설정을 한 번씩 측정했기 때문에, 몇 % 정도의 차이는 측정 오차 범위 안에 있을 수 있다는 점을 함께 고려해 주시기 바랍니다.\n\n\n\n\n\n\n\n\n\n\n구성\n최대 출력 토큰/s\n굿풋 최고 (QPS)\n기준선 대비 굿풋 / 토큰\n5 QPS TTFT 중앙값\n\n\n\n\nvLLM 단독 (기준선)\n3080\n2.81 (3)\n기준\n67.6 s\n\n\nllm-d 기본 라우팅\n4030\n4.09 (4.5)\n+46% / +31%\n368 ms\n\n\n기본 라우팅 + 하드웨어 보정\n4081\n4.23 (4.5)\n+51% / +32%\n366 ms\n\n\n정밀 접두사 색인 라우팅\n4168\n4.37 (4.5)\n+56% / +35%\n445 ms\n\n\n예측 지연 라우팅\n3979\n4.34 (4.5)\n+54% / +29%\n340 ms\n\n\n흐름 제어 (문턱 99)\n3347\n2.78 (3)\n-1% / +9%\n45.8 s\n\n\nCPU KV 오프로드 (vLLM 내장)\n3557\n3.23 (4)\n+15% / +15%\n64.6 s\n\n\nCPU KV 오프로드 (LMCache)\n4161\n4.25 (5)\n+51% / +35%\n318 ms\n\n\n토큰 인지 CPU 층\n4124\n4.27 (4.5)\n+52% / +34%\n680 ms\n\n\n피어 간 KV 공유\n4264\n3.98 (4.5)\n+42% / +38%\n2.19 s\n\n\n프리필·디코드 분리 (2P1D)\n93\n0\n—\n184.5 s\n\n\n\n\n\n\n구성별 최대 출력 토큰/s 와 굿풋 최고치. 점선이 vLLM 단독 기준선. 굿풋 0 인 프리필·디코드 분리는 생략\n\n\n그림 4 구성별 최대 출력 토큰/s 와 굿풋 최고치. 점선이 vLLM 단독 기준선. 굿풋 0 인 프리필·디코드 분리는 생략\n결과는 크게 세 갈래로 나뉩니다. 먼저 성능 향상의 대부분은 라우팅에서 나왔습니다. 기본 라우팅에 하드웨어 보정, 정밀 색인, 예측 지연까지 라우팅 계열 기능은 모두 굿풋 4.1~4.4 사이에 모였고, 서로의 차이는 한 번의 측정으로 우열을 가리기 어려울 만큼 작았습니다. 기본 라우팅만으로도 얻을 수 있는 이득의 대부분을 얻는다는 뜻입니다.\n다음으로 LMCache 오프로드와 토큰 인지 CPU 층처럼 KV 캐시를 넓히는 기능은 라우팅과 비슷한 수준을 유지했지만 그 위로 더 끌어올리지는 못했습니다. 이번 워크로드는 라우팅만으로 캐시 적중률이 이미 상한에 가까웠기 때문에, 캐시를 더 넓혀도 얻을 것이 많지 않았던 것으로 보입니다.\n마지막으로 KV 캐시를 GPU 밖으로 옮기는 기능은 이 서버에서 오히려 손해였습니다. vLLM 내장 CPU 오프로드는 굿풋이 3.23 에 머물렀고, 프리필·디코드 분리는 0 이었습니다. 분리 구성에서 토큰 생성만 맡은 GPU 는 토큰 간격이 11.4 ms 로 표에서 가장 빨랐으니 분리의 장점 자체는 분명히 드러났습니다. 문제는 캐시를 옮기는 비용이었습니다. RDMA 가 없어 캐시가 호스트 메모리와 TCP 를 거쳐 이동했고, 요청 하나당 약 6.5초가 걸려 첫 토큰까지 수 분이 걸렸습니다. 이때의 실효 대역폭은 초당 0.29 GB 로 PCIe 이론값의 0.5% 에 불과했습니다. 이런 기능들은 고속 인터커넥트를 전제로 설계된 만큼, 도입 전에 하드웨어 연결부터 확인하는 것이 순서입니다.\n04 MoE 모델은 전문가 병렬로 배치할 때 빨랐습니다\n최근 많이 쓰이는 전문가 혼합(MoE) 모델에 대해서도 배치 방식을 비교했습니다. Qwen3-30B-A3B 모델을 같은 GPU 네 장에 올리면서, 네 장을 하나로 묶는 텐서 병렬(TP4)과 GPU 마다 어텐션을 따로 돌리고 전문가 층만 나눠 맡는 데이터·전문가 병렬(DP4/EP4)을 같은 부하로 견줬습니다.\n\n\n\n\n\n\n\n\n\n\n구성\n최대 출력 토큰/s\n최대 처리 요청/s\n굿풋 최고\n3 QPS TTFT / TPOT\n\n\n\n\nTP4\n6230\n5.91\n6.84\n471 ms / 172.8 ms\n\n\nDP4/EP4\n8936\n8.36\n8.74\n70 ms / 15.2 ms\n\n\n\n전문가 병렬 배치는 출력 처리량이 43%, 처리 요청이 41%, 굿풋이 28% 높았고, 측정한 최고 부하인 초당 9건까지 품질 기준을 벗어나지 않았습니다. 텐서 병렬은 모델의 층마다 네 GPU 가 계산 결과를 합쳐야 하는데, NVLink 가 없는 서버에서는 이 통신이 모두 PCIe 를 거치면서 큰 부담이 됩니다. 전문가 병렬은 통신이 전문가 층에서만 일어나므로 이 비용이 훨씬 작습니다. MoE 모델을 서빙하신다면 텐서 병렬로 묶기 전에 전문가 병렬 배치를 먼저 시험해 보시기를 권합니다.\n05 운영 기능은 설정값이 성패를 가릅니다\n실제 서비스에서는 성능만큼이나 안정적인 운영이 중요합니다. 그래서 고객군이 나뉜 상황, 부하가 계단처럼 오르는 상황, 대화형 요청과 배치 작업이 섞인 상황, 서비스 중 업데이트 같은 운영 시나리오도 따로 측정했습니다. 시나리오마다 부하와 지표가 달라 앞의 표와 직접 견줄 수는 없습니다.\n\n\n\n\n\n\n\n\n시나리오\n비교\n결과\n\n\n\n\n두 고객군(프리미엄·일반) 동시 부하\n우선순위 대기열만 / 진행 중 요청 퇴출 추가\n프리미엄 TTFT 중앙값 14.8~19.1초 → 1.47초. 대가로 일반 요청 768건이 생성 도중 중단\n\n\n계단형 부하 자동 확장 (1→4 레플리카)\n확장 대기 300초 / 0초\n4 레플리카 가동 539초 → 256초, 시간 초과 1309건 → 117건. TTFT 2초를 지킨 요청 수는 비슷\n\n\n대화형 + 배치 작업 공존\n보호 없음 / 퇴출 / 우선순위 유보\n대화형 SLO 충족 0% → 83% → 98%. 유보 방식이 배치 처리량도 가장 높음(초당 1966 토큰)\n\n\n서비스 중 모델 서버 롤링 업데이트\n우아한 종료 없음 / 있음\n요청 1800개 중 유실 3 → 0\n\n\n에이전트 다중 턴 (동시 세션 128)\n선착순 / 턴 우선순위\n처리 요청 +12%. 공개 가이드가 보고한 +150% 에는 미치지 못함\n\n\n\n이 결과에서 눈여겨볼 점은 같은 기능이라도 설정값에 따라 결과가 크게 달라진다는 것입니다. 흐름 제어 기능은 튜닝 도구가 제안한 동시 처리 한도(99)가 GPU 가 실제로 감당할 수 있는 수준(서버당 약 150)보다 낮게 잡히는 바람에, GPU 를 놀려 둔 채 요청을 대기열에 묶어 두었습니다. 자동 확장은 확장 결정을 280초나 앞당겼지만, 새 서버 하나가 모델을 올리고 준비되기까지 약 210초가 걸려 기준을 지킨 요청 수는 거의 늘지 않았습니다.\n따라서 한도와 임계값은 기본값을 그대로 쓰기보다 실제로 측정한 용량에 맞춰 정해야 하고, 모델 기동에 분 단위 시간이 걸리는 환경에서는 확장 속도를 높이기보다 평소에 최소 서버 수를 넉넉히 유지하는 편이 효과적입니다. 중요도가 다른 요청을 한 곳에서 함께 처리한다면, 대기 순서만 바꾸는 것으로는 부족하고 이미 실행 중인 요청까지 조정하는 장치가 필요하다는 점도 확인했습니다.\n06 우리 서비스에도 효과가 있을까요\n이번에 확인한 성능 향상은 워크로드의 성격과 하드웨어 조건에 크게 좌우됩니다. 도입을 검토하신다면 아래 네 가지를 먼저 살펴보시기를 권합니다. 특히 요청의 앞부분을 얼마나 공유하는지는 운영 로그만으로도 쉽게 가늠할 수 있어, 가장 먼저 확인해 볼 만한 지표입니다.\n\n\n\n\n\n\n\n확인할 것\n판단 기준\n\n\n\n\n요청 앞부분을 얼마나 공유하나\nRAG 공통 지시문, 에이전트의 긴 도구 설명, 다중 턴 대화의 누적 문맥처럼 앞부분을 공유할수록 이득이 크다. 운영 로그로 공유 비율을 먼저 잰다\n\n\n레플리카가 둘 이상인가\n레플리카가 하나뿐이면 라우팅할 대상이 없어 라우팅 이득이 없다\n\n\nGPU 간·노드 간 연결은 무엇인가\nNVLink·RDMA 가 없으면 P/D 분리, KV 오프로드, 피어 간 공유는 손해일 수 있다. 보정 절차로 손익분기를 먼저 잰다\n\n\nMoE 모델을 쓰는가\n같은 GPU 에서 TP 와 DP/EP 배치를 직접 비교한다\n\n\n\n반대로 요청마다 입력이 완전히 다른 서비스라면 캐시 적중이라는 성능의 원천이 작아지므로 기대할 수 있는 이득도 줄어듭니다. 서버가 한 대뿐이라면 라우터가 고를 대상이 없으니 라우팅 효과도 없습니다.\n권장 도입 순서\n이번 측정을 바탕으로, 효과가 크고 위험이 낮은 것부터 단계적으로 도입하는 순서를 제안합니다. 1단계의 기본 라우팅만으로도 이번 측정에서 얻은 이득의 대부분을 얻을 수 있습니다.\n\n\n\n\n\n\n\n\n단계\n도입 항목\n기대 효과와 확인할 것\n\n\n\n\n1단계\nllm-d 기본 라우팅, 관측 지표 수집, 모델 서버 우아한 종료\n굿풋과 부하 상한의 큰 폭 개선, 무중단 업데이트. 접두사 캐시 적중률과 TTFT 를 기준선과 비교\n\n\n2단계\n하드웨어 보정값, 서비스 특성에 따른 흐름 제어·자동 확장·배치 공존\n문턱과 임계값은 실측 용량으로 정한다. 기본값을 그대로 쓰지 않는다\n\n\n3단계\nMoE 모델의 전문가 병렬 배치\n같은 GPU 에서 TP 대비 처리량과 지연을 직접 비교\n\n\n4단계\n프리필·디코드 분리, KV 오프로드, 피어 간 공유\nNVLink·RDMA 같은 고속 연결이 있을 때 검토. 전송과 재계산의 손익분기를 먼저 확인\n\n\n\n07 결과를 해석할 때 유의할 점\n이번 결과를 고객 환경에 그대로 옮기기 전에 몇 가지 조건을 함께 고려해 주시기 바랍니다. 대부분의 설정은 한 번씩만 측정했기 때문에 굿풋 몇 % 수준의 차이는 측정마다 생기는 흔들림 안에 들 수 있습니다. 워크로드는 앞부분 공유 비율이 높은 한 가지 형태였고, 공유가 적거나 출력이 아주 긴 부하는 측정하지 않았습니다.\n하드웨어 역시 NVLink 와 RDMA 가 없는 서버 한 대였기 때문에, 여러 서버를 잇는 네트워크 비용은 재현하지 못했고 캐시를 옮기는 기능들은 불리한 조건에서 측정되었습니다. 모델도 Qwen3-32B-FP8 과 Qwen3-30B-A3B 두 가지였으므로, 다른 모델이나 크기에서는 절대 수치가 달라질 수 있습니다. 그럼에도 \"GPU 를 늘리기 전에 라우터부터 바꾸는 것이 가장 비용 효율적인 첫걸음\"이라는 방향은 공개 측정 결과와도 일치해, 충분히 참고할 만한 결론이라고 봅니다.\n\n\n\n\n\n\n\n\n나무AX 와 함께 시작하기\n\n\n나무AX 는 이번과 같은 실측 체계로 고객 환경의 요청 공유 비율과 GPU 연결 조건을 먼저 진단하고, 효과가 확인된 기능부터 단계적으로 적용하는 llm-d 도입을 지원합니다. AI 인프라 운영 솔루션 Xster 와 연계하면 MIG 기반 GPU 할당 위에서 llm-d 분산 추론을 함께 운영할 수 있습니다.\n\n\n도입 상담은 나무AX 영업 담당자 또는 www.namuax.com 으로 문의해 주시기 바랍니다.\n\n\n\n\n\n출처 AI부문 사내 실측(2026). 공개 비교값은 llm-d 공개 벤치마크(Prism) 결과.\n\n\n\n 맨 위로"
   },
   {
-    "objectID": "books/sim2real/part2.html",
-    "href": "books/sim2real/part2.html",
-    "title": "2부 간극을 좁힌다",
+    "objectID": "blog/posts/2026-12-07-laya-anyjev-onpremise/index.html",
+    "href": "blog/posts/2026-12-07-laya-anyjev-onpremise/index.html",
+    "title": "Laya, AnyJev 온프레미스에 판단 모델 적용",
     "section": "",
-    "text": "노트\n\n\n\n2부는 순차 공개 예정이다.\n\n\n\n4장 시스템 식별\n5장 잔차로 메우기\n6장 도메인 랜덤화의 원전과 배신\n7장 폭을 정하는 법\n\n\n\n\n 맨 위로",
-    "crumbs": [
-      "2부 간극을 좁힌다",
-      "2부 간극을 좁힌다"
-    ]
+    "text": "지난 9월 뉴스레터에서 결정 모델 Jev를 소개하며 두 가지 질문을 남겼다. 하나는 LLM이 적어 준 confidence를 믿을 수 있느냐였다. 다른 하나는 외부 API를 쓸 수 없는 온프레미스 환경에서 무엇으로 Jev의 역할을 대신하느냐였다. 두 번째 질문에는 세 단계의 도입 경로로 답했다. 서빙 중인 모델에서 확률을 읽고(STAGE 1), 로그로 보정하고(STAGE 2), 전용 결정 모델을 만든다(STAGE 3).\nAI부문은 사내 GPU에 40억 파라미터급 소형 언어 모델(SLM)과 오픈소스 결정 모델 Laya를 올리고, 같은 한국어 판단 800건을 Jev와 나란히 쟀다. 세 단계를 실제로 밟아 보니 계획대로 된 곳도 있었고, 계획을 고쳐야 할 곳도 나왔다."
   },
   {
-    "objectID": "books/sim2real/ch03.html",
-    "href": "books/sim2real/ch03.html",
-    "title": "3장 간극을 숫자로 재는 법",
-    "section": "",
-    "text": "시뮬의 목적은 실기 성공률을 맞히는 것이 아니라 어느 정책이 더 나은지 맞히는 것이다. 그래서 정책 여러 개를 시뮬과 실기에서 각각 돌리고 두 순위가 얼마나 일치하는지 잰다.\n\nPearson r: 두 성공률 벡터의 선형 상관\nSRCC: 순위 상관(Spearman)\nMMRV(Mean Maximum Rank Violation): 시뮬이 순서를 뒤집은 정책 쌍마다 실기 성공률 차이를 벌점으로 매기고, 정책별 최대 벌점을 평균한다. 낮을수록 좋다\n\n\\[\n\\mathrm{MMRV} = \\frac{1}{N}\\sum_{i=1}^{N} \\max_{j}\\; |r_i - r_j| \\cdot \\mathbb{1}\\left[(s_i - s_j)(r_i - r_j) &lt; 0\\right]\n\\]",
-    "crumbs": [
-      "1부 시뮬레이터는 무엇을 거짓말하는가",
-      "3장 간극을 숫자로 재는 법"
-    ]
+    "objectID": "blog/posts/2026-12-07-laya-anyjev-onpremise/index.html#실험-설계-같은-판단-같은-자",
+    "href": "blog/posts/2026-12-07-laya-anyjev-onpremise/index.html#실험-설계-같은-판단-같은-자",
+    "title": "Laya, AnyJev 온프레미스에 판단 모델 적용",
+    "section": "01 실험 설계 — 같은 판단, 같은 자",
+    "text": "01 실험 설계 — 같은 판단, 같은 자\n엔진을 공정하게 견주려면 판단과 자를 고정해야 한다. 평가셋 800건은 시드와 해시로 고정했고, 모든 엔진의 응답을 같은 모양의 기록(고른 답, 선택지별 확률, 정답 여부)으로 바꿔 같은 함수로 쟀다. 엔진은 넷이다. 기준선인 Jev, 답과 확신을 JSON으로 적게 한 로컬 SLM, 같은 SLM에서 첫 토큰 확률을 읽는 AnyJev과 Laya다. Laya는 학습하지 않은 기본 상태에서 출발해 파인튜닝과 용도별 증류(distillation)를 차례로 거친다.\n\n\n세 가지 지표\n\n\n\n\n\n\n\n\n지표\n묻는 것\n좋은 방향\n\n\n\n\n정확도\n고른 답이 맞는 비율\n높을수록\n\n\nECE\n확신이 실제 정답률과 얼마나 어긋나는가(보정)\n낮을수록\n\n\n처리율@5%\n확신이 높은 판단부터 받아들일 때, 오류율 5% 이하로 자동 처리할 수 있는 최대 비율\n높을수록\n\n\n\n셋 가운데 운영에 가장 가까운 숫자는 처리율@5%다. 9월호에서 말한 \"임계값을 운영 지표로 바꾼다\"를 숫자 하나로 줄인 것이다. 확신이 맞는 답과 틀린 답을 잘 가를수록 이 숫자가 커진다. 정확도가 같아도 처리율은 크게 다를 수 있고, 이번 실측의 가장 큰 발견도 거기서 나왔다."
   },
   {
-    "objectID": "books/sim2real/ch03.html#성공률이-아니라-순위를-본다",
-    "href": "books/sim2real/ch03.html#성공률이-아니라-순위를-본다",
-    "title": "3장 간극을 숫자로 재는 법",
-    "section": "",
-    "text": "시뮬의 목적은 실기 성공률을 맞히는 것이 아니라 어느 정책이 더 나은지 맞히는 것이다. 그래서 정책 여러 개를 시뮬과 실기에서 각각 돌리고 두 순위가 얼마나 일치하는지 잰다.\n\nPearson r: 두 성공률 벡터의 선형 상관\nSRCC: 순위 상관(Spearman)\nMMRV(Mean Maximum Rank Violation): 시뮬이 순서를 뒤집은 정책 쌍마다 실기 성공률 차이를 벌점으로 매기고, 정책별 최대 벌점을 평균한다. 낮을수록 좋다\n\n\\[\n\\mathrm{MMRV} = \\frac{1}{N}\\sum_{i=1}^{N} \\max_{j}\\; |r_i - r_j| \\cdot \\mathbb{1}\\left[(s_i - s_j)(r_i - r_j) &lt; 0\\right]\n\\]",
-    "crumbs": [
-      "1부 시뮬레이터는 무엇을 거짓말하는가",
-      "3장 간극을 숫자로 재는 법"
-    ]
+    "objectID": "blog/posts/2026-12-07-laya-anyjev-onpremise/index.html#slm에게-확신을-적게-하면",
+    "href": "blog/posts/2026-12-07-laya-anyjev-onpremise/index.html#slm에게-확신을-적게-하면",
+    "title": "Laya, AnyJev 온프레미스에 판단 모델 적용",
+    "section": "02 SLM에게 확신을 적게 하면",
+    "text": "02 SLM에게 확신을 적게 하면\n로컬 SLM에게 판단 대상과 선택지를 주고 {\"answer\": …, \"confidence\": …} 한 줄로 답하게 했다. 뉴스 분야 분류와 영화 리뷰 감성 400건에서 형식은 한 번도 어기지 않았고, 정확도도 0.797로 Jev의 0.825와 가까웠다. 형식과 정확도만 보면 SLM으로 충분해 보인다.\n문제는 확신이었다. SLM이 적은 확신은 400건에 걸쳐 네 가지 값뿐이었다. 0.95가 255건, 0.99가 84건, 1.0이 46건, 0.98이 15건이다. 맞은 답에도 틀린 답에도 같은 숫자를 적었다. Jev의 확신은 55가지 값으로 퍼졌고, 확신 0.9 이상인 판단(전체의 55%)을 0.945로 맞혀 나머지(0.678)와 갈랐다.\n\n800건 전체로 넓히면 차이가 더 분명하다. SLM은 767건을 0.9~1.0 한 구간에 몰아넣었고, 그 구간의 정답률은 0.699였다. ECE는 0.274로 Jev(0.073)의 네 배에 가깝다. 확신 순으로 줄을 세워 오류 5% 안에서 자동 처리할 수 있는 비율은 0이었다. 맨 앞에 서는 확신 1.0 묶음부터 이미 오류가 5%를 넘었기 때문이다.\n\n\n\n\n\n\n\n\n왜 숫자가 한곳에 몰리는가\n\n\nSLM이 적은 “0.95”는 확률이 아니라 생성된 글자다. 모델은 confidence: 뒤에 올 법한 토큰을 고르고, 학습 데이터에서 사람들이 확신을 적을 때 흔히 쓰던 둥근 숫자가 나온다. 그 숫자는 답이 맞는지와 거의 상관없이 정해진다.\n\n\n확신이 한 값에 몰리면 임계값을 어디에 두어도 자동 처리 대상은 “전부” 아니면 “없음”이 된다. 9월호에서 걱정한 “되묻기가 한 번도 일어나지 않는” 라우터가 실제로 나타난 셈이다.\n\n\n\n\n\n\n\n\n생각할 시간을 줘도\n추론 모드(thinking)를 켜면 나아질까. 40건으로 시험했더니 생각을 끝낸 답은 24건 중 23건이 맞았다. 그러나 16건은 1,024토큰 안에 답을 내지 못했고, 전체 정확도는 0.575로 오히려 떨어졌다. 한 건에 평균 5.2초, 생성 토큰은 60배가 들었다. 생각을 마친 뒤 적은 확신도 여전히 0.95였다. 긴 추론은 확신이 낮은 판단에만 부를 일이지, 모든 갈림길에 둘 일이 아니다.\n\n\n판단이 조금만 복잡해져도\n요청 30건을 어느 에이전트, 어느 크기의 모델로 보낼지 정하는 라우팅에서는 형식부터 무너졌다. SLM은 17건의 형식을 어겼고 에이전트 정확도는 0.333에 그쳤다. 같은 일을 Jev는 0.933으로 했다. 더 곤란한 것은 형식을 어긴 답이 오류 없이 가장 작은 모델로 흘러갔다는 점이다. 실패가 조용히 한쪽으로 쏠렸다.\n\n\n\n\n\n\n\n\n항목\n로컬 SLM (JSON으로 답하기)\nJev\n\n\n\n\n정확도 (400건)\n0.797\n0.825\n\n\n확신 값의 종류\n4가지 (0.95가 255건)\n55가지\n\n\nECE (800건)\n0.274\n0.073\n\n\n처리율@5% (800건)\n0.000\n0.507\n\n\n에이전트 라우팅 (30건)\n0.333, 형식 어김 17건\n0.933, 형식 어김 0건\n\n\n한 건 지연\n727ms (한 건씩) · 61ms (16건 묶음 평균)\n167ms\n\n\n\n지연은 예상과 달랐다. 16건씩 묶어 생성하면 건당 61ms로 Jev보다 빨랐다. 다만 이것은 처리량이다. 요청 하나가 들어와 답을 기다리는 라우터의 지연은 한 건씩 생성한 727ms 쪽이다."
   },
   {
-    "objectID": "books/sim2real/ch03.html#물리를-더-맞추는-것이-언제나-이득은-아니다",
-    "href": "books/sim2real/ch03.html#물리를-더-맞추는-것이-언제나-이득은-아니다",
-    "title": "3장 간극을 숫자로 재는 법",
-    "section": "물리를 더 맞추는 것이 언제나 이득은 아니다",
-    "text": "물리를 더 맞추는 것이 언제나 이득은 아니다\n같은 MuJoCo 모델을 파라미터만 다르게 두 번 세워 하나를 “실기”, 하나를 “시뮬”로 부르고 규칙 기반 정책 6개를 150판씩 돌렸다.\n\n\n\n시뮬 설정\nMMRV\nPearson r\n\n\n\n\nS0 기본값\n0.422\n0.147\n\n\nS1 마찰 맞춤\n0.471\n0.541\n\n\nS2 마찰 + 게인\n0.471\n0.541\n\n\nS3 + 지연\n0.142\n0.910\n\n\n\n마찰을 맞추자 다섯 정책이 나란히 성공률 1.000으로 포화해 순위 정보가 사라졌다. 그래서 S1이 S0보다 나쁘다. 지연 하나를 넣은 S3이 MMRV를 3분의 1로 떨어뜨렸다.\n\n\n\n\n\n\n중요상한은 1이 아니다\n\n\n\n파라미터가 완전히 같고 시드만 다른 시뮬도 MMRV 0.007, r 0.997이다. 시스템 식별의 목표는 1이 아니라 이 상한이다.\n\n\n실제 계산은 3장 실습 노트북에서 직접 해 본다.",
-    "crumbs": [
-      "1부 시뮬레이터는 무엇을 거짓말하는가",
-      "3장 간극을 숫자로 재는 법"
-    ]
+    "objectID": "blog/posts/2026-12-07-laya-anyjev-onpremise/index.html#stage-1-학습-없이-확률-읽기",
+    "href": "blog/posts/2026-12-07-laya-anyjev-onpremise/index.html#stage-1-학습-없이-확률-읽기",
+    "title": "Laya, AnyJev 온프레미스에 판단 모델 적용",
+    "section": "03 STAGE 1 — 학습 없이 확률 읽기",
+    "text": "03 STAGE 1 — 학습 없이 확률 읽기\n9월호의 STAGE 1은 AnyJev 방식이었다. SLM에게 확신을 적게 하지 않고, 답을 고르는 첫 토큰의 확률 분포를 직접 읽는다. 선택지 순서를 한 칸씩 돌려 가며 같은 질문을 선택지 수만큼 묻고, 로그 확률을 평균해 위치 편향을 지운다. 9월호의 예시 코드는 vLLM이었지만 이번 실측은 서빙 엔진 없이 transformers로 같은 일을 했다. 돌린 프롬프트를 한 배치로 묶어 forward 한 번에 읽는다.\n\n\n\n\n\n\n\n\n# STAGE 1: 선택지를 돌린 k개 프롬프트를 한 배치로 보내고, 첫 토큰에서 기호(A, B, C …)의 로그 확률을 읽는다\n\n\ndef rotations(state, q):\n\n\nkeys, texts = zip(*OPTIONSq[“type”])\n\n\nk = len(keys)\n\n\norders = np.array([[(i + s) % k for i in range(k)] for s in range(k)])\n\n\nenc = tok([anyjev_prompt(state, q, texts, o) for o in orders], return_tensors=“pt”, padding=True).to(lm.device)\n\n\nwith torch.no_grad():\n\n\nlogits = lm(**enc).logits[:, -1].float()\n\n\nslot = torch.log_softmax(logits, -1)[:, letter_ids[:k]].cpu().numpy() # [회전, 자리]\n\n\nR = np.zeros_like(slot)\n\n\nnp.put_along_axis(R, orders, slot, axis=1) # 자리 -&gt; 원래 선택지 순서\n\n\nreturn list(keys), R.mean(0) # 회전 평균 = 위치 편향을 지운 로그 확률\n\n\n\n\n\n\n\n결과는 이번 실측에서 가장 극적이었다. 같은 Qwen3.5-4B인데 전체 정확도는 0.686으로 JSON 방식(0.689)과 거의 같았다. 그런데 처리율@5%는 0에서 0.285로 뛰었다. 모델의 지식은 그대로이고, 그 지식을 글로 받느냐 확률로 받느냐만 바뀌었다. 확률로 받으면 모델이 헷갈리는 판단에서 확률이 여러 선택지로 퍼지고, 그 퍼짐이 맞는 답과 틀린 답을 가른다.\n\n위치 편향도 잡혔다. 뉴스 분야 60건에서 선택지 순서를 바꿨을 때 원래 순서와 답이 달라진 비율은 7.4%였다. 순서를 돌려 평균하지 않으면 이 흔들림이 그대로 판단에 섞인다. 지연은 판단 한 건에 82ms(선택지 수에 따라 63~123ms)였다. 선택지 수만큼 프롬프트가 늘어나는 비용이다."
   },
   {
-    "objectID": "books/sim2real/ch01.html",
-    "href": "books/sim2real/ch01.html",
-    "title": "1장 시뮬레이터라는 실험대",
-    "section": "",
-    "text": "CPU 코어 하나에서 MuJoCo는 초당 약 15만 스텝을 돈다. 실시간의 626배이고, 7초짜리 한 판이 11ms에 끝난다. 한 시간이면 33만 판이다. 이 속도가 시뮬레이터를 쓰는 이유이고, 동시에 시뮬레이터를 의심해야 하는 이유다. 빠르게 틀리면 그만큼 빠르게 잘못된 정책을 얻는다.",
-    "crumbs": [
-      "1부 시뮬레이터는 무엇을 거짓말하는가",
-      "1장 시뮬레이터라는 실험대"
-    ]
+    "objectID": "blog/posts/2026-12-07-laya-anyjev-onpremise/index.html#stage-2-보정은-정직함을-고친다",
+    "href": "blog/posts/2026-12-07-laya-anyjev-onpremise/index.html#stage-2-보정은-정직함을-고친다",
+    "title": "Laya, AnyJev 온프레미스에 판단 모델 적용",
+    "section": "04 STAGE 2 — 보정은 정직함을 고친다",
+    "text": "04 STAGE 2 — 보정은 정직함을 고친다\nSTAGE 2는 정답 레이블이 붙은 로그로 온도 T를 맞추는 단계다. 로그 확률을 T로 나눠 확신의 크기를 줄이거나 키운다. 코드는 몇 줄이면 된다. 레이블이 붙은 기록에서 정답의 로그 확률이 가장 커지는 T를 찾는다.\n\n\n\n\n\n\n\n\n# STAGE 2: 레이블 있는 기록으로 온도 T를 맞춘다 (음의 로그 우도를 최소화)\n\n\ndef fit_temperature(rs):\n\n\nrows = [(logp(r), list(r[“probs”]).index(gold_key(r))) for r in rs]\n\n\nreturn minimize_scalar(lambda T: -np.mean([log_softmax(lp / T)[g] for lp, g in rows]),\n\n\nbounds=(0.05, 20.0), method=“bounded”).x\n\n\n\n\n\n\n\nJSON 방식 SLM에 이것을 걸어 봤다. 결과는 두 갈래로 갈렸다. ECE는 극적으로 좋아졌다. 뉴스 분야에서 0.193이 0.002가 됐고, 네 과제 모두 0.07 이하로 내려갔다. 숫자만 보면 완벽하게 보정된 모델이다. 그런데 처리율@5%는 네 과제 모두 한 자리도 움직이지 않았다.\n\n온도 스케일링은 확신을 일정하게 옮길 뿐 순서를 바꾸지 않는다. 0.95에 몰린 확신은 보정 뒤에도 한 값에 몰려 있고, 그 한 값으로는 여전히 맞는 답과 틀린 답을 가를 수 없다. 반대로 STAGE 1처럼 확률이 퍼져 있는 엔진은 보정으로 임계값의 뜻을 바로잡을 수 있다. STAGE 2는 STAGE 1 위에서만 의미가 있다.\n\n\n\n\n\n\n\n\n보정의 두 얼굴\n\n\n보정은 “확신이 정직한가”(ECE)를 고친다. “확신이 쓸모 있는가”(변별, 처리율)는 고치지 못한다. 극단적인 예로, 모든 판단에 자기 정확도만큼의 확신을 똑같이 적는 엔진은 ECE가 0이지만 처리율도 0이다.\n\n\n그래서 STAGE 2의 검증 기준은 ECE 하나가 아니라 ECE와 처리율@5%의 짝이어야 한다.\n\n\n\n\n\n\n\n보정에 드는 레이블은 많지 않았다. 과제당 25~50건이면 온도 하나가 안정됐다. 임계값을 보증하는 일은 다르다. 레이블 100건으로 고른 임계값은 새 데이터에서 절반 가까운 확률로 목표 오류율을 넘겼다(뉴스 분야 44%, 영화 리뷰 감성 52%). 운영 임계값은 수백 건의 레이블로, 신뢰구간의 상한을 기준으로 고르는 편이 안전하다."
   },
   {
-    "objectID": "books/sim2real/ch01.html#왜-시뮬레이터부터인가",
-    "href": "books/sim2real/ch01.html#왜-시뮬레이터부터인가",
-    "title": "1장 시뮬레이터라는 실험대",
-    "section": "",
-    "text": "CPU 코어 하나에서 MuJoCo는 초당 약 15만 스텝을 돈다. 실시간의 626배이고, 7초짜리 한 판이 11ms에 끝난다. 한 시간이면 33만 판이다. 이 속도가 시뮬레이터를 쓰는 이유이고, 동시에 시뮬레이터를 의심해야 하는 이유다. 빠르게 틀리면 그만큼 빠르게 잘못된 정책을 얻는다.",
-    "crumbs": [
-      "1부 시뮬레이터는 무엇을 거짓말하는가",
-      "1장 시뮬레이터라는 실험대"
-    ]
+    "objectID": "blog/posts/2026-12-07-laya-anyjev-onpremise/index.html#stage-3-전용-결정-모델",
+    "href": "blog/posts/2026-12-07-laya-anyjev-onpremise/index.html#stage-3-전용-결정-모델",
+    "title": "Laya, AnyJev 온프레미스에 판단 모델 적용",
+    "section": "05 STAGE 3 — 전용 결정 모델",
+    "text": "05 STAGE 3 — 전용 결정 모델\n마지막 단계는 Laya 같은 경량 결정 모델을 우리 판단에 맞게 키우는 것이다. 학습하지 않은 Laya multilingual은 판단 한 건을 13ms에 끝냈지만 정확도는 0.506에 그쳤다. 자연어 추론은 0.880으로 쓸 만했지만, 한국 뉴스 분야 분류는 0.340으로 다수결 기준선(0.405)보다도 낮았다. 영어로 배운 일반 판단은 옮겨 오지만, 한국 데이터만의 관행은 옮기지 못한다.\n\n파인튜닝: 0.506에서 0.73으로\n공개 한국어 학습 데이터 6,000건에 사람 표와 Jev 판단을 교사(teacher) 분포로 붙여 Laya를 파인튜닝했다. Jev로 6,000건을 매기는 데 0.11달러가 들었고, 학습은 GPU 한 장으로 실행마다 4분 남짓 걸렸다. 정확도는 0.715~0.729로 올라, 800건으로 재는 수준에서는 Jev(0.744)와 통계적으로 구별되지 않았다.\n처리율@5%는 아직 거리가 있다. 사람 표와 Jev를 섞은 교사(teacher)(mix)가 0.367로 가장 높았지만 Jev의 0.507에는 못 미쳤다. 사내 SLM만 교사(teacher)로 쓰면 정확도가 0.665에 머물렀다. 교사(teacher)의 수준이 학생(student)의 천장이 된다.\n\n\n용도별 증류(distillation): 데이터가 운영을 닮았는가\n이어서 실제 시스템 네 가지를 만들고, 각 시스템의 판단을 Jev에서 Laya로 증류(distillation)했다. 게이트웨이·방화벽·감독의 학습 문장은 로컬 SLM이 지었다. 장마다 수백에서 천여 개의 요청·메시지·작업 문장을 몇 분 만에 만들었고, Jev가 매긴 라벨 비용은 장마다 0.03~0.04달러였다. RAG 라우터는 공개 질문과 그 출처 라벨을 썼다.\n\n\n\n\n\n\n\n\n\n\n\n시스템\n판단\nLaya 기본\nLaya 증류(distillation)\nJev\n\n\n\n\n요청 게이트웨이\n처리 경로 복잡도\n0.479\n0.771\n0.958\n\n\n폐쇄망 RAG 라우터\n검색 저장소 선택\n0.455\n0.620\n0.640\n\n\n멀티 에이전트 감독\n작업 배정\n0.575\n0.900\n1.000\n\n\n멀티 에이전트 감독\n여러 단계 시나리오 완료\n0.000\n0.125\n0.875\n\n\n프롬프트 방화벽\n공격 차단율 (정상 46건 중 오차단)\n1.000 (44건)\n0.621 (5건)\n0.897 (2건)\n\n\n\n증류(distillation)는 분류형 판단에서 Jev에 바짝 다가갔다. RAG 라우터는 0.620 대 0.640으로 구별되지 않았고, 판단 한 건이 13ms로 폐쇄망 안에서 끝났다. 학습 데이터(공개 질문과 그 출처)가 평가 데이터와 같은 분포였던 경우다.\n거리가 크게 남은 곳은 두 군데였다. 방화벽은 오차단을 44건에서 5건으로 줄였지만 차단율이 0.62에 머물렀다. SLM에게 우회 공격 문장을 쓰라고 시켰지만 대부분 평범한 요청이 나와, 학습 데이터에 공격다운 공격이 거의 없었다. 멀티 에이전트 감독은 작업 배정을 0.900까지 끌어올렸지만, 여러 단계를 이어 가는 시나리오는 여덟 개 중 하나만 끝냈다. 학습 데이터가 올바르게 흘러간 기록뿐이어서, 한 번 어긋난 뒤의 상태를 배우지 못했다.\n\n\n\n\n\n\n\n\n증류(distillation)를 가른 것은 엔진이 아니라 데이터\n\n\n같은 Laya, 같은 학습 코드, 같은 교사(teacher)였다. 차이는 학습 데이터가 운영에서 만날 입력을 얼마나 닮았느냐에서 났다.\n\n\n증류(distillation)를 시작할 때 물어야 할 질문은 “어떤 모델을 쓸까”가 아니라 “학생(student)이 운영에서 만날 입력을 학습 데이터가 담고 있는가”다."
   },
   {
-    "objectID": "books/sim2real/ch01.html#네-가지-간극",
-    "href": "books/sim2real/ch01.html#네-가지-간극",
-    "title": "1장 시뮬레이터라는 실험대",
-    "section": "네 가지 간극",
-    "text": "네 가지 간극\n정책이 시뮬과 실기에서 다르게 움직이는 원인을 넷으로 나눈다.\n\n\n\n간극\n예시\n갭 없음 대비 평균 최종 거리\n\n\n\n\n동역학\n마찰 0.6 → 0.35\n1.16배\n\n\n인식\n관측 잡음 4mm\n9.58배\n\n\n구동\n게인 120 → 300\n0.93배\n\n\n시스템\n제어 지연 2스텝\n3.31배\n\n\n\n구동 간극은 오히려 과제를 쉽게 만든다. 시뮬에서 더 잘 되는 방향의 간극이 가장 위험하다. 성공률만 보면 다섯 정책 중 넷이 0.98~1.00으로 나와 이 차이를 거의 잡지 못한다.",
-    "crumbs": [
-      "1부 시뮬레이터는 무엇을 거짓말하는가",
-      "1장 시뮬레이터라는 실험대"
-    ]
+    "objectID": "blog/posts/2026-12-07-laya-anyjev-onpremise/index.html#naa-라우터-적용-방향을-고친다",
+    "href": "blog/posts/2026-12-07-laya-anyjev-onpremise/index.html#naa-라우터-적용-방향을-고친다",
+    "title": "Laya, AnyJev 온프레미스에 판단 모델 적용",
+    "section": "06 NAA 라우터 적용 방향을 고친다",
+    "text": "06 NAA 라우터 적용 방향을 고친다\nNAA 라우터에 결정 모델을 적용하는 방향은 아래처럼 고친다.\n\n\n\n\n\n\n\n\n\n단계\n9월호 계획\n10월 실측\n수정\n\n\n\n\nSTAGE 1\n사내 LLM Endpoint에서 AnyJev 방식으로 확률을 읽는다\n같은 4B 모델이 JSON 확신으로는 처리율 0, 첫 토큰 확률로는 0.285\n라우터의 confidence는 어떤 경우에도 글로 받지 않는다. 첫 토큰 확률을 표준 경로로 둔다\n\n\nSTAGE 2\n로그로 온도를 맞추고 ECE로 보정 상태를 확인한다\nECE 0.193 → 0.002, 처리율은 그대로\n검증 지표를 ECE와 처리율@5%의 짝으로 바꾼다. 임계값은 신뢰구간 상한으로 고른다\n\n\nSTAGE 3\nLaya를 사내 로그로 특화하거나, 10B급 모델에 증류(distillation)와 RLCD를 입힌다\n분류형 판단은 Jev에 근접, 방화벽과 여러 단계 감독은 거리가 크다\n증류(distillation) 데이터는 실제 라우팅 로그로 만든다. SLM이 지은 문장은 출발점으로만 쓰고, 공격 문장과 실패 상태는 따로 모은다\n\n\n\n\nSLM의 자리는 판단이 아니라 데이터\n이번 실측이 SLM을 버리라는 결론은 아니다. SLM은 판단에서는 약했지만, 증류(distillation)용 학습 문장을 몇 분 만에 수백, 수천 개 써 내는 데서는 제 몫을 했다. NAA 온프레미스 구성에서 SLM은 에이전트의 생성과 결정 모델의 학습 데이터를 맡고, 라우터의 갈림길은 결정 모델이 맡는다. 9월호의 \"생성과 결정을 분리한다\"가 사내 GPU 위에서도 그대로 성립한다.\n\n\n온프레미스로 가는 이유를 다시 적는다\n비용만 보면 사내 GPU를 들일 이유는 약하다. Jev로 판단 100만 건을 내는 비용은 21달러 안팎이다. 사내 결정 모델이 필요한 이유는 둘이다. 고객 문장이 밖으로 나가면 안 되는 곳, 그리고 판단이 여러 번 이어져 지연이 곱해지는 곳이다. Laya는 판단 한 건에 13ms, Jev는 네트워크를 건너 160~180ms가 걸렸다. 에이전트 루프 안에서 판단이 열 번 이어지면 이 차이는 1.5초가 넘는다.\n\n\n라우터 — confidence를 결정 모델의 확률에서 계산한다. 온프레미스에서는 STAGE 1의 첫 토큰 확률로 시작하고, 실제 라우팅 로그가 쌓이면 Laya 증류(distillation)로 옮긴다\n검증 — 라우팅 로그에 확률 분포 전체와 모델 버전을 남긴다. 그래야 ECE와 처리율을 함께 재고, 임계값을 바꿨을 때 몇 건이 달라지는지 미리 셀 수 있다\n학습 데이터 — SLM이 지은 문장은 출발점이다. 공격 문장은 공개 데이터 번역으로 보강하고, 감독은 실패한 실행 기록을 모아 다시 가르친다\n배치 — 결정 모델은 Xster의 작은 GPU 조각 하나에 올린다. 322M 모델이라 추론만 보면 MIG 최소 조각으로 충분한 크기다"
   },
   {
-    "objectID": "books/sim2real/ch01.html#적분기는-생각보다-중요하지-않다",
-    "href": "books/sim2real/ch01.html#적분기는-생각보다-중요하지-않다",
-    "title": "1장 시뮬레이터라는 실험대",
-    "section": "적분기는 생각보다 중요하지 않다",
-    "text": "적분기는 생각보다 중요하지 않다\n참값이 있는 문제(초기 속도를 준 원반의 미끄러짐 거리, \\(d = v_0^2 / 2\\mu g\\))로 적분기를 비교하면 Euler·implicitfast·implicit이 소수점까지 같은 값을 낸다. 접촉 마찰은 적분기가 아니라 제약 솔버가 처리하기 때문이다. RK4는 2~4배 비싸지만 더 정확하지 않다.\n\n\n\n\n\n\n노트실습 설계 교훈\n\n\n\n밀기 과제로 수렴 연구를 하면 실패한다. 접촉과 피드백이 섞여 오차가 타임스텝과 무관하게 널뛴다. 참값이 있는 문제로 바꿔야 깨끗하게 수렴한다.",
-    "crumbs": [
-      "1부 시뮬레이터는 무엇을 거짓말하는가",
-      "1장 시뮬레이터라는 실험대"
-    ]
+    "objectID": "blog/posts/2026-12-07-laya-anyjev-onpremise/index.html#결론-판단은-확률로-데이터는-운영에서",
+    "href": "blog/posts/2026-12-07-laya-anyjev-onpremise/index.html#결론-판단은-확률로-데이터는-운영에서",
+    "title": "Laya, AnyJev 온프레미스에 판단 모델 적용",
+    "section": "07 결론 — 판단은 확률로, 데이터는 운영에서",
+    "text": "07 결론 — 판단은 확률로, 데이터는 운영에서\n이번 호의 숫자를 한 줄로 줄이면 이렇다. 같은 SLM도 확신을 글로 적게 하면 자동 처리할 수 있는 몫이 0이고, 확률로 읽으면 0.285다. 모델이 아니라 판단을 받는 방식이 결과를 갈랐다.\nSTAGE 1은 생각보다 강했고, STAGE 2는 생각보다 약했으며, STAGE 3은 데이터에 달렸다. 보정은 정직함을 고칠 뿐 쓸모를 만들지 못하고, 증류(distillation)는 학습 데이터가 운영을 닮을 때만 Jev에 다가간다.\n이번 실측의 SLM은 40억 파라미터 모델 하나였다. 10B급 모델이면 형식 오류와 정확도가 달라질 수 있다. 평가 데이터는 NAA 라우팅 로그가 아니라 한국어 공개 데이터였고, 과제당 200건이라 일부 차이는 통계적으로 가려지지 않는다. \"먼저 우리 로그로 재고, 그다음에 모델을 고른다\"는 그대로 유효하다.\n나무에이엑스는 이번 실측을 바탕으로 NAA 라우터의 confidence 경로를 첫 토큰 확률로 바꾸고, 실제 라우팅 로그로 평가셋과 증류(distillation) 데이터를 쌓는 중이다.\n\n참고 자료\nNAMUAX Engineering Note 2026년 9월호, \"말하지 않고 결정하는 AI, Jev 활용법\"\nTypeSafe AI 공식 문서 docs.typesafe.ai — Jev 1.13.0 요청·응답 형식과 요금\nConvai Innovations, Laya 저장소와 모델 카드(huggingface.co/convaiinnovations/laya-multilingual)\nQwen, Qwen3.5-4B 모델 카드(huggingface.co/Qwen/Qwen3.5-4B)\nNokia Applied Research, AnyJev 저장소(github.com/nokia-applied-research/AnyJev)\nKLUE 벤치마크(github.com/KLUE-benchmark/KLUE) · NSMC(github.com/e9t/nsmc)\nGuo et al., \"On Calibration of Modern Neural Networks\" (ICML 2017)"
   },
   {
-    "objectID": "blog/index.html",
-    "href": "blog/index.html",
+    "objectID": "index.html",
+    "href": "index.html",
     "title": "beat by wire",
     "section": "",
-    "text": "전체 게시글\n    최신\n    \n    \n      책을 웹으로 배포하는 파이프라인\n    \n      MuJoCo에는 정지 마찰이 없다\n    \n    \n    주제\n    \n    \n      github-actions 1\n    \n      mujoco 1\n    \n      publishing 1\n    \n      quarto 1\n    \n      sim2real 1\n    \n    \n  \n  \n    \n      블로그\n      책에 다 담지 못한 실험, 도구, 생각\n    \n    \n    \n      \n        publishing\n        2026.12.07\n        책을 웹으로 배포하는 파이프라인\n        Google Docs 원고와 Jupyter 노트북을 push 한 번으로 사이트에 올리는 구조\n        publishing · quarto · github-actions\n      \n    \n      \n        sim2real\n        2026.11.20\n        MuJoCo에는 정지 마찰이 없다\n        마찰 한계의 20% 힘만 줘도 물체가 기어간다\n        sim2real · mujoco\n      \n    \n    \n  \n\n\n일치 없음\n 맨 위로"
+    "text": "코드로 끝까지 따라가는피지컬 AI 기술서\n  이론 한 장, 실습 노트북 한 편. 시뮬레이터부터 실기 이전까지,모든 장을 실행 가능한 Python 코드로 검증한다.\n  \n    책 보러 가기\n    블로그\n  \n\n\n\n  시리즈전체 책 →\n  \n    \n      1권\n      출간 완료\n      월드 파운데이션 모델 쿡북\n      World Foundation Model을 Python으로 다루는 쿡북이다.\n    \n    \n      2권\n      출간 완료\n      핸즈온 Vision Language Action 모델\n      ACT·Diffusion Policy부터 VLA까지 직접 학습시킨다.\n    \n    \n      3권 · 웹 공개\n      1부 공개 중\n      핸즈온 Sim2Real\n      시뮬레이터와 실기 사이의 간극을 숫자로 재고 좁힌다.\n    \n  \n\n\n\n  최근 글전체 글 →\n\n\n\n  \n    \n    causal-inference\n    \n    2026.12.10\n    자체 라이브러리 hvme 공개, 인과 엔진과 언어 모델을 묶은 빠른 분석 프레임 워크\n    인과 엔진과 언어 모델을 묶은 인과 분석 도구 hvme를 소개하다\n  \n\n  \n    \n    llm-d\n    \n    2026.12.09\n    llm-d: GPU를 늘리기 전에 라우터부터\n    llm-d 분산 추론 서빙, 같은 H200 네 장에서 직접 잰 효율\n  \n\n  \n    \n    xster\n    \n    2026.12.08\n    Xster Enterprise, AI 인프라 운영을 효율적으로\n    GPU를 나눠 쓰고 학습부터 추론까지 한 화면에서 다루는 AI 인프라 Ops 플랫폼\n  \n\n\n일치 없음\n\n\n\n\n\n\n 맨 위로"
   },
   {
-    "objectID": "about.html",
-    "href": "about.html",
-    "title": "소개",
+    "objectID": "books/sim2real/index.html",
+    "href": "books/sim2real/index.html",
+    "title": "Physical AI 핸즈온 Sim2Real with Python",
     "section": "",
-    "text": "피지컬 AI와 데이터 사이언스 기술서를 웹으로 공개하고, 집필 과정에서 생긴 기록을 블로그로 남기는 공간이다.\n\nBook: 책마다 장 단위로 읽을 수 있다. 이론 장과 실습 노트북이 짝을 이룬다.\n블로그: 책에 다 담지 못한 실험, 도구, 생각을 자유 주제로 쓴다."
+    "text": "시뮬레이터에서 잘 되던 정책이 실기에서 무너지는 이유를 숫자로 재고, 그 간극을 좁히는 방법을 직접 실행하며 익히는 책이다.",
+    "crumbs": [
+      "Physical AI 핸즈온 Sim2Real with Python"
+    ]
   },
   {
-    "objectID": "about.html#이-사이트는",
-    "href": "about.html#이-사이트는",
-    "title": "소개",
-    "section": "",
-    "text": "피지컬 AI와 데이터 사이언스 기술서를 웹으로 공개하고, 집필 과정에서 생긴 기록을 블로그로 남기는 공간이다.\n\nBook: 책마다 장 단위로 읽을 수 있다. 이론 장과 실습 노트북이 짝을 이룬다.\n블로그: 책에 다 담지 못한 실험, 도구, 생각을 자유 주제로 쓴다."
+    "objectID": "books/sim2real/index.html#목차",
+    "href": "books/sim2real/index.html#목차",
+    "title": "Physical AI 핸즈온 Sim2Real with Python",
+    "section": "목차",
+    "text": "목차\n\n\n\n부\n제목\n장\n\n\n\n\n1부\n시뮬레이터는 무엇을 거짓말하는가\n1~3장\n\n\n2부\n간극을 좁힌다\n4~7장\n\n\n3부\n시뮬이 먹여 살리는 RL\n8~11장\n\n\n4부\n데이터를 만든다\n12~15장\n\n\n5부\n실기로 넘긴다\n16~18장",
+    "crumbs": [
+      "Physical AI 핸즈온 Sim2Real with Python"
+    ]
   },
   {
-    "objectID": "about.html#집필-원칙",
-    "href": "about.html#집필-원칙",
-    "title": "소개",
-    "section": "집필 원칙",
-    "text": "집필 원칙\n\n모든 주장은 실행한 코드로 확인한다.\n실기 로봇이 없어도 따라올 수 있게 공개 데이터셋과 시뮬레이터로 대신한다.\n결과가 예상과 다르면 그 차이를 본문의 중심에 둔다."
-  },
-  {
-    "objectID": "about.html#연락",
-    "href": "about.html#연락",
-    "title": "소개",
-    "section": "연락",
-    "text": "연락\n\n이메일: contact@example.com\nGitHub: github.com/no-wave"
-  },
-  {
-    "objectID": "books/index.html",
-    "href": "books/index.html",
-    "title": "beat by wire",
-    "section": "",
-    "text": "Book\n  장 단위로 공개한다. 실습 노트북은 실행 결과가 저장된 채로 게시된다.\n\n\n\n  Physical AI 시리즈\n  \n    \n      Physical AI 시리즈 1권\n      출간 완료\n      월드 파운데이션 모델 쿡북\n      World Foundation Model을 Python으로 다루는 쿡북이다.\n    \n    \n      Physical AI 시리즈 2권\n      출간 완료\n      핸즈온 Vision Language Action 모델\n      ACT·Diffusion Policy부터 VLA까지 직접 학습시킨다.\n    \n    \n      Physical AI 시리즈 3권\n      5부 18장 · 1부 공개 중\n      Physical AI 핸즈온 Sim2Real\n      MuJoCo 중심, Isaac Lab 심화. 시뮬레이터와 실기 사이의 간극을 SRCC·MMRV·Pearson r로 재고, 시스템 식별·도메인 랜덤화·강화학습으로 좁힌다.\n      Sim2Real · MuJoCo · RL\n    \n    \n      Physical AI 시리즈 4권\n      준비 중\n      핸즈온 엣지 추론과 실시간 제어\n    \n  \n\n\n\n\n 맨 위로"
+    "objectID": "books/sim2real/index.html#실습-노트북-실행",
+    "href": "books/sim2real/index.html#실습-노트북-실행",
+    "title": "Physical AI 핸즈온 Sim2Real with Python",
+    "section": "실습 노트북 실행",
+    "text": "실습 노트북 실행\npip install mujoco==3.13.0 koreanize-matplotlib\n각 장의 실습 노트북은 실행 결과가 저장된 채로 게시된다. 페이지 상단의 다운로드 링크로 .ipynb를 받아 직접 실행할 수 있다.",
+    "crumbs": [
+      "Physical AI 핸즈온 Sim2Real with Python"
+    ]
   },
   {
     "objectID": "books/sim2real/ch02.html",
@@ -225,68 +188,280 @@
     ]
   },
   {
-    "objectID": "books/sim2real/index.html",
-    "href": "books/sim2real/index.html",
-    "title": "Physical AI 핸즈온 Sim2Real with Python",
-    "section": "",
-    "text": "시뮬레이터에서 잘 되던 정책이 실기에서 무너지는 이유를 숫자로 재고, 그 간극을 좁히는 방법을 직접 실행하며 익히는 책이다.",
-    "crumbs": [
-      "Physical AI 핸즈온 Sim2Real with Python"
-    ]
-  },
-  {
-    "objectID": "books/sim2real/index.html#목차",
-    "href": "books/sim2real/index.html#목차",
-    "title": "Physical AI 핸즈온 Sim2Real with Python",
-    "section": "목차",
-    "text": "목차\n\n\n\n부\n제목\n장\n\n\n\n\n1부\n시뮬레이터는 무엇을 거짓말하는가\n1~3장\n\n\n2부\n간극을 좁힌다\n4~7장\n\n\n3부\n시뮬이 먹여 살리는 RL\n8~11장\n\n\n4부\n데이터를 만든다\n12~15장\n\n\n5부\n실기로 넘긴다\n16~18장",
-    "crumbs": [
-      "Physical AI 핸즈온 Sim2Real with Python"
-    ]
-  },
-  {
-    "objectID": "books/sim2real/index.html#실습-노트북-실행",
-    "href": "books/sim2real/index.html#실습-노트북-실행",
-    "title": "Physical AI 핸즈온 Sim2Real with Python",
-    "section": "실습 노트북 실행",
-    "text": "실습 노트북 실행\npip install mujoco==3.13.0 koreanize-matplotlib\n각 장의 실습 노트북은 실행 결과가 저장된 채로 게시된다. 페이지 상단의 다운로드 링크로 .ipynb를 받아 직접 실행할 수 있다.",
-    "crumbs": [
-      "Physical AI 핸즈온 Sim2Real with Python"
-    ]
-  },
-  {
-    "objectID": "index.html",
-    "href": "index.html",
+    "objectID": "books/index.html",
+    "href": "books/index.html",
     "title": "beat by wire",
     "section": "",
-    "text": "코드로 끝까지 따라가는피지컬 AI 기술서\n  이론 한 장, 실습 노트북 한 편. 시뮬레이터부터 실기 이전까지,모든 장을 실행 가능한 Python 코드로 검증한다.\n  \n    책 보러 가기\n    블로그\n  \n\n\n\n  시리즈전체 책 →\n  \n    \n      1권\n      출간 완료\n      월드 파운데이션 모델 쿡북\n      World Foundation Model을 Python으로 다루는 쿡북이다.\n    \n    \n      2권\n      출간 완료\n      핸즈온 Vision Language Action 모델\n      ACT·Diffusion Policy부터 VLA까지 직접 학습시킨다.\n    \n    \n      3권 · 웹 공개\n      1부 공개 중\n      핸즈온 Sim2Real\n      시뮬레이터와 실기 사이의 간극을 숫자로 재고 좁힌다.\n    \n  \n\n\n\n  최근 글전체 글 →\n\n\n\n  \n    \n    publishing\n    \n    2026.12.07\n    책을 웹으로 배포하는 파이프라인\n    Google Docs 원고와 Jupyter 노트북을 push 한 번으로 사이트에 올리는 구조\n  \n\n  \n    \n    sim2real\n    \n    2026.11.20\n    MuJoCo에는 정지 마찰이 없다\n    마찰 한계의 20% 힘만 줘도 물체가 기어간다\n  \n\n\n일치 없음\n\n\n\n\n\n\n 맨 위로"
+    "text": "Book\n  장 단위로 공개한다. 실습 노트북은 실행 결과가 저장된 채로 게시된다.\n\n\n\n  Physical AI 시리즈\n  \n    \n      Physical AI 시리즈 1권\n      출간 완료\n      월드 파운데이션 모델 쿡북\n      World Foundation Model을 Python으로 다루는 쿡북이다.\n    \n    \n      Physical AI 시리즈 2권\n      출간 완료\n      핸즈온 Vision Language Action 모델\n      ACT·Diffusion Policy부터 VLA까지 직접 학습시킨다.\n    \n    \n      Physical AI 시리즈 3권\n      5부 18장 · 1부 공개 중\n      Physical AI 핸즈온 Sim2Real\n      MuJoCo 중심, Isaac Lab 심화. 시뮬레이터와 실기 사이의 간극을 SRCC·MMRV·Pearson r로 재고, 시스템 식별·도메인 랜덤화·강화학습으로 좁힌다.\n      Sim2Real · MuJoCo · RL\n    \n    \n      Physical AI 시리즈 4권\n      준비 중\n      핸즈온 엣지 추론과 실시간 제어\n    \n  \n\n\n\n\n 맨 위로"
   },
   {
-    "objectID": "blog/posts/2026-12-07-book-web-publishing/index.html",
-    "href": "blog/posts/2026-12-07-book-web-publishing/index.html",
-    "title": "책을 웹으로 배포하는 파이프라인",
+    "objectID": "about.html",
+    "href": "about.html",
+    "title": "소개",
     "section": "",
-    "text": "원고는 Google Docs에, 실습 코드는 GitHub에 두는 방식을 그대로 살리면서 웹에 책을 공개하는 구조를 정리한다."
+    "text": "피지컬 AI와 데이터 사이언스 기술서를 웹으로 공개하고, 집필 과정에서 생긴 기록을 블로그로 남기는 공간이다.\n\nBook: 책마다 장 단위로 읽을 수 있다. 이론 장과 실습 노트북이 짝을 이룬다.\n블로그: 책에 다 담지 못한 실험, 도구, 생각을 자유 주제로 쓴다."
   },
   {
-    "objectID": "blog/posts/2026-12-07-book-web-publishing/index.html#구조",
-    "href": "blog/posts/2026-12-07-book-web-publishing/index.html#구조",
-    "title": "책을 웹으로 배포하는 파이프라인",
-    "section": "구조",
-    "text": "구조\nGoogle Docs ─(docx → pandoc)─┐\nGitHub 노트북 ────────────────┼→ Quarto 저장소 → git push → Actions → GitHub Pages\nClaude Code에서 새로 쓴 원고 ──┘"
+    "objectID": "about.html#이-사이트는",
+    "href": "about.html#이-사이트는",
+    "title": "소개",
+    "section": "",
+    "text": "피지컬 AI와 데이터 사이언스 기술서를 웹으로 공개하고, 집필 과정에서 생긴 기록을 블로그로 남기는 공간이다.\n\nBook: 책마다 장 단위로 읽을 수 있다. 이론 장과 실습 노트북이 짝을 이룬다.\n블로그: 책에 다 담지 못한 실험, 도구, 생각을 자유 주제로 쓴다."
   },
   {
-    "objectID": "blog/posts/2026-12-07-book-web-publishing/index.html#핵심-결정",
-    "href": "blog/posts/2026-12-07-book-web-publishing/index.html#핵심-결정",
-    "title": "책을 웹으로 배포하는 파이프라인",
-    "section": "핵심 결정",
-    "text": "핵심 결정\n\n생성기는 Quarto: md와 ipynb를 한 책에 섞을 수 있고, 같은 원고로 PDF·docx도 뽑는다.\n노트북은 실행 결과를 저장한 채로 커밋: Actions에서 다시 실행하지 않으므로 GPU가 필요한 실습도 무료 빌드 서버로 배포된다.\n사이트 하나에 책 여러 권: 책마다 사이드바를 따로 두고, 상단 Book 메뉴에서 고른다."
+    "objectID": "about.html#집필-원칙",
+    "href": "about.html#집필-원칙",
+    "title": "소개",
+    "section": "집필 원칙",
+    "text": "집필 원칙\n\n모든 주장은 실행한 코드로 확인한다.\n실기 로봇이 없어도 따라올 수 있게 공개 데이터셋과 시뮬레이터로 대신한다.\n결과가 예상과 다르면 그 차이를 본문의 중심에 둔다."
   },
   {
-    "objectID": "blog/posts/2026-12-07-book-web-publishing/index.html#새-글을-쓰는-법",
-    "href": "blog/posts/2026-12-07-book-web-publishing/index.html#새-글을-쓰는-법",
-    "title": "책을 웹으로 배포하는 파이프라인",
-    "section": "새 글을 쓰는 법",
-    "text": "새 글을 쓰는 법\nblog/posts/ 아래에 날짜로 시작하는 폴더를 만들고 index.md를 넣은 뒤 push하면 이 목록에 나타난다."
+    "objectID": "about.html#연락",
+    "href": "about.html#연락",
+    "title": "소개",
+    "section": "연락",
+    "text": "연락\n\n이메일: contact@example.com\nGitHub: github.com/no-wave"
+  },
+  {
+    "objectID": "blog/index.html",
+    "href": "blog/index.html",
+    "title": "beat by wire",
+    "section": "",
+    "text": "전체 게시글\n    최신\n    \n    \n      자체 라이브러리 hvme 공개, 인과 엔진과 언어 모델을 묶은 빠른 분석 프레임 워크\n    \n      llm-d: GPU를 늘리기 전에 라우터부터\n    \n      Xster Enterprise, AI 인프라 운영을 효율적으로\n    \n      Laya, AnyJev 온프레미스에 판단 모델 적용\n    \n      Efficient AI를 위한 LLM Serving 전략: vLLM에서 llm-d까지\n    \n    \n    주제\n    \n    \n      causal-inference 1\n    \n      decision-model 1\n    \n      gpu 1\n    \n      hvme 1\n    \n      kubernetes 1\n    \n      llm 1\n    \n      llm-d 2\n    \n      llm-serving 1\n    \n      mlops 1\n    \n      on-premise 1\n    \n      slm 1\n    \n      vllm 2\n    \n      xster 1\n    \n    \n  \n  \n    \n      블로그\n      책에 다 담지 못한 실험, 도구, 생각\n    \n    \n    \n      \n        causal-inference\n        2026.12.10\n        자체 라이브러리 hvme 공개, 인과 엔진과 언어 모델을 묶은 빠른 분석 프레임 워크\n        인과 엔진과 언어 모델을 묶은 인과 분석 도구 hvme를 소개하다\n        causal-inference · hvme · llm\n      \n    \n      \n        llm-d\n        2026.12.09\n        llm-d: GPU를 늘리기 전에 라우터부터\n        llm-d 분산 추론 서빙, 같은 H200 네 장에서 직접 잰 효율\n        llm-d · vllm · kubernetes\n      \n    \n      \n        xster\n        2026.12.08\n        Xster Enterprise, AI 인프라 운영을 효율적으로\n        GPU를 나눠 쓰고 학습부터 추론까지 한 화면에서 다루는 AI 인프라 Ops 플랫폼\n        xster · gpu · mlops\n      \n    \n      \n        decision-model\n        2026.12.07\n        Laya, AnyJev 온프레미스에 판단 모델 적용\n        온프레미스 SLM으로 9월호의 Laya 3단계 도입 경로를 실측하다\n        decision-model · slm · on-premise\n      \n    \n      \n        llm-serving\n        2026.12.06\n        Efficient AI를 위한 LLM Serving 전략: vLLM에서 llm-d까지\n        KV 캐시라는 병목에서 출발해, GPU 한 장부터 클러스터 전체까지 추론 효율을 끌어올리는 3단 구조\n        llm-serving · vllm · llm-d\n      \n    \n    \n  \n\n\n일치 없음\n 맨 위로"
+  },
+  {
+    "objectID": "books/sim2real/ch01.html",
+    "href": "books/sim2real/ch01.html",
+    "title": "1장 시뮬레이터라는 실험대",
+    "section": "",
+    "text": "CPU 코어 하나에서 MuJoCo는 초당 약 15만 스텝을 돈다. 실시간의 626배이고, 7초짜리 한 판이 11ms에 끝난다. 한 시간이면 33만 판이다. 이 속도가 시뮬레이터를 쓰는 이유이고, 동시에 시뮬레이터를 의심해야 하는 이유다. 빠르게 틀리면 그만큼 빠르게 잘못된 정책을 얻는다.",
+    "crumbs": [
+      "1부 시뮬레이터는 무엇을 거짓말하는가",
+      "1장 시뮬레이터라는 실험대"
+    ]
+  },
+  {
+    "objectID": "books/sim2real/ch01.html#왜-시뮬레이터부터인가",
+    "href": "books/sim2real/ch01.html#왜-시뮬레이터부터인가",
+    "title": "1장 시뮬레이터라는 실험대",
+    "section": "",
+    "text": "CPU 코어 하나에서 MuJoCo는 초당 약 15만 스텝을 돈다. 실시간의 626배이고, 7초짜리 한 판이 11ms에 끝난다. 한 시간이면 33만 판이다. 이 속도가 시뮬레이터를 쓰는 이유이고, 동시에 시뮬레이터를 의심해야 하는 이유다. 빠르게 틀리면 그만큼 빠르게 잘못된 정책을 얻는다.",
+    "crumbs": [
+      "1부 시뮬레이터는 무엇을 거짓말하는가",
+      "1장 시뮬레이터라는 실험대"
+    ]
+  },
+  {
+    "objectID": "books/sim2real/ch01.html#네-가지-간극",
+    "href": "books/sim2real/ch01.html#네-가지-간극",
+    "title": "1장 시뮬레이터라는 실험대",
+    "section": "네 가지 간극",
+    "text": "네 가지 간극\n정책이 시뮬과 실기에서 다르게 움직이는 원인을 넷으로 나눈다.\n\n\n\n간극\n예시\n갭 없음 대비 평균 최종 거리\n\n\n\n\n동역학\n마찰 0.6 → 0.35\n1.16배\n\n\n인식\n관측 잡음 4mm\n9.58배\n\n\n구동\n게인 120 → 300\n0.93배\n\n\n시스템\n제어 지연 2스텝\n3.31배\n\n\n\n구동 간극은 오히려 과제를 쉽게 만든다. 시뮬에서 더 잘 되는 방향의 간극이 가장 위험하다. 성공률만 보면 다섯 정책 중 넷이 0.98~1.00으로 나와 이 차이를 거의 잡지 못한다.",
+    "crumbs": [
+      "1부 시뮬레이터는 무엇을 거짓말하는가",
+      "1장 시뮬레이터라는 실험대"
+    ]
+  },
+  {
+    "objectID": "books/sim2real/ch01.html#적분기는-생각보다-중요하지-않다",
+    "href": "books/sim2real/ch01.html#적분기는-생각보다-중요하지-않다",
+    "title": "1장 시뮬레이터라는 실험대",
+    "section": "적분기는 생각보다 중요하지 않다",
+    "text": "적분기는 생각보다 중요하지 않다\n참값이 있는 문제(초기 속도를 준 원반의 미끄러짐 거리, \\(d = v_0^2 / 2\\mu g\\))로 적분기를 비교하면 Euler·implicitfast·implicit이 소수점까지 같은 값을 낸다. 접촉 마찰은 적분기가 아니라 제약 솔버가 처리하기 때문이다. RK4는 2~4배 비싸지만 더 정확하지 않다.\n\n\n\n\n\n\n노트실습 설계 교훈\n\n\n\n밀기 과제로 수렴 연구를 하면 실패한다. 접촉과 피드백이 섞여 오차가 타임스텝과 무관하게 널뛴다. 참값이 있는 문제로 바꿔야 깨끗하게 수렴한다.",
+    "crumbs": [
+      "1부 시뮬레이터는 무엇을 거짓말하는가",
+      "1장 시뮬레이터라는 실험대"
+    ]
+  },
+  {
+    "objectID": "books/sim2real/ch03.html",
+    "href": "books/sim2real/ch03.html",
+    "title": "3장 간극을 숫자로 재는 법",
+    "section": "",
+    "text": "시뮬의 목적은 실기 성공률을 맞히는 것이 아니라 어느 정책이 더 나은지 맞히는 것이다. 그래서 정책 여러 개를 시뮬과 실기에서 각각 돌리고 두 순위가 얼마나 일치하는지 잰다.\n\nPearson r: 두 성공률 벡터의 선형 상관\nSRCC: 순위 상관(Spearman)\nMMRV(Mean Maximum Rank Violation): 시뮬이 순서를 뒤집은 정책 쌍마다 실기 성공률 차이를 벌점으로 매기고, 정책별 최대 벌점을 평균한다. 낮을수록 좋다\n\n\\[\n\\mathrm{MMRV} = \\frac{1}{N}\\sum_{i=1}^{N} \\max_{j}\\; |r_i - r_j| \\cdot \\mathbb{1}\\left[(s_i - s_j)(r_i - r_j) &lt; 0\\right]\n\\]",
+    "crumbs": [
+      "1부 시뮬레이터는 무엇을 거짓말하는가",
+      "3장 간극을 숫자로 재는 법"
+    ]
+  },
+  {
+    "objectID": "books/sim2real/ch03.html#성공률이-아니라-순위를-본다",
+    "href": "books/sim2real/ch03.html#성공률이-아니라-순위를-본다",
+    "title": "3장 간극을 숫자로 재는 법",
+    "section": "",
+    "text": "시뮬의 목적은 실기 성공률을 맞히는 것이 아니라 어느 정책이 더 나은지 맞히는 것이다. 그래서 정책 여러 개를 시뮬과 실기에서 각각 돌리고 두 순위가 얼마나 일치하는지 잰다.\n\nPearson r: 두 성공률 벡터의 선형 상관\nSRCC: 순위 상관(Spearman)\nMMRV(Mean Maximum Rank Violation): 시뮬이 순서를 뒤집은 정책 쌍마다 실기 성공률 차이를 벌점으로 매기고, 정책별 최대 벌점을 평균한다. 낮을수록 좋다\n\n\\[\n\\mathrm{MMRV} = \\frac{1}{N}\\sum_{i=1}^{N} \\max_{j}\\; |r_i - r_j| \\cdot \\mathbb{1}\\left[(s_i - s_j)(r_i - r_j) &lt; 0\\right]\n\\]",
+    "crumbs": [
+      "1부 시뮬레이터는 무엇을 거짓말하는가",
+      "3장 간극을 숫자로 재는 법"
+    ]
+  },
+  {
+    "objectID": "books/sim2real/ch03.html#물리를-더-맞추는-것이-언제나-이득은-아니다",
+    "href": "books/sim2real/ch03.html#물리를-더-맞추는-것이-언제나-이득은-아니다",
+    "title": "3장 간극을 숫자로 재는 법",
+    "section": "물리를 더 맞추는 것이 언제나 이득은 아니다",
+    "text": "물리를 더 맞추는 것이 언제나 이득은 아니다\n같은 MuJoCo 모델을 파라미터만 다르게 두 번 세워 하나를 “실기”, 하나를 “시뮬”로 부르고 규칙 기반 정책 6개를 150판씩 돌렸다.\n\n\n\n시뮬 설정\nMMRV\nPearson r\n\n\n\n\nS0 기본값\n0.422\n0.147\n\n\nS1 마찰 맞춤\n0.471\n0.541\n\n\nS2 마찰 + 게인\n0.471\n0.541\n\n\nS3 + 지연\n0.142\n0.910\n\n\n\n마찰을 맞추자 다섯 정책이 나란히 성공률 1.000으로 포화해 순위 정보가 사라졌다. 그래서 S1이 S0보다 나쁘다. 지연 하나를 넣은 S3이 MMRV를 3분의 1로 떨어뜨렸다.\n\n\n\n\n\n\n중요상한은 1이 아니다\n\n\n\n파라미터가 완전히 같고 시드만 다른 시뮬도 MMRV 0.007, r 0.997이다. 시스템 식별의 목표는 1이 아니라 이 상한이다.\n\n\n실제 계산은 3장 실습 노트북에서 직접 해 본다.",
+    "crumbs": [
+      "1부 시뮬레이터는 무엇을 거짓말하는가",
+      "3장 간극을 숫자로 재는 법"
+    ]
+  },
+  {
+    "objectID": "books/sim2real/part2.html",
+    "href": "books/sim2real/part2.html",
+    "title": "2부 간극을 좁힌다",
+    "section": "",
+    "text": "노트\n\n\n\n2부는 순차 공개 예정이다.\n\n\n\n4장 시스템 식별\n5장 잔차로 메우기\n6장 도메인 랜덤화의 원전과 배신\n7장 폭을 정하는 법\n\n\n\n\n 맨 위로",
+    "crumbs": [
+      "2부 간극을 좁힌다",
+      "2부 간극을 좁힌다"
+    ]
+  },
+  {
+    "objectID": "blog/posts/2026-12-06-efficient-ai/index.html",
+    "href": "blog/posts/2026-12-06-efficient-ai/index.html",
+    "title": "Efficient AI를 위한 LLM Serving 전략: vLLM에서 llm-d까지",
+    "section": "",
+    "text": "지난 6월호에서는 「엔터프라이즈 Private AI를 위한 Full Stack Agentic AI 전략」을 다뤘다. 그 글에서 한 절로 짧게 지나간 대목이 있다. vLLM 추론 최적화다. PagedAttention, Continuous Batching, llm-d 분산 추론이 각각 한 줄씩 언급됐지만, 정작 그 기술들이 무엇을 어떻게 해결하는지까지는 담지 못했다.\n이번 호는 그 한 절을 통째로 펼친 심화편이다. 6월호가 \"왜 Private AI인가\"라는 전략을 말했다면, 이번 호는 \"그 전략의 경제학을 실제로 가능하게 만드는 엔진은 무엇인가\"를 말한다. Private AI가 약속하는 TCO 절감은 결국 추론 엔진이 GPU를 얼마나 알뜰하게 쓰느냐에서 갈리기 때문이다.\n이야기는 하나의 병목에서 출발한다. KV 캐시다. 그리고 이 병목을 푸는 최적화가 서로 다른 세 개의 층에서 어떻게 일어나는지 차례로 살펴본 뒤, 마지막에 그 세 층을 하나의 운영 흐름으로 잇는 Xster Enterprise(이하 Xster)와 NAAO: Red Hat AI Enterprise 솔루션 소개로 마무리한다."
+  },
+  {
+    "objectID": "blog/posts/2026-12-06-efficient-ai/index.html#the-bottleneck-gpu를-잡아먹는-진짜-범인",
+    "href": "blog/posts/2026-12-06-efficient-ai/index.html#the-bottleneck-gpu를-잡아먹는-진짜-범인",
+    "title": "Efficient AI를 위한 LLM Serving 전략: vLLM에서 llm-d까지",
+    "section": "01 The Bottleneck — GPU를 잡아먹는 진짜 범인",
+    "text": "01 The Bottleneck — GPU를 잡아먹는 진짜 범인\nGPU가 모자란 이유는 모델이 커서만이 아니다. 토큰이 늘어날수록 조용히 부풀어 오르는 KV 캐시가 있다.\n6월호에서 짚었듯 AI 인프라의 핵심 과제는 GPU를 '확보'하는 단계에서 확보한 자원을 '최적화'하는 단계로 이동했다. 그런데 정확히 무엇을 최적화해야 하는가. 답은 GPU 메모리이고, 그 메모리를 모델 가중치 다음으로 크게 먹는 것이 KV 캐시다. 문제는 이 캐시가 대화가 길어질수록 계속 커진다는 점이다. 왜 그런지는 트랜스포머의 구조를 한 번 들여다보면 명확해진다.\n\n트랜스포머는 매번 '전체 회의'를 연다\n트랜스포머의 핵심인 Self-Attention에서 각 토큰은 세 가지 역할 벡터를 만든다. Q(Query)는 \"내가 궁금한 것\", K(Key)는 \"나를 찾는 색인\", V(Value)는 \"내가 가진 실제 내용\"이다. 새 토큰을 하나 만들려면 새 토큰의 Q가 이전 모든 토큰의 K, V와 만나야 한다. 문장이 길어질수록 회의 참석자가 계속 늘어나는 구조다.\n\n새 토큰의 Q가 이전 토큰 전원의 K·V를 참조한다\n\n\n한 번에 한 토큰씩, 처음부터 다시?\nLLM은 답변을 통째로 내놓지 않고 한 토큰씩 만든다(자기회귀 생성). 매 토큰마다 위의 '전체 회의'가 반복되는데, 캐시가 없다면 이미 계산했던 이전 토큰들의 K, V를 매번 처음부터 다시 계산해야 한다. 그래서 한 번 계산한 K, V를 저장해 두고 재사용한다. 이것이 KV 캐시이며, 계산 시간을 아끼는 대신 메모리로 값을 치르는 거래다.\n\n저장된 K·V를 재사용하고 새 토큰만 계산한다\n\n\n토큰 하나가 '레이어 수 × 2벌'씩 쌓인다\n크기가 폭발하는 지점이 여기다. 트랜스포머는 어텐션 레이어가 수십 층 쌓인 구조라서, 토큰 1개가 들어오면 모든 레이어마다 각각의 K와 V를 저장해야 한다. 캐시 크기는 토큰 수에 정비례하고, 거기에 레이어 수와 헤드 수가 그대로 곱해진다.\n\n토큰 1개당 레이어마다 K·V 한 벌씩 누적된다\n\n\n\n\n\n\n\n\nKV 캐시 크기 ≈ 토큰 수 × 레이어 수 × 헤드 수 × 헤드 차원\n\n\n× 2 (K와 V) × 2바이트 (FP16)\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n800KB\n\n\n토큰 1개당\n\n\n13B급 모델 기준 KV 캐시 크기\n\n\n\n\n1.6GB\n\n\n대화 1건당\n\n\n2,000토큰 대화 하나가 점유하는 메모리\n\n\n\n\n60~80%\n\n\n메모리 낭비\n\n\n기존 방식이 예약만 하고 쓰지 못하는 비율\n\n\n\n\n\n\n\n숫자가 말하는 바는 분명하다. 동시 사용자가 조금만 늘어도 GPU 메모리는 순식간에 바닥나고, 새 요청은 자리가 없어 대기열에 쌓인다. GPU를 더 사는 것 말고 다른 길이 필요하다.\n\n\n최적화가 일어나는 세 개의 층\n다행히 길은 있다. 그리고 그 길은 하나가 아니라 세 개의 층에 걸쳐 있다. 공통점은 모두 '쪼갠다'는 것이다. GPU 안의 메모리를 쪼개고, GPU들 사이의 역할을 쪼개고, GPU 카드 자체를 쪼갠다. 이번 호의 나머지는 이 세 층을 위에서부터 차례로 따라간다.\n\nEfficient AI를 만드는 3층 최적화 구조"
+  },
+  {
+    "objectID": "blog/posts/2026-12-06-efficient-ai/index.html#layer-2-gpu-한-장을-끝까지-vllm",
+    "href": "blog/posts/2026-12-06-efficient-ai/index.html#layer-2-gpu-한-장을-끝까지-vllm",
+    "title": "Efficient AI를 위한 LLM Serving 전략: vLLM에서 llm-d까지",
+    "section": "02 Layer 2 — GPU 한 장을 끝까지, vLLM",
+    "text": "02 Layer 2 — GPU 한 장을 끝까지, vLLM\nvLLM은 GPU 한 장 안의 KV 캐시를 운영체제처럼 관리한다. 핵심은 PagedAttention과 Continuous Batching이다.\n가장 먼저 손봐야 할 층은 GPU 내부다. 카드를 아무리 많이 확보해도 한 장 안에서 메모리를 흘리고 있다면 그 손실은 대수만큼 곱해지기 때문이다.\n\n기존 방식은 KV 캐시 자리를 통째로 예약한다\n기존 서빙 방식은 요청이 들어오면 그 요청이 최대로 길어질 경우를 가정해 연속된 공간을 미리 통째로 예약한다. 실제 답변이 짧게 끝나면 예약해 둔 공간은 그대로 버려진다. 이렇게 쓰지 못하고 낭비되는 비율이 60~80%에 이른다.\n\n예약만 하고 쓰지 못하는 공간이 GPU 메모리를 잠식한다\n\n\nPagedAttention — 블록 단위로 나눠 담는다\n운영체제가 메모리를 '페이지'로 쪼개 관리하듯, vLLM은 KV 캐시를 작은 블록 단위로 쪼개 필요할 때마다 하나씩 할당한다. 블록이 물리적으로 연속일 필요가 없으므로 빈틈이 사라지고, 어느 요청의 블록이 어디 있는지는 별도의 블록 테이블이 기억한다. 그 결과 메모리 낭비율은 4% 미만으로 떨어진다.\n\n서로 다른 요청의 블록이 빈틈없이 섞여 배치된다\n\n\nContinuous Batching — 자리가 비면 바로 태운다\n두 번째 낭비는 시간이다. 기존 배칭은 배치에 묶인 모든 요청이 끝날 때까지 다음 요청이 기다려야 했다. 먼저 끝난 요청의 자리는 그동안 놀게 된다. vLLM은 한 요청이 끝나는 즉시 그 자리에 대기 중인 새 요청을 끼워 넣는다. 정해진 시각에만 출발하는 버스가 아니라, 자리가 나면 바로 태우는 지하철에 가깝다.\n\n빈틈이 사라지면서 처리량이 크게 올라간다\n\n\n함께 맞물리는 최적화 기법\n6월호에서 나열했던 vLLM 최적화 항목들은 서로 다른 자원을 겨냥한다. 앞의 두 기법이 '공간'과 '시간'을 아꼈다면, 나머지는 정밀도와 병렬성을 조정해 여력을 더 만들어낸다.\n\n\n\n\n\n\n\n\n기법\n무엇을 하는가\n효과\n\n\n\n\nPagedAttention\nKV 캐시를 페이지 단위로 동적 할당\n동시 처리 시퀀스 2~4배\n\n\nContinuous Batching\n토큰 단위 실시간 배치\n짧은 질의와 긴 보고서 생성이 한 엔진에서 공존\n\n\nTensor Parallelism\n단일 모델을 다중 GPU에 텐서 분할\n20B 모델도 저지연 추론\n\n\nKV Cache Quantization\nINT8/FP8 양자화로 캐시 정밀도 조정\n캐시 메모리 50% 절감, 컨텍스트 2배 확장\n\n\n\n\n\n파이썬 세 줄로 확인한다\n이론은 복잡해도 사용법은 단순하다. 아래 코드만으로 PagedAttention과 Continuous Batching이 모두 적용된 추론이 동작한다.\n\n\n\n\n\n\n\n\n# pip install vllm\n\n\nfrom vllm import LLM, SamplingParams\n\n\nllm = LLM(model=“Qwen/Qwen2.5-1.5B-Instruct”)\n\n\nparams = SamplingParams(temperature=0.7, max_tokens=128)\n\n\noutputs = llm.generate([“vLLM을 한 문장으로 설명하면?”], params)\n\n\nprint(outputs[0].outputs[0].text)\n\n\n\n\n\n\n\n운영 환경에서는 vllm serve &lt;모델명&gt; 한 줄로 OpenAI 호환 API 서버를 띄운다. 클라이언트 코드를 바꾸지 않고도 기존 애플리케이션을 사내 추론 엔진으로 옮길 수 있다는 뜻이며, 이것이 Private AI 전환의 실무적 진입점이 된다."
+  },
+  {
+    "objectID": "blog/posts/2026-12-06-efficient-ai/index.html#layer-3-gpu-여러-장을-하나처럼-llm-d",
+    "href": "blog/posts/2026-12-06-efficient-ai/index.html#layer-3-gpu-여러-장을-하나처럼-llm-d",
+    "title": "Efficient AI를 위한 LLM Serving 전략: vLLM에서 llm-d까지",
+    "section": "03 Layer 3 — GPU 여러 장을 하나처럼, llm-d",
+    "text": "03 Layer 3 — GPU 여러 장을 하나처럼, llm-d\nvLLM이 식당 한 곳의 주방을 최적화한다면, llm-d는 여러 지점을 거느린 본사의 역할을 한다.\nGPU 한 장을 아무리 잘 써도 서비스 규모가 커지면 결국 여러 대로 늘려야 한다. 이때 단순히 로드밸런서를 앞에 두고 요청을 골고루 뿌리는 방식은 LLM 추론에서 최선이 아니다. llm-d는 Red Hat, Google, IBM 등이 함께 만든 쿠버네티스 네이티브 분산 추론 프레임워크로, vLLM 서버 여러 대를 하나의 팀처럼 지휘한다.\n\n추론은 사실 성격이 다른 두 가지 일이다\nLLM이 답변을 만드는 과정은 두 단계로 나뉜다. 입력 프롬프트 전체를 한 번에 읽어 들이는 Prefill은 계산이 몰리는 연산 집약적 작업이고, 토큰을 한 개씩 뽑아내는 Decode는 메모리 읽기가 몰리는 메모리 집약적 작업이다. 성격이 다른 두 일을 한 GPU에 함께 두면, 긴 프롬프트의 Prefill이 들어올 때마다 다른 사용자의 답변이 뚝뚝 끊긴다.\n\n긴 Prefill이 다른 사용자의 Decode를 밀어낸다\n\n\nPrefill / Decode 분리 — 역할을 나눈다\nllm-d는 Prefill 전담 GPU 풀과 Decode 전담 GPU 풀을 물리적으로 분리한다. Prefill 노드가 프롬프트를 읽어 만든 KV 캐시를 초고속 네트워크(NIXL)로 Decode 노드에 넘기면, Decode 노드는 방해받지 않고 토큰 생성에만 집중한다. 두 풀은 워크로드 특성에 따라 각각 독립적으로 증설할 수 있다. 입력이 긴 문서 요약이나 RAG 워크로드에서 특히 효과가 크다.\n\n역할을 나누면 답변 생성이 끊기지 않는다\n\n\nKV 캐시 인지 라우팅 — 아는 직원에게 보낸다\n두 번째 아이디어는 라우팅이다. 일반 로드밸런서는 요청을 순서대로 아무 서버에나 뿌리지만, llm-d의 스케줄러는 어떤 워커가 어떤 대화의 KV 캐시를 들고 있는지를 기억한다. 이어지는 대화나 같은 문서를 참조하는 RAG 요청이 오면, 이미 그 내용을 읽어 둔 워커로 보내 Prefill을 통째로 건너뛴다. 멀티턴 대화와 에이전트처럼 같은 앞부분을 반복하는 워크로드에서 첫 응답 속도가 눈에 띄게 빨라진다.\n\n캐시를 보유한 워커로 보내 Prefill을 생략한다\n\n\n쿠버네티스 위에서 하나로 합쳐진다\n이 모든 것이 쿠버네티스 표준 위에서 동작한다. 입구는 Inference Gateway, 두뇌는 캐시 인지 스케줄러, 손발은 vLLM 워커들이다. 6월호에서 소개한 4-Layer 아키텍처의 Kubernetes 계층이 이미 갖춰져 있다면, 별도의 전용 플랫폼 없이 그 위에 그대로 얹을 수 있다는 점이 실무적으로 중요하다.\n\n게이트웨이 · 스케줄러 · vLLM 워커 풀로 구성된다\n\n\n배포와 호출\nllm-d는 파이썬 라이브러리가 아니라 쿠버네티스 배포물이다. Helm 차트로 설치하고, 풀 구성을 선언한 뒤, API로 호출하는 흐름이다.\n\n\n\n\n\n\n\n\n# ① 설치 — GPU 노드가 있는 Kubernetes 클러스터에 배포한다\n\n\ngit clone https://github.com/llm-d/llm-d-infra.git\n\n\ncd llm-d-infra/quickstart\n\n\n./llmd-infra-installer.sh –namespace llm-d\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n# ② 설정 — Prefill/Decode 풀 구성을 선언한다 (values.yaml 개념 예시)\n\n\nmodelArtifacts:\n\n\nuri: “hf://Qwen/Qwen2.5-7B-Instruct”\n\n\nprefill: # 프롬프트 읽기 전담 풀\n\n\nreplicas: 2\n\n\ndecode: # 토큰 생성 전담 풀\n\n\nreplicas: 4\n\n\nrouting:\n\n\nkvCacheAware: true # 캐시 인지 라우팅 활성화\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n# ③ 호출 — 클라이언트 코드는 vLLM 단독 구성일 때와 동일하다\n\n\nfrom openai import OpenAI\n\n\nclient = OpenAI(\n\n\nbase_url=“http://&lt;게이트웨이 주소&gt;/v1”,\n\n\napi_key=“not-needed”,\n\n\n)\n\n\nresp = client.chat.completions.create(\n\n\nmodel=“Qwen/Qwen2.5-7B-Instruct”,\n\n\nmessages=[{“role”: “user”, “content”: “llm-d를 한 문장으로 설명하면?”}],\n\n\n)\n\n\nprint(resp.choices[0].message.content)\n\n\n\n\n\n\n\n주목할 점은 세 번째 코드다. 뒤에서 서버가 1대로 돌든 100대로 돌든 클라이언트 코드는 바뀌지 않는다. 분산의 복잡성은 게이트웨이 뒤편에 봉인되고, 애플리케이션 팀은 표준 API만 바라보면 된다."
+  },
+  {
+    "objectID": "blog/posts/2026-12-06-efficient-ai/index.html#결론-세-층을-하나의-운영-흐름으로",
+    "href": "blog/posts/2026-12-06-efficient-ai/index.html#결론-세-층을-하나의-운영-흐름으로",
+    "title": "Efficient AI를 위한 LLM Serving 전략: vLLM에서 llm-d까지",
+    "section": "04 결론: 세 층을 하나의 운영 흐름으로",
+    "text": "04 결론: 세 층을 하나의 운영 흐름으로\n소프트웨어를 아무리 정교하게 다듬어도, GPU 카드가 통째로 점유되어 있으면 그 효율은 반쯤 무의미해진다.\n여기까지가 Layer 3과 Layer 2다. 마지막으로 남은 것이 가장 아래층, 물리 GPU 자원이다. 현장에서 자주 목격되는 장면은 이렇다. PoC 과제 하나, 부서별 테스트 하나가 각각 고성능 GPU를 통째로 물고 있는데 실제 사용률은 20%도 되지 않는다. 아무리 vLLM이 카드 안의 메모리를 알뜰하게 써도, 애초에 카드가 놀고 있으면 소용이 없다.\n\n남은 한 층 — GPU 카드 자체를 쪼갠다\nNVIDIA MIG(Multi-Instance GPU)는 GPU 한 장을 최대 7개의 독립 인스턴스로 분할한다. 각 인스턴스는 메모리와 연산 자원이 격리되어 서로 간섭하지 않으므로, 소규모 모델과 테스트 워크로드를 낭비 없이 배분할 수 있다.\n\n모델 크기와 목적에 맞게 필요한 만큼만 나눠 쓴다\n\n\nXster와 NAAO — 세 층을 잇는 운영 도구\n나무에이엑스의 Xster와 NAAO Red Hat AI Enterprise는 이 MIG 기반 자원 운영과 모델 배포를 하나의 흐름으로 연결한다. Xster가 자원 할당·격리·스케줄링과 사용량 조회를 담당하고, NAMU Agentic AI 플랫폼이 모델 카탈로그와 배포를 담당하며, 두 축이 실시간으로 정보를 주고받는 구조다. 운영자는 GUI에서 여섯 단계를 따라가기만 하면 된다.\n\n\n\n\n\n\n\n단계\n수행 내용\n\n\n\n\n① 모델 선택\n카탈로그에서 서빙할 모델을 고른다\n\n\n② GPU 조건 선택\n필요한 자원 규격과 MIG 프로파일을 지정한다\n\n\n③ 자원 확인 · 할당\n가용 자원을 확인하고 인스턴스를 배정한다\n\n\n④ 모델 배포\n선택한 자원 위에 모델을 배포한다\n\n\n⑤ Endpoint 생성\nvLLM 기반 추론 Endpoint가 자동으로 생성된다\n\n\n⑥ 상태 조회\nGPU 사용량과 모델 상태를 실시간으로 확인한다\n\n\n\n⑤단계가 이번 호의 두 이야기가 만나는 지점이다. 운영자가 버튼을 누르면 그 뒤에서 뜨는 것은 결국 vLLM 추론 Endpoint이고, 규모가 커지면 그 앞단을 llm-d가 받는다. 앞의 세 장에서 설명한 기술이 현장에서는 이렇게 한 번의 배포 흐름으로 압축된다.\n\n\n한눈에 보는 3층 구조\n\n\n\n\n\n\n\n\n\n계층\n무엇을 쪼개는가\n핵심 기술\n효과\n\n\n\n\nLayer 3 · GPU 간 역할\nPrefill/Decode와 요청\nllm-d\n지연 안정화 · 무중단 확장\n\n\nLayer 2 · GPU 내부 메모리\nKV 캐시\nvLLM PagedAttention\n메모리 낭비 4% 미만\n\n\nLayer 1 · 물리 GPU 자원\nGPU 카드\nMIG · Xster\n유휴 자원 제거 · 활용률 향상\n\n\n\n결론은 단순하다. LLM 추론 효율화는 어느 한 기술을 도입하는 문제가 아니라 세 층을 함께 맞물리게 하는 문제다. 한 층만 최적화하면 다른 층에서 병목이 그대로 남는다. 반대로 세 층이 모두 정렬되면, 하드웨어를 늘리지 않고도 같은 자산에서 훨씬 많은 사용자를 감당할 수 있다.\n그리고 이 모든 추론은 고객사 사내 서버 안에서 수행된다. 6월호에서 말한 외부 API 호출 0건, 데이터 외부 유출 원천 차단이라는 Private AI의 원칙이, 추론 최적화 단계에서 비용 효율과 충돌하지 않고 오히려 함께 성립하는 지점이다.\n\n\n\n\n\n\n\n\nTAKEAWAY\n\n\nGPU 카드를 쪼개고(MIG), GPU 안의 메모리를 쪼개고(vLLM), GPU들 사이의 역할을 쪼갠다(llm-d). Efficient AI는 이 세 번의 쪼개기가 하나의 운영 흐름으로 이어질 때 완성된다."
+  },
+  {
+    "objectID": "blog/posts/2026-12-08-xster-enterprise/index.html",
+    "href": "blog/posts/2026-12-08-xster-enterprise/index.html",
+    "title": "Xster Enterprise, AI 인프라 운영을 효율적으로",
+    "section": "",
+    "text": "GPU 서버를 들여놓고 나면 곧 세 장면을 만납니다. 첫째, 과제 하나가 GPU 한 장을 통째로 물고 있습니다. 실제로는 일부만 쓰는데도 다른 연구자는 차례를 기다립니다. 둘째, 어느 GPU에 누가 무엇을 올렸는지 아무도 모릅니다. 지워도 되는지 알 수 없으니 정리도 못 합니다. 셋째, 담당자마다 배포하는 방법이 다릅니다. 누구는 명령어로, 누구는 스크립트로, 누구는 수기 문서로 배포하고, 담당자가 바뀌면 그 방법도 함께 사라집니다.\nXster Enterprise(이하 Xster)는 이 세 장면에서 출발했습니다. GPU를 나눠 쓰고, 작업을 줄 세우고, 배포를 한 화면에서 표준화합니다. 나무에이엑스가 이번에 출시한 AI 인프라 운영 플랫폼입니다."
+  },
+  {
+    "objectID": "blog/posts/2026-12-08-xster-enterprise/index.html#xster-개요-서버가-아니라-작업에-gpu를-빌려줍니다",
+    "href": "blog/posts/2026-12-08-xster-enterprise/index.html#xster-개요-서버가-아니라-작업에-gpu를-빌려줍니다",
+    "title": "Xster Enterprise, AI 인프라 운영을 효율적으로",
+    "section": "01 Xster 개요 — 서버가 아니라 작업에 GPU를 빌려줍니다",
+    "text": "01 Xster 개요 — 서버가 아니라 작업에 GPU를 빌려줍니다\nXster는 GPU를 서버 단위가 아니라 작업 단위로 빌려줍니다. 작업이 끝나거나 정해진 사용 시간이 지나면 GPU는 공용 자원으로 돌아갑니다. 한 사람이 계속 붙잡아 두지 않으므로 다음 사람이 이어서 쓸 수 있습니다.\n사용자가 보는 것은 포털뿐입니다. 그 아래에서 작업을 줄 세우고, GPU와 MIG 조각을 할당하고, 한도를 적용하는 일은 Xster가 맡습니다. 지금의 Xster는 GPU 서버 한 대에 올린 Kubernetes에서 동작하며 LLM은 vLLM으로 서빙합니다.\n\n\n\nXster 구성 계층도\n\n\n\n메뉴 순서가 곧 업무 순서\n메뉴는 네 그룹, 열 개입니다. 현황을 보고, 만들고, 관리하는 순서로 놓았습니다.\n\n\n\n\n\n\n\n\n그룹\n메뉴\n하는 일\n\n\n\n\n대시보드\n대시보드\n작업 수, GPU 사용 현황, 최근 작업, 사용자별 사용량을 봅니다\n\n\nLLM\n모델 배포 · 시험 채팅\nLLM을 GPU에 올려 Endpoint를 만들고, 바로 대화하며 응답을 확인합니다\n\n\nML / DL\n학습 · 추론 · 학습 코드\n학습 코드를 등록해 학습하고, 결과를 추론 서비스로 배포합니다\n\n\n운영\n대기열 관리 · 모니터링 · 추론 서비스 전체 · 사용 한도\n기다리는 작업과 자원 상태를 살피고, 사용자별 한도를 정합니다\n\n\n\n대시보드에는 모든 사용자의 작업이 모입니다. 무엇이 실행 중이고 자원이 얼마나 남았는지, 누가 어떤 GPU 조각을 언제 썼는지 한 화면에서 확인합니다.\n\n\n\nXster 대시보드 화면"
+  },
+  {
+    "objectID": "blog/posts/2026-12-08-xster-enterprise/index.html#gpu-나눠-쓰기-한-장-한-조각-그리고-전체-상한",
+    "href": "blog/posts/2026-12-08-xster-enterprise/index.html#gpu-나눠-쓰기-한-장-한-조각-그리고-전체-상한",
+    "title": "Xster Enterprise, AI 인프라 운영을 효율적으로",
+    "section": "02 GPU 나눠 쓰기 — 한 장, 한 조각, 그리고 전체 상한",
+    "text": "02 GPU 나눠 쓰기 — 한 장, 한 조각, 그리고 전체 상한\nMIG(Multi-Instance GPU)는 GPU 한 장을 서로 격리된 여러 조각으로 나누는 NVIDIA 기술입니다. Xster는 큰 모델에는 GPU 한 장을, 작은 작업에는 MIG 조각 하나를 할당합니다. 그리고 학습과 LLM 배포, ML 추론을 모두 합친 상한을 서비스 계정 GPU 할당량으로 묶습니다.\n\n\n\nGPU 통째 할당과 MIG 조각 할당 비교\n\n\nFIG 2의 화면이 이 구조를 그대로 보여 줍니다. 서버에는 GPU가 두 장 있습니다. GPU 0에서는 Qwen3.8-27B-FP8이 한 장을 통째로 쓰고 있고, GPU 1은 1g.24gb 조각 네 개로 나뉘어 그중 하나에서 ML 추론이 돌아갑니다.\n\n\n\n\n\n\n\n\n할당량은 조각 수로 계산합니다\n\n\nXster는 MIG 조각 하나를 GPU 1장으로 셉니다. FIG 2에서 LLM 배포 하나와 ML 추론 하나가 실행 중이므로 할당량은 2 / 2로 가득 찼습니다. MIG 조각이 세 개 남아 있어도 새 작업은 대기열에서 기다립니다.\n\n\n조각을 모두 쓰려면 할당량을 정할 때 GPU 장수가 아니라 조각 수를 더해야 합니다. 이 서버라면 일반 GPU 1과 조각 4를 더한 5가 기준이 됩니다."
+  },
+  {
+    "objectID": "blog/posts/2026-12-08-xster-enterprise/index.html#작업-흐름-배포하고-학습하고-돌려줍니다",
+    "href": "blog/posts/2026-12-08-xster-enterprise/index.html#작업-흐름-배포하고-학습하고-돌려줍니다",
+    "title": "Xster Enterprise, AI 인프라 운영을 효율적으로",
+    "section": "03 작업 흐름 — 배포하고, 학습하고, 돌려줍니다",
+    "text": "03 작업 흐름 — 배포하고, 학습하고, 돌려줍니다\n작업은 두 갈래입니다. LLM은 오픈소스 모델을 골라 서빙하는 흐름이고, ML/DL은 코드를 등록해 직접 학습하는 흐름입니다.\n\n\n\nLLM과 ML 작업 흐름\n\n\n\nLLM: 배포하고 바로 대화해 봅니다\n모델과 GPU 조건을 고르면 Xster가 남은 자원과 할당량을 확인한 뒤 vLLM 컨테이너를 띄웁니다. 배포가 끝나면 API로 호출할 Endpoint가 생기고, 포털 안의 시험 채팅으로 응답 품질과 속도를 바로 확인합니다. 사내 애플리케이션이나 NAA 에이전트는 이 Endpoint로 모델을 부릅니다.\n모델 크기와 GPU를 맞추는 일이 중요합니다. 27B급 FP8 모델에는 일반 GPU 한 장을 주고, 작은 모델은 MIG 조각에 올립니다.\n\n\nML/DL: 이름 하나로 학습에서 추론까지\n학습 코드를 한 번 등록하면 누구나 같은 방식으로 실행할 수 있습니다. 학습에 붙인 이름은 추론까지 이어집니다. 예제인 고양이·개 이미지 분류는 MIG 조각 하나에서 학습을 마친 뒤 같은 이름의 추론 서비스로 배포됩니다.\n\n\n\n\n\n\n\n상태\n뜻\n\n\n\n\n완료\n학습이 끝났습니다. 결과를 추론 서비스로 배포할 수 있습니다\n\n\n준비 완료\n추론 서비스가 떠서 요청을 받을 수 있습니다\n\n\n사용 가능\nLLM Endpoint가 서비스 중입니다\n\n\n시간 만료\n정해진 사용 시간이 지나 자원을 돌려주었습니다. 오류가 아닙니다"
+  },
+  {
+    "objectID": "blog/posts/2026-12-08-xster-enterprise/index.html#운영-누가-얼마나-언제까지",
+    "href": "blog/posts/2026-12-08-xster-enterprise/index.html#운영-누가-얼마나-언제까지",
+    "title": "Xster Enterprise, AI 인프라 운영을 효율적으로",
+    "section": "04 운영 — 누가, 얼마나, 언제까지",
+    "text": "04 운영 — 누가, 얼마나, 언제까지\n공용 GPU에서 다툼이 생기는 까닭은 규칙이 없기 때문입니다. 관리자는 운영 메뉴 네 개로 규칙을 정하고 지켜봅니다.\n\n대기열 관리 — 자원이 비기를 기다리는 학습·추론 작업을 확인하고 정리합니다\n모니터링 — GPU 사용 현황과 실행 중인 작업의 상태를 봅니다\n추론 서비스 전체 — Xster 밖에서 만든 추론 작업까지 한곳에서 조회합니다\n사용 한도 — 사용자별로 동시에 실행할 수 있는 학습과 ML 추론의 수를 정합니다\n\n한도는 등급으로 줍니다. 시험 환경에서 관리자는 한도가 없고, 기본 사용자는 학습 1건과 ML 추론 1건까지 동시에 실행합니다. 한도에는 대기 중인 작업도 포함합니다. 줄만 먼저 서 두고 자원을 독점하는 일을 막기 위해서입니다.\n\n\n\n\n\n\n\n\n도입 직후 확인할 세 가지\n\n\n한도가 찼을 때 새 작업이 대기열로 갑니까?\n\n\nMIG 조각 하나를 쓸 때 할당량이 1장 줄어듭니까?\n\n\n사용 시간이 끝난 뒤 자원이 공용으로 돌아옵니까?"
+  },
+  {
+    "objectID": "blog/posts/2026-12-08-xster-enterprise/index.html#지원-범위-지금-되는-것과-안-되는-것",
+    "href": "blog/posts/2026-12-08-xster-enterprise/index.html#지원-범위-지금-되는-것과-안-되는-것",
+    "title": "Xster Enterprise, AI 인프라 운영을 효율적으로",
+    "section": "05 지원 범위 — 지금 되는 것과 안 되는 것",
+    "text": "05 지원 범위 — 지금 되는 것과 안 되는 것\n지금의 Xster는 서버 한 대를 여럿이 나눠 쓰는 환경에 맞춰져 있습니다. 대학 연구실의 공용 서버, 폐쇄망에서 장비를 운영하는 공공·시험기관, 사내 PoC가 많은 조직이 먼저 써 볼 만합니다.\n\n\n\n\n\n\n\n지금 되는 것\n아직 안 되는 것\n\n\n\n\nMIG를 지원하는 NVIDIA GPU 서버 한 대\n여러 서버를 묶은 클러스터\n\n\n작업당 GPU 한 장 또는 MIG 조각 하나\n여러 GPU에 걸친 학습과 대형 모델 서빙\n\n\nvLLM 기반 LLM 배포, 시험 채팅, Endpoint\n여러 인스턴스에 걸친 분산 추론과 라우팅\n\n\n학습 코드 등록, 학습, ML 추론 배포\nGPU 이외의 가속기\n\n\n대기열, 모니터링, 할당량, 사용 한도\n엣지 장비로의 배포와 재학습"
+  },
+  {
+    "objectID": "blog/posts/2026-12-08-xster-enterprise/index.html#방향-같은-운영-방식으로-범위를-넓힙니다",
+    "href": "blog/posts/2026-12-08-xster-enterprise/index.html#방향-같은-운영-방식으로-범위를-넓힙니다",
+    "title": "Xster Enterprise, AI 인프라 운영을 효율적으로",
+    "section": "06 방향 — 같은 운영 방식으로 범위를 넓힙니다",
+    "text": "06 방향 — 같은 운영 방식으로 범위를 넓힙니다\nXster가 나아갈 방향은 하나입니다. 포털과 대기열, 사용 한도라는 운영 방식은 그대로 두고 그 아래에서 다루는 자원과 작업의 범위를 넓힙니다. 지금 익힌 사용법이 환경이 커진 뒤에도 이어지게 하려는 것입니다.\n\n규모 — 서버 한 대를 나눠 쓰는 단계에서 여러 서버와 여러 GPU를 하나의 자원으로 쓰는 쪽으로 나아갑니다\n가속기 중립 — GPU에 머물지 않고 NPU 등 여러 종류의 가속기를 같은 화면에서 다루는 쪽을 지향합니다\n현장 — 중앙에서 학습한 모델이 현장에서 쓰이고, 현장의 데이터로 다시 나아지는 구조를 바라봅니다\n에이전트 — 모델을 서빙하는 데서 그치지 않고 에이전트를 안전하게 실행하고 관측하는 기반이 되려 합니다\n\n\n\n\n\n\n\n\n\n규모를 넓힐 때 먼저 볼 것\n\n\nAI본부가 H200 네 장에서 잰 결과, 라우터를 오픈소스 llm-d로 바꾸자 품질 기준을 지킨 처리량(굿풋)의 최고치가 2.81에서 4.09 req/s로 46% 늘었습니다. 요청 앞부분을 많이 공유하는 부하에서 얻은 값입니다.\n\n\n모든 기능이 이득은 아니었습니다. 같은 서버에는 NVLink와 RDMA가 없어, 프리필·디코드를 분리한 구성의 굿풋은 0이었습니다. 여러 GPU로 넓힐 때는 GPU 사이의 연결부터 확인해야 합니다."
+  },
+  {
+    "objectID": "blog/posts/2026-12-08-xster-enterprise/index.html#결론-더-사기-전에-나눠-쓰기부터",
+    "href": "blog/posts/2026-12-08-xster-enterprise/index.html#결론-더-사기-전에-나눠-쓰기부터",
+    "title": "Xster Enterprise, AI 인프라 운영을 효율적으로",
+    "section": "07 결론 — 더 사기 전에 나눠 쓰기부터",
+    "text": "07 결론 — 더 사기 전에 나눠 쓰기부터\nXster가 푸는 문제는 분명합니다. 이미 있는 GPU를 여러 사람이 다투지 않고 쓰게 하는 것입니다. MIG 조각으로 나누고, 대기열로 차례를 세우고, 사용 시간이 지나면 돌려받습니다. 배포 방법은 담당자의 기억이 아니라 포털에 남습니다.\n지금은 서버 한 대까지입니다. 이 범위 안에서 나눠 쓰는 규칙을 먼저 자리 잡게 하면, 다루는 자원이 늘어도 같은 방식으로 넓혀 갈 수 있습니다. Xster는 GPU 서버와 함께 설치된 일체형(Xster Appliance)으로도, 보유한 서버에 올리는 소프트웨어로도 쓸 수 있습니다. 에이전트 플랫폼 NAA와 결합하면 NAAX가 됩니다.\n문의 — www.namuax.com\n\n참고 자료\n나무에이엑스 AI본부, 「llm-d: GPU를 늘리기 전에 라우터부터」(2026년 11월 TECH News Letter)\nNVIDIA, Multi-Instance GPU User Guide(docs.nvidia.com/datacenter/tesla/mig-user-guide)\nllm-d 프로젝트(llm-d.ai) · vLLM 프로젝트(docs.vllm.ai)"
+  },
+  {
+    "objectID": "blog/posts/2026-12-10-hvme-causal/index.html",
+    "href": "blog/posts/2026-12-10-hvme-causal/index.html",
+    "title": "자체 라이브러리 hvme 공개, 인과 엔진과 언어 모델을 묶은 빠른 분석 프레임 워크",
+    "section": "",
+    "text": "Hvme(흄)라는 이름은 18세기 스코틀랜드 철학자 데이비드 흄(David Hume, 1711–1776)에게서 따왔습니다. U 대신 V를 쓴 것은 옛 로마 비문이 U를 V로 새기던 표기(HVME)를 본뜬 것입니다. 흄의 이름을 그대로 가져오면서도 이미 같은 이름을 쓰는 여러 제품과 겹치지 않게 하려는 뜻도 있습니다.\n철학자 데이비드 흄은 인과(因果)를 처음으로 철저하게 의심한 사람입니다. 『인간 본성론』(1739)과 『인간 지성에 관한 탐구』(1748)에서 그는 이렇게 물었습니다. 공 하나가 다른 공을 치면 두 번째 공이 움직입니다. 그런데 우리가 실제로 보는 것은 \"앞의 일 다음에 뒤의 일이 늘 따라온다\"는 사실뿐입니다. 앞의 일이 뒤의 일을 일으키는 힘 자체는 어디에서도 보이지 않습니다. 흄은 우리가 인과라고 부르는 것이 사실은 반복해서 함께 일어나는 것을 보고 생긴 마음의 습관이라고 보았습니다. 이것이 오늘날까지 이어지는 '인과의 문제'와 '귀납의 문제'의 출발점입니다. 흄은 같은 책에서 인과를 이렇게도 정의했습니다. \"앞의 대상이 없었다면 뒤의 대상도 결코 존재하지 않았을 것이다.\" '그랬다면 어땠을까'를 묻는 이 반사실적 정의는 200여 년 뒤 데이비드 루이스와 주디아 펄로 이어졌습니다. 펄이 정리한 인과의 사다리는 관찰(연관), 개입, 반사실의 세 단으로 되어 있습니다. hvme는 이 사다리의 세 단을 모두 다루며, 그 맨 위 단이 바로 흄이 던진 질문입니다."
+  },
+  {
+    "objectID": "blog/posts/2026-12-10-hvme-causal/index.html#hvme-개요-계산하는-엔진-통역하는-언어-모델",
+    "href": "blog/posts/2026-12-10-hvme-causal/index.html#hvme-개요-계산하는-엔진-통역하는-언어-모델",
+    "title": "자체 라이브러리 hvme 공개, 인과 엔진과 언어 모델을 묶은 빠른 분석 프레임 워크",
+    "section": "01 hvme 개요 — 계산하는 엔진, 통역하는 언어 모델",
+    "text": "01 hvme 개요 — 계산하는 엔진, 통역하는 언어 모델\nhvme는 두 부분으로 이루어져 있다. 하나는 인과 엔진이고 다른 하나는 언어 모델이다. 엔진은 인과 그래프 위에서 수학으로 효과를 계산하고, 언어 모델은 말과 계산 사이를 잇는 통역을 맡는다.\n그래프는 표와 문서에서 만든다. hvme는 이를 HCG(Hvme Causal Graph)라는 형식으로 저장하며, 변수를 잇는 선마다 데이터 검정, 문서 속 문장, 언어 모델의 사전지식 가운데 무엇이 근거인지 남긴다. 만든 그래프는 데이터로 검사한 뒤에 쓴다.\n\n인과 질문의 세 단계\n인과에 관한 질문은 세 단계로 나뉜다. 단계마다 필요한 계산과 데이터가 다르다. 그래서 hvme는 질문이 어느 단계인지부터 가린 뒤 그에 맞는 방법으로 답한다.\n\n\n\n\n\n\n\n\n단계\n묻는 것\n쿠폰으로 물으면\n\n\n\n\n연관\n둘이 함께 움직이는가\n쿠폰을 받은 고객이 더 많이 샀는가\n\n\n개입\n무언가를 바꾸면 결과가 달라지는가\n쿠폰을 주면 매출이 오르는가\n\n\n반사실\n일어나지 않은 일은 어땠을까\n그때 쿠폰을 주지 않았어도 그 고객은 샀을까"
+  },
+  {
+    "objectID": "blog/posts/2026-12-10-hvme-causal/index.html#동작-원리-읽고-계산하고-설명한다",
+    "href": "blog/posts/2026-12-10-hvme-causal/index.html#동작-원리-읽고-계산하고-설명한다",
+    "title": "자체 라이브러리 hvme 공개, 인과 엔진과 언어 모델을 묶은 빠른 분석 프레임 워크",
+    "section": "02 동작 원리 — 읽고, 계산하고, 설명한다",
+    "text": "02 동작 원리 — 읽고, 계산하고, 설명한다\nhvme의 언어 모델은 답을 직접 지어내지 않는다. 먼저 질문을 읽어 변수와 인과 그래프, 확률로 옮겨 적고 엔진을 부른다. 엔진이 보정할 변수를 찾아 효과를 계산하면, 언어 모델은 그 결과를 근거와 함께 사람이 읽을 수 있는 답으로 풀어 쓴다.\n\n\n\nhvme가 질문에 답하는 세 단계: 읽기, 계산, 결론\n\n\n\n\n\n\n\n\n\n\n쿠폰 질문에 대한 답의 예\n\n\n“계절이 쿠폰 발행과 매출에 모두 영향을 주므로 계절을 보정해야 합니다. 보정한 쿠폰 효과는 매출 +3.2%p이며 반박 검정을 통과했습니다.”\n\n\n※ +3.2%p는 설명을 돕기 위한 예시 수치다.\n\n\n\n\n\n\n\n답에는 보정한 변수와 기댄 가정, 인과 경로가 함께 나온다. 부트스트랩으로 구한 신뢰구간, 반박 검정, 그래프 검증 결과도 붙고 실험 데이터가 있으면 추정값과 맞대 본 결과까지 실린다. 결론이 틀렸을 때 어디가 틀렸는지 되짚어 볼 수 있다.\n계산을 엔진에 맡긴 효과는 숫자로도 드러난다. 같은 크기의 기반 모델이 혼자 풀 때와 비교하면, 엔진을 부르는 hvme LM 9B는 CaLM-lite와 CauGym에서 40점 넘게 높은 점수를 낸다.\n\n\n\n기반 Qwen3.5-9B와 hvme LM 9B의 정확도 비교"
+  },
+  {
+    "objectID": "blog/posts/2026-12-10-hvme-causal/index.html#벤치마크-4b-모델이-기반-9b를-앞서다",
+    "href": "blog/posts/2026-12-10-hvme-causal/index.html#벤치마크-4b-모델이-기반-9b를-앞서다",
+    "title": "자체 라이브러리 hvme 공개, 인과 엔진과 언어 모델을 묶은 빠른 분석 프레임 워크",
+    "section": "03 벤치마크 — 4B 모델이 기반 9B를 앞서다",
+    "text": "03 벤치마크 — 4B 모델이 기반 9B를 앞서다\n성능은 인과 추론 벤치마크 여섯 가지로 확인했다. CaLM-lite는 영어 인과 과제 45종을, CauGym은 개입 효과와 반사실 같은 인과 효과 계산 7유형을 다룬다. CLadder는 세 단계 질문을 고루 담은 인과 추론 문항이고, Corr2Cause는 변수 사이의 독립·종속 관계에서 인과를 끌어낼 수 있는지 묻는다. KoCLadder와 KoCorr2Cause는 뒤의 둘을 한국어로 기계 번역한 문항이다.\n기반 모델과 견줄 수 있는 세 평가에서, 엔진을 부르는 hvme는 가벼운 4B 모델도 두 배 이상 큰 기반 9B 모델보다 점수가 높다. 계산이 많이 필요한 CauGym에서 차이가 가장 크고, 기반 모델도 어느 정도 푸는 CLadder에서는 차이가 작다. 한국어는 평가에 따라 갈린다. KoCorr2Cause에서는 영어와 점수가 같고, KoCLadder에서는 영어보다 낮다. 이 부분은 06절에서 다시 다룬다.\n\n\n\n벤치마크 네 가지의 모델별 정확도\n\n\n세부 수치는 아래 표와 같다. 모든 값은 AI부문이 직접 실행해 쟀으며, 기반 모델은 도구 없이, hvme는 엔진을 불러 풀었다.\n\n\n\n\n\n\n\n\n평가\n기반 Qwen3.5-9B\nhvme LM 9B\n\n\n\n\nCaLM-lite (영어 45개 과제 × 30문항)\n51.0%\n91.8%\n\n\nCauGym (6개 세트 × 7유형 × 15문항)\n31.3%\n75.7%\n\n\n위 두 평가의 평균 (목표 지표)\n41.1%\n83.7%\n\n\nCLadder 150 (인과 추론 문항)\n86.7%\n90.0%\n\n\nCorr2Cause 300 (정확도 / F1)\n—\n98.0% / 0.923\n\n\nKoCLadder (한국어 528문항, 3회 평균)\n—\n78.7%\n\n\nKoCorr2Cause (한국어 1,157문항, 3회 평균)\n—\n97.6%\n\n\n\nCLadder의 기반 모델 값은 단계별 추론 프롬프트(CausalCoT)를 쓴 결과다. 판정 전용 모델인 hvme Fast 4B는 한 번의 계산으로 CLadder 600문항에서 84.3%, CauGym 예/아니오 2,500문항에서 75.1%를 기록했다. hvme Router 4B가 질문의 단계를 맞힌 비율은 CLadder 99.7%, KoCLadder 98.7%다.\n인과를 가르쳐도 일반 능력은 유지됐다. MATH-500과 KMMLU 점수는 기반 모델과 1점 안팎 차이다. 학습을 다시 하면 CLadder 150은 최대 8문항, KMMLU는 최대 2점까지 흔들리므로 그보다 작은 차이는 잡음으로 본다. 원 수치는 저장소의 bench 폴더에 있다."
+  },
+  {
+    "objectID": "blog/posts/2026-12-10-hvme-causal/index.html#활용-원인-후보가-분명하고-데이터가-쌓인-곳",
+    "href": "blog/posts/2026-12-10-hvme-causal/index.html#활용-원인-후보가-분명하고-데이터가-쌓인-곳",
+    "title": "자체 라이브러리 hvme 공개, 인과 엔진과 언어 모델을 묶은 빠른 분석 프레임 워크",
+    "section": "04 활용 — 원인 후보가 분명하고 데이터가 쌓인 곳",
+    "text": "04 활용 — 원인 후보가 분명하고 데이터가 쌓인 곳\nhvme는 원인 후보가 분명하고 데이터가 쌓여 있는 곳에서 가장 빨리 효과를 낸다.\n\n제조 — “불량률이 오른 것은 설비 때문인가, 자재 로트 때문인가”, “온도를 2도 낮추면 불량이 얼마나 줄까”를 묻는다\nIT 운영 — 이번 장애가 메모리 누수에서 DB 락을 거쳐 일어났는지, 경로별로 효과를 나눠 본다\n마케팅·영업 — 캠페인과 매출의 상관이 정말 인과인지, 무엇을 보정해야 공정한 비교가 되는지 따진다\n경영 판단 — “그 제도를 도입하지 않았다면 결과가 달랐을까” 같은 반사실 질문을 가정과 함께 검토한다\n\n\n쓰는 방식 세 가지\n\n\n\n\n\n\n\n\n\n방식\n\n\n맞는 곳\n\n\n동작\n\n\n\n\n\n\nMCP 서버와 스킬(Skills)\n\n\n사내 LLM 에이전트\n\n\n도구 17개와 스킬 아홉 개로 hvme를 붙인다. 에이전트는 그래프와 효과 추정값을 근거로 답이나 보고서를 쓴다\n\n\n\n\n판정 API\n\n\n많은 질문의 일괄 판정\n\n\n예/아니오·선택·점수 질문의 답을 확률과 함께 돌려준다. 대시보드나 알림에 바로 연결한다\n\n\n\n\n\n파이썬 라이브러리\n\n\npip install hvme\n\n\n\n데이터 분석\n\n\n표 데이터에서 인과 그래프를 만들고 검증하고 효과를 추정한다. 모델 없이도 동작한다\n\n\n\n\n\n\n모델 네 가지\n모델은 쓰임에 따라 네 가지로 나뉜다. 모두 Qwen3.5를 바탕으로 학습했고 한국어 질문도 받는다.\n\n\n\n\n\n\n\n\n모델\nHugging Face\n역할\n\n\n\n\nhvme LM 9B\nnamuax/hvme-lm-9b\n주 추론 모델. 질문을 읽고 엔진을 불러 답한다\n\n\nhvme LM 4B\nnamuax/hvme-lm-4b\n가벼운 추론 모델. 자원이 적은 환경에 맞는다\n\n\nhvme Fast 4B\nnamuax/hvme-fast-4b\n한 번의 계산으로 예/아니오·선택·점수를 판정한다. 확신이 0.8보다 낮으면 LM으로 넘긴다\n\n\nhvme Router 4B\nnamuax/hvme-router-4b\n질문이 연관·개입·반사실 중 어느 단계인지 가린다. 확신이 0.9보다 낮으면 LM이 정한다"
+  },
+  {
+    "objectID": "blog/posts/2026-12-10-hvme-causal/index.html#사용-가이드-엔진에서-에이전트까지",
+    "href": "blog/posts/2026-12-10-hvme-causal/index.html#사용-가이드-엔진에서-에이전트까지",
+    "title": "자체 라이브러리 hvme 공개, 인과 엔진과 언어 모델을 묶은 빠른 분석 프레임 워크",
+    "section": "05 사용 가이드 — 엔진에서 에이전트까지",
+    "text": "05 사용 가이드 — 엔진에서 에이전트까지\nHvme의 소스코드는 Github에, Python 라이브러리는 PyPI에, 모델은 Hugging Face에 공개했다.\n\n코드: GitHub(https://github.com/namuax/hvme)\n모델: Hugging Face( https://huggingface.co/namuax )\n라이브러리: pip install hvme (https://pypi.org/project/hvme)\n\n아래 순서를 따르면 GPU 없이 엔진을 먼저 써 보고, 이어서 모델과 에이전트까지 연결할 수 있다.\n\nSTEP 1. 설치하기\nPyPI에서 설치한다. 파이썬 3.10 이상이 필요하다. 기본 설치에는 그래프와 엔진, 검증, 문항 생성기(Gym)가 들어 있고 CPU만으로 돌아간다. 나머지는 쓰임에 맞춰 골라 설치한다.\n\n\n\n\n\n\n\n\npip install hvme # 기본: 그래프, 엔진, 검증 (CPU)\n\n\npip install “hvme[mcp]” # MCP 서버\n\n\npip install “hvme[hf]” # 로컬 Hugging Face 모델\n\n\npip install “hvme[vllm]” # vLLM 등 OpenAI 호환 서버 연결\n\n\n\n\n\n\n\n\n\nSTEP 2. GPU 없이 엔진 써 보기\n예제와 스킬은 저장소에 들어 있으므로 저장소를 내려받는다. 예제는 마케팅 시나리오의 데이터를 만들고 인과 그래프를 검증한 뒤, 광고비가 매출에 주는 효과를 계산한다. 언어 모델 없이 엔진만으로 돌아가므로 노트북에서도 실행된다.\n\n\n\n\n\n\n\n\ngit clone https://github.com/namuax/hvme && cd hvme\n\n\nHVME_HOME=./hvme_work python examples/01_quickstart.py\n\n\n\n\n\n\n\n저장소에 실린 실행 결과는 다음과 같다. 효과의 크기와 신뢰구간, 식별 전략이 함께 나온다.\n\n\n\n\n\n\n\n\nstrategy: backdoor\n\n\nanswer: 광고비를 1로 바꾸면 매출=1일 확률이 +0.211 (95% 구간 +0.185 ~ +0.241)만큼\n\n\n달라진다. 즉 광고비는 매출을 높인다.\n\n\n\n\n\n\n\n파이썬에서는 단계별로 부를 수도 있다. 그래프가 데이터와 맞는지 확인하고, 효과를 식별·추정한 뒤, 질문에 답을 받는다. marketing은 앞에서 만든 그래프 이름이고 data.csv 자리에는 분석할 표의 경로를 넣는다.\n\n\n\n\n\n\n\n\nfrom hvme import api\n\n\napi.validate_run(“marketing”, “data.csv”) # 그래프 검증\n\n\napi.engine_identify(“marketing”, “ad_spend”, “sales”, “data.csv”) # 식별 전략\n\n\napi.engine_estimate(“marketing”, “data.csv”, “ad_spend”, “sales”) # 효과와 신뢰구간\n\n\napi.engine_counterfactual(“marketing”, “data.csv”, “ad_spend”, “sales”,\n\n\n“nie”, [“web_traffic”]) # 매개 효과\n\n\napi.ask(“광고비를 늘리면 매출이 오르는가?”, “marketing”, “data.csv”)\n\n\n\n\n\n\n\n\n\nSTEP 3. 모델 연결하기\n글로 된 질문을 다루려면 언어 모델이 필요하다. GPU 서버에서 vLLM으로 hvme LM 9B를 띄우고, hvme가 그 서버를 쓰도록 환경 변수를 지정한다. 9B 모델은 GPU 한 장(메모리 40GB 이상 권장)으로 서빙할 수 있다.\n\n\n\n\n\n\n\n\npip install vllm “hvme[vllm]”\n\n\nvllm serve namuax/hvme-lm-9b –served-model-name hvme-lm –port 8011\n\n\nexport HVME_LM_URL=http://127.0.0.1:8011/v1\n\n\nexport HVME_LM_NAME=hvme-lm\n\n\nexport HVME_LM=namuax/hvme-lm-9b # 토크나이저를 읽는 데 쓴다\n\n\n\n\n\n\n\n판정 모델과 라우터는 처음 쓸 때 Hugging Face에서 자동으로 내려받는다. 다른 저장소나 로컬 폴더의 모델을 쓰려면 HVME_FAST, HVME_ROUTER에 그 이름이나 경로를 지정한다. 모델을 직접 돌리므로 GPU를 권장한다.\n\n\n\n\n\n\n\n\npip install “hvme[hf]”\n\n\n# 내려받은 폴더를 쓰고 싶을 때만\n\n\nhf download namuax/hvme-fast-4b –local-dir models/hvme-fast-4b\n\n\nexport HVME_FAST=models/hvme-fast-4b\n\n\n\n\n\n\n\n\n\nSTEP 4. 에이전트에 붙이기\nClaude Code 같은 에이전트에서는 MCP 서버와 hvme 스킬 아홉 개를 등록하면 된다. 스킬은 “가정을 밝히고, 그래프를 확인하고, 도구를 부르고, 결과를 해석하고, 한계를 알린다”는 같은 순서를 따르도록 에이전트를 이끈다. 스킬은 내려받은 저장소에서 연결한다.\n\n\n\n\n\n\n\n\nmkdir -p ~/.claude/skills\n\n\nln -s “$PWD”/skills/hvme-* ~/.claude/skills/\n\n\n\n\n\n\n\n이어서 MCP 서버를 등록한다. 서버는 도구 17개를 제공한다. 서버 이름은 스킬 본문과 맞도록 반드시 hvme로 둔다.\n\n\n\n\n\n\n\n\npip install “hvme[mcp]”\n\n\nclaude mcp add hvme -e HVME_HOME=$PWD/hvme_work – hvme-mcp\n\n\n\n\n\n\n\nJSON으로 서버 목록을 읽는 다른 클라이언트에는 아래처럼 적는다. 문서를 읽어 그래프를 만들거나 자유로운 질문을 LLM으로 분석하려면 env에 HVME_LLM도 지정한다.\n\n\n\n\n\n\n\n\n{“mcpServers”: {“hvme”: {“command”: “hvme-mcp”,\n\n\n“env”: {“HVME_HOME”: “&lt;작업 폴더 경로&gt;”}}}}\n\n\n\n\n\n\n\n등록을 마치면 에이전트에게 “쿠폰이 매출을 올렸는지 data.csv로 확인해 줘”처럼 평소 말로 물으면 된다. 에이전트가 알맞은 스킬을 골라 hvme 도구를 차례로 부른다."
+  },
+  {
+    "objectID": "blog/posts/2026-12-10-hvme-causal/index.html#쓰기-전에-알아-둘-네-가지",
+    "href": "blog/posts/2026-12-10-hvme-causal/index.html#쓰기-전에-알아-둘-네-가지",
+    "title": "자체 라이브러리 hvme 공개, 인과 엔진과 언어 모델을 묶은 빠른 분석 프레임 워크",
+    "section": "06 쓰기 전에 알아 둘 네 가지",
+    "text": "06 쓰기 전에 알아 둘 네 가지\nhvme가 만능은 아니다. 쓰기 전에 네 가지를 알아 두어야 한다.\n\n가정 — 결론은 그래프와 가정이 옳을 때만 성립한다. 문서로 만든 그래프는 추출에 쓴 LLM에 기대므로, LLM의 사전지식만 근거인 선은 따로 확인해야 한다. 의료·법률·정책 판단에는 반드시 사람이 그래프와 가정을 확인해야 한다\n엔진의 범위 — 엔진은 이진 변수와 선형 관계로 된 구조적 인과 모형(SCM)을 다룬다. 다른 형태의 인과 관계에는 다른 추정기가 필요하다\n문제의 형태 — 변수와 확률로 표현되는 문제에 강하다. 기사나 보고서 속 사건에서 인과를 뽑아내는 일은 아직 약하고, 자유롭게 쓴 글을 엔진이 받을 형태로 옮기지 못할 때가 있다\n한국어 — KoCLadder에서 한국어 성능이 영어보다 13점쯤 낮다. 같은 문항을 한국어로 풀면 78.7%, 영어로 풀면 91.7%다\n\n\n\n\n\n\n\n\n\n한국어 점수를 읽을 때\n\n\nKoCLadder는 기계 번역으로 만들어 자동 검사를 거친 평가셋이고, 사람이 모두 검수한 것은 아니다. 실행마다 최대 3점쯤 흔들려 세 번 잰 평균을 적었다.\n\n\n모델이 한국어로만 틀린 74문항을 살펴보니 22문항은 번역 오류이거나 뜻이 모호했고, 52문항은 모델이 옳은 한국어를 잘못 읽은 경우였다."
+  },
+  {
+    "objectID": "blog/posts/2026-12-10-hvme-causal/index.html#결론-숫자는-엔진이-설명은-언어-모델이",
+    "href": "blog/posts/2026-12-10-hvme-causal/index.html#결론-숫자는-엔진이-설명은-언어-모델이",
+    "title": "자체 라이브러리 hvme 공개, 인과 엔진과 언어 모델을 묶은 빠른 분석 프레임 워크",
+    "section": "07 결론 — 숫자는 엔진이, 설명은 언어 모델이",
+    "text": "07 결론 — 숫자는 엔진이, 설명은 언어 모델이\n쿠폰이 매출을 올렸는지 답하려면 함께 움직인 것과 원인을 갈라야 한다. hvme는 그 계산을 인과 엔진에 맡기고, 언어 모델에는 질문을 옮기고 결과를 설명하는 일을 맡긴다. 답에는 그래프와 가정이 따라 나오므로 사람이 검토하고 고칠 수 있다.\n앞으로는 한국어 문장을 읽는 힘을 키우는 학습과 평가셋 검수를 이어 갈 계획이다. 각 팀의 문제에 맞춘 시연이나 사내 에이전트 연동을 상의하려면 아래로 연락하면 된다.\n\n참고 자료\nhvme 저장소 v0.1.2(github.com/namuax/hvme) · PyPI(pypi.org/project/hvme)\nhvme 모델(huggingface.co/namuax) — hvme-lm-9b, hvme-lm-4b, hvme-fast-4b, hvme-router-4b\nQwen, Qwen3.5 모델 카드(huggingface.co/Qwen)\nJin et al., \"CLadder: Assessing Causal Reasoning in Language Models\" (NeurIPS 2023)\nChen et al., \"Causal Evaluation of Language Models\" (arXiv:2405.00622, 2024)"
   }
 ]
