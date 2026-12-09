@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 <meta name="author" content="NOWAVE">
-<meta name="description" content="온프레미스 SLM으로 9월호의 Laya 3단계 도입 경로를 실측하다">
+<meta name="description" content="온프레미스 SLM으로 Laya 3단계 도입 경로를 실측하다">
 
 <title>Laya, AnyJev 온프레미스에 판단 모델 적용 – beat by wire</title>
 <style>
@@ -85,9 +85,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="../../../site_libs/quarto-html/quarto-syntax-highlighting-5de16f5e46225c21e2daa90d340bf64f.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="../../../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../../../site_libs/bootstrap/bootstrap-a7624c9f0c638927be3c7912ffcb0adc.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="../../../site_libs/bootstrap/bootstrap-dark-99ce7fc9ef52446f6adeb5de69ae7fd6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="../../../site_libs/bootstrap/bootstrap-a7624c9f0c638927be3c7912ffcb0adc.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="../../../site_libs/bootstrap/bootstrap-8739d71d7d82207703e670da55cba39c.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../../../site_libs/bootstrap/bootstrap-dark-2a3dc078f43fd2bf3d4354d25d9795b7.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../../../site_libs/bootstrap/bootstrap-8739d71d7d82207703e670da55cba39c.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -375,7 +375,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 
 <div>
   <div class="description">
-    온프레미스 SLM으로 9월호의 Laya 3단계 도입 경로를 실측하다
+    온프레미스 SLM으로 Laya 3단계 도입 경로를 실측하다
   </div>
 </div>
 
@@ -404,7 +404,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </header>
 
 
-<p>지난 9월 뉴스레터에서 결정 모델 Jev를 소개하며 두 가지 질문을 남겼다. 하나는 LLM이 적어 준 confidence를 믿을 수 있느냐였다. 다른 하나는 외부 API를 쓸 수 없는 온프레미스 환경에서 무엇으로 Jev의 역할을 대신하느냐였다. 두 번째 질문에는 세 단계의 도입 경로로 답했다. 서빙 중인 모델에서 확률을 읽고(STAGE 1), 로그로 보정하고(STAGE 2), 전용 결정 모델을 만든다(STAGE 3).</p>
+<p>앞서 결정 모델 Jev를 소개한 글에서 두 가지 질문을 남겼다. 하나는 LLM이 적어 준 confidence를 믿을 수 있느냐였다. 다른 하나는 외부 API를 쓸 수 없는 온프레미스 환경에서 무엇으로 Jev의 역할을 대신하느냐였다. 두 번째 질문에는 세 단계의 도입 경로로 답했다. 서빙 중인 모델에서 확률을 읽고(STAGE 1), 로그로 보정하고(STAGE 2), 전용 결정 모델을 만든다(STAGE 3).</p>
 <p>AI부문은 사내 GPU에 40억 파라미터급 소형 언어 모델(SLM)과 오픈소스 결정 모델 Laya를 올리고, 같은 한국어 판단 800건을 Jev와 나란히 쟀다. 세 단계를 실제로 밟아 보니 계획대로 된 곳도 있었고, 계획을 고쳐야 할 곳도 나왔다.</p>
 <table>
 <colgroup>
@@ -468,7 +468,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tr>
 </tbody>
 </table>
-<p>셋 가운데 운영에 가장 가까운 숫자는 처리율@5%다. 9월호에서 말한 "임계값을 운영 지표로 바꾼다"를 숫자 하나로 줄인 것이다. 확신이 맞는 답과 틀린 답을 잘 가를수록 이 숫자가 커진다. 정확도가 같아도 처리율은 크게 다를 수 있고, 이번 실측의 가장 큰 발견도 거기서 나왔다.</p>
+<p>셋 가운데 운영에 가장 가까운 숫자는 처리율@5%다. 앞선 글에서 말한 "임계값을 운영 지표로 바꾼다"를 숫자 하나로 줄인 것이다. 확신이 맞는 답과 틀린 답을 잘 가를수록 이 숫자가 커진다. 정확도가 같아도 처리율은 크게 다를 수 있고, 이번 실측의 가장 큰 발견도 거기서 나왔다.</p>
 </section>
 </section>
 <section id="slm에게-확신을-적게-하면" class="level2">
@@ -491,7 +491,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 SLM이 적은 “0.95”는 확률이 아니라 생성된 글자다. 모델은 confidence: 뒤에 올 법한 토큰을 고르고, 학습 데이터에서 사람들이 확신을 적을 때 흔히 쓰던 둥근 숫자가 나온다. 그 숫자는 답이 맞는지와 거의 상관없이 정해진다.
 </p>
 <p>
-확신이 한 값에 몰리면 임계값을 어디에 두어도 자동 처리 대상은 “전부” 아니면 “없음”이 된다. 9월호에서 걱정한 “되묻기가 한 번도 일어나지 않는” 라우터가 실제로 나타난 셈이다.
+확신이 한 값에 몰리면 임계값을 어디에 두어도 자동 처리 대상은 “전부” 아니면 “없음”이 된다. 앞선 글에서 걱정한 “되묻기가 한 번도 일어나지 않는” 라우터가 실제로 나타난 셈이다.
 </p>
 </th>
 </tr>
@@ -557,7 +557,7 @@ SLM이 적은 “0.95”는 확률이 아니라 생성된 글자다. 모델은 c
 </section>
 <section id="stage-1-학습-없이-확률-읽기" class="level2">
 <h2 class="anchored" data-anchor-id="stage-1-학습-없이-확률-읽기">03 STAGE 1 — 학습 없이 확률 읽기</h2>
-<p>9월호의 STAGE 1은 AnyJev 방식이었다. SLM에게 확신을 적게 하지 않고, 답을 고르는 첫 토큰의 확률 분포를 직접 읽는다. 선택지 순서를 한 칸씩 돌려 가며 같은 질문을 선택지 수만큼 묻고, 로그 확률을 평균해 위치 편향을 지운다. 9월호의 예시 코드는 vLLM이었지만 이번 실측은 서빙 엔진 없이 transformers로 같은 일을 했다. 돌린 프롬프트를 한 배치로 묶어 forward 한 번에 읽는다.</p>
+<p>앞선 글의 STAGE 1은 AnyJev 방식이었다. SLM에게 확신을 적게 하지 않고, 답을 고르는 첫 토큰의 확률 분포를 직접 읽는다. 선택지 순서를 한 칸씩 돌려 가며 같은 질문을 선택지 수만큼 묻고, 로그 확률을 평균해 위치 편향을 지운다. 그 글의 예시 코드는 vLLM이었지만 이번 실측은 서빙 엔진 없이 transformers로 같은 일을 했다. 돌린 프롬프트를 한 배치로 묶어 forward 한 번에 읽는다.</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># STAGE 1: 선택지를 돌린 k개 프롬프트를 한 배치로 보내고, 첫 토큰에서 기호(A, B, C …)의 로그 확률을 읽는다</span></span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> rotations(state, q):</span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    keys, texts <span class="op">=</span> <span class="bu">zip</span>(<span class="op">*</span>OPTIONS[q[<span class="st">"type"</span>]](q.get(<span class="st">"criteria"</span>) <span class="kw">or</span> {}))</span>
@@ -715,8 +715,8 @@ SLM이 적은 “0.95”는 확률이 아니라 생성된 글자다. 모델은 c
 <thead>
 <tr class="header">
 <th><strong>단계</strong></th>
-<th><strong>9월호 계획</strong></th>
-<th><strong>10월 실측</strong></th>
+<th><strong>처음 계획</strong></th>
+<th><strong>실측 결과</strong></th>
 <th><strong>수정</strong></th>
 </tr>
 </thead>
@@ -743,7 +743,7 @@ SLM이 적은 “0.95”는 확률이 아니라 생성된 글자다. 모델은 c
 </table>
 <section id="slm의-자리는-판단이-아니라-데이터" class="level3">
 <h3 class="anchored" data-anchor-id="slm의-자리는-판단이-아니라-데이터">SLM의 자리는 판단이 아니라 데이터</h3>
-<p>이번 실측이 SLM을 버리라는 결론은 아니다. SLM은 판단에서는 약했지만, 증류(distillation)용 학습 문장을 몇 분 만에 수백, 수천 개 써 내는 데서는 제 몫을 했다. NAA 온프레미스 구성에서 SLM은 에이전트의 생성과 결정 모델의 학습 데이터를 맡고, 라우터의 갈림길은 결정 모델이 맡는다. 9월호의 "생성과 결정을 분리한다"가 사내 GPU 위에서도 그대로 성립한다.</p>
+<p>이번 실측이 SLM을 버리라는 결론은 아니다. SLM은 판단에서는 약했지만, 증류(distillation)용 학습 문장을 몇 분 만에 수백, 수천 개 써 내는 데서는 제 몫을 했다. NAA 온프레미스 구성에서 SLM은 에이전트의 생성과 결정 모델의 학습 데이터를 맡고, 라우터의 갈림길은 결정 모델이 맡는다. 앞선 글의 "생성과 결정을 분리한다"가 사내 GPU 위에서도 그대로 성립한다.</p>
 </section>
 <section id="온프레미스로-가는-이유를-다시-적는다" class="level3">
 <h3 class="anchored" data-anchor-id="온프레미스로-가는-이유를-다시-적는다">온프레미스로 가는 이유를 다시 적는다</h3>
@@ -759,7 +759,7 @@ SLM이 적은 “0.95”는 확률이 아니라 생성된 글자다. 모델은 c
 </section>
 <section id="결론-판단은-확률로-데이터는-운영에서" class="level2">
 <h2 class="anchored" data-anchor-id="결론-판단은-확률로-데이터는-운영에서">07 결론 — 판단은 확률로, 데이터는 운영에서</h2>
-<p>이번 호의 숫자를 한 줄로 줄이면 이렇다. 같은 SLM도 확신을 글로 적게 하면 자동 처리할 수 있는 몫이 0이고, 확률로 읽으면 0.285다. 모델이 아니라 판단을 받는 방식이 결과를 갈랐다.</p>
+<p>이 글의 숫자를 한 줄로 줄이면 이렇다. 같은 SLM도 확신을 글로 적게 하면 자동 처리할 수 있는 몫이 0이고, 확률로 읽으면 0.285다. 모델이 아니라 판단을 받는 방식이 결과를 갈랐다.</p>
 <p>STAGE 1은 생각보다 강했고, STAGE 2는 생각보다 약했으며, STAGE 3은 데이터에 달렸다. 보정은 정직함을 고칠 뿐 쓸모를 만들지 못하고, 증류(distillation)는 학습 데이터가 운영을 닮을 때만 Jev에 다가간다.</p>
 <p>이번 실측의 SLM은 40억 파라미터 모델 하나였다. 10B급 모델이면 형식 오류와 정확도가 달라질 수 있다. 평가 데이터는 NAA 라우팅 로그가 아니라 한국어 공개 데이터였고, 과제당 200건이라 일부 차이는 통계적으로 가려지지 않는다. "먼저 우리 로그로 재고, 그다음에 모델을 고른다"는 그대로 유효하다.</p>
 <p>나무에이엑스는 이번 실측을 바탕으로 NAA 라우터의 confidence 경로를 첫 토큰 확률로 바꾸고, 실제 라우팅 로그로 평가셋과 증류(distillation) 데이터를 쌓는 중이다.</p>
@@ -767,7 +767,7 @@ SLM이 적은 “0.95”는 확률이 아니라 생성된 글자다. 모델은 c
 <section id="references" class="level2">
 <h2 class="anchored" data-anchor-id="references">References</h2>
 <ul>
-<li><p>NAMUAX Engineering Note 2026년 9월호, “말하지 않고 결정하는 AI, Jev 활용법”</p></li>
+<li><p>NAMUAX, “말하지 않고 결정하는 AI, Jev 활용법”</p></li>
 <li><p>TypeSafe AI 공식 문서 <a href="https://docs.typesafe.ai" class="uri">https://docs.typesafe.ai</a> — Jev 1.13.0 요청·응답 형식과 요금</p></li>
 <li><p>Convai Innovations, Laya 저장소와 모델 카드 (<a href="https://huggingface.co/convaiinnovations/laya-multilingual" class="uri">https://huggingface.co/convaiinnovations/laya-multilingual</a>)</p></li>
 <li><p>Qwen, Qwen3.5-4B 모델 카드 (<a href="https://huggingface.co/Qwen/Qwen3.5-4B" class="uri">https://huggingface.co/Qwen/Qwen3.5-4B</a>)</p></li>

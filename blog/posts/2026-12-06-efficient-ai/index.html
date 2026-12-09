@@ -85,9 +85,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="../../../site_libs/quarto-html/quarto-syntax-highlighting-5de16f5e46225c21e2daa90d340bf64f.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="../../../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../../../site_libs/bootstrap/bootstrap-a7624c9f0c638927be3c7912ffcb0adc.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="../../../site_libs/bootstrap/bootstrap-dark-99ce7fc9ef52446f6adeb5de69ae7fd6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="../../../site_libs/bootstrap/bootstrap-a7624c9f0c638927be3c7912ffcb0adc.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="../../../site_libs/bootstrap/bootstrap-8739d71d7d82207703e670da55cba39c.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../../../site_libs/bootstrap/bootstrap-dark-2a3dc078f43fd2bf3d4354d25d9795b7.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../../../site_libs/bootstrap/bootstrap-8739d71d7d82207703e670da55cba39c.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -404,13 +404,13 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </header>
 
 
-<p>지난 6월호에서는 <strong>「엔터프라이즈 Private AI를 위한 Full Stack Agentic AI 전략」</strong>을 다뤘다. 그 글에서 한 절로 짧게 지나간 대목이 있다. vLLM 추론 최적화다. PagedAttention, Continuous Batching, llm-d 분산 추론이 각각 한 줄씩 언급됐지만, 정작 그 기술들이 무엇을 어떻게 해결하는지까지는 담지 못했다.</p>
-<p>이번 호는 그 한 절을 통째로 펼친 심화편이다. 6월호가 "왜 Private AI인가"라는 전략을 말했다면, 이번 호는 "그 전략의 경제학을 실제로 가능하게 만드는 엔진은 무엇인가"를 말한다. Private AI가 약속하는 TCO 절감은 결국 추론 엔진이 GPU를 얼마나 알뜰하게 쓰느냐에서 갈리기 때문이다.</p>
+<p>앞선 글 <strong>「엔터프라이즈 Private AI를 위한 Full Stack Agentic AI 전략」</strong>에서는 Private AI 전략을 다뤘다. 그 글에서 한 절로 짧게 지나간 대목이 있다. vLLM 추론 최적화다. PagedAttention, Continuous Batching, llm-d 분산 추론이 각각 한 줄씩 언급됐지만, 정작 그 기술들이 무엇을 어떻게 해결하는지까지는 담지 못했다.</p>
+<p>이 글은 그 한 절을 통째로 펼친 심화편이다. 앞선 글이 "왜 Private AI인가"라는 전략을 말했다면, 이 글은 "그 전략의 경제학을 실제로 가능하게 만드는 엔진은 무엇인가"를 말한다. Private AI가 약속하는 TCO 절감은 결국 추론 엔진이 GPU를 얼마나 알뜰하게 쓰느냐에서 갈리기 때문이다.</p>
 <p>이야기는 하나의 병목에서 출발한다. <strong>KV 캐시</strong>다. 그리고 이 병목을 푸는 최적화가 서로 다른 세 개의 층에서 어떻게 일어나는지 차례로 살펴본 뒤, 마지막에 그 세 층을 하나의 운영 흐름으로 잇는 Xster Enterprise(이하 Xster)와 NAAO: Red Hat AI Enterprise 솔루션 소개로 마무리한다.</p>
 <section id="the-bottleneck-gpu를-잡아먹는-진짜-범인" class="level2">
 <h2 class="anchored" data-anchor-id="the-bottleneck-gpu를-잡아먹는-진짜-범인">01 The Bottleneck — GPU를 잡아먹는 진짜 범인</h2>
 <p>GPU가 모자란 이유는 모델이 커서만이 아니다. 토큰이 늘어날수록 조용히 부풀어 오르는 KV 캐시가 있다.</p>
-<p>6월호에서 짚었듯 AI 인프라의 핵심 과제는 GPU를 '확보'하는 단계에서 확보한 자원을 '최적화'하는 단계로 이동했다. 그런데 정확히 무엇을 최적화해야 하는가. 답은 GPU 메모리이고, 그 메모리를 모델 가중치 다음으로 크게 먹는 것이 KV 캐시다. 문제는 이 캐시가 <strong>대화가 길어질수록 계속 커진다</strong>는 점이다. 왜 그런지는 트랜스포머의 구조를 한 번 들여다보면 명확해진다.</p>
+<p>앞선 글에서 짚었듯 AI 인프라의 핵심 과제는 GPU를 '확보'하는 단계에서 확보한 자원을 '최적화'하는 단계로 이동했다. 그런데 정확히 무엇을 최적화해야 하는가. 답은 GPU 메모리이고, 그 메모리를 모델 가중치 다음으로 크게 먹는 것이 KV 캐시다. 문제는 이 캐시가 <strong>대화가 길어질수록 계속 커진다</strong>는 점이다. 왜 그런지는 트랜스포머의 구조를 한 번 들여다보면 명확해진다.</p>
 <section id="트랜스포머는-매번-전체-회의를-연다" class="level3">
 <h3 class="anchored" data-anchor-id="트랜스포머는-매번-전체-회의를-연다">트랜스포머는 매번 '전체 회의'를 연다</h3>
 <p>트랜스포머의 핵심인 Self-Attention에서 각 토큰은 세 가지 역할 벡터를 만든다. <strong>Q(Query)</strong>는 "내가 궁금한 것", <strong>K(Key)</strong>는 "나를 찾는 색인", <strong>V(Value)</strong>는 "내가 가진 실제 내용"이다. 새 토큰을 하나 만들려면 새 토큰의 Q가 <strong>이전 모든 토큰의 K, V</strong>와 만나야 한다. 문장이 길어질수록 회의 참석자가 계속 늘어나는 구조다.</p>
@@ -480,7 +480,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="최적화가-일어나는-세-개의-층" class="level3">
 <h3 class="anchored" data-anchor-id="최적화가-일어나는-세-개의-층">최적화가 일어나는 세 개의 층</h3>
-<p>다행히 길은 있다. 그리고 그 길은 하나가 아니라 <strong>세 개의 층</strong>에 걸쳐 있다. 공통점은 모두 '쪼갠다'는 것이다. GPU 안의 메모리를 쪼개고, GPU들 사이의 역할을 쪼개고, GPU 카드 자체를 쪼갠다. 이번 호의 나머지는 이 세 층을 위에서부터 차례로 따라간다.</p>
+<p>다행히 길은 있다. 그리고 그 길은 하나가 아니라 <strong>세 개의 층</strong>에 걸쳐 있다. 공통점은 모두 '쪼갠다'는 것이다. GPU 안의 메모리를 쪼개고, GPU들 사이의 역할을 쪼개고, GPU 카드 자체를 쪼갠다. 이 글의 나머지는 이 세 층을 위에서부터 차례로 따라간다.</p>
 <p><img src="./media/image4.png" class="img-fluid"></p>
 <p>Efficient AI를 만드는 3층 최적화 구조</p>
 </section>
@@ -509,7 +509,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="함께-맞물리는-최적화-기법" class="level3">
 <h3 class="anchored" data-anchor-id="함께-맞물리는-최적화-기법">함께 맞물리는 최적화 기법</h3>
-<p>6월호에서 나열했던 vLLM 최적화 항목들은 서로 다른 자원을 겨냥한다. 앞의 두 기법이 '공간'과 '시간'을 아꼈다면, 나머지는 정밀도와 병렬성을 조정해 여력을 더 만들어낸다.</p>
+<p>앞선 글에서 나열했던 vLLM 최적화 항목들은 서로 다른 자원을 겨냥한다. 앞의 두 기법이 '공간'과 '시간'을 아꼈다면, 나머지는 정밀도와 병렬성을 조정해 여력을 더 만들어낸다.</p>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 26%">
@@ -585,7 +585,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="쿠버네티스-위에서-하나로-합쳐진다" class="level3">
 <h3 class="anchored" data-anchor-id="쿠버네티스-위에서-하나로-합쳐진다">쿠버네티스 위에서 하나로 합쳐진다</h3>
-<p>이 모든 것이 쿠버네티스 표준 위에서 동작한다. 입구는 Inference Gateway, 두뇌는 캐시 인지 스케줄러, 손발은 vLLM 워커들이다. 6월호에서 소개한 4-Layer 아키텍처의 Kubernetes 계층이 이미 갖춰져 있다면, 별도의 전용 플랫폼 없이 그 위에 그대로 얹을 수 있다는 점이 실무적으로 중요하다.</p>
+<p>이 모든 것이 쿠버네티스 표준 위에서 동작한다. 입구는 Inference Gateway, 두뇌는 캐시 인지 스케줄러, 손발은 vLLM 워커들이다. 앞선 글에서 소개한 4-Layer 아키텍처의 Kubernetes 계층이 이미 갖춰져 있다면, 별도의 전용 플랫폼 없이 그 위에 그대로 얹을 수 있다는 점이 실무적으로 중요하다.</p>
 <p><img src="./media/image11.png" class="img-fluid"></p>
 <p>게이트웨이 · 스케줄러 · vLLM 워커 풀로 구성된다</p>
 </section>
@@ -673,7 +673,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tr>
 </tbody>
 </table>
-<p>⑤단계가 이번 호의 두 이야기가 만나는 지점이다. 운영자가 버튼을 누르면 그 뒤에서 뜨는 것은 결국 <strong>vLLM 추론 Endpoint</strong>이고, 규모가 커지면 그 앞단을 llm-d가 받는다. 앞의 세 장에서 설명한 기술이 현장에서는 이렇게 한 번의 배포 흐름으로 압축된다.</p>
+<p>⑤단계가 이 글의 두 이야기가 만나는 지점이다. 운영자가 버튼을 누르면 그 뒤에서 뜨는 것은 결국 <strong>vLLM 추론 Endpoint</strong>이고, 규모가 커지면 그 앞단을 llm-d가 받는다. 앞의 세 장에서 설명한 기술이 현장에서는 이렇게 한 번의 배포 흐름으로 압축된다.</p>
 </section>
 <section id="한눈에-보는-3층-구조" class="level3">
 <h3 class="anchored" data-anchor-id="한눈에-보는-3층-구조">한눈에 보는 3층 구조</h3>
@@ -714,7 +714,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tbody>
 </table>
 <p>결론은 단순하다. LLM 추론 효율화는 어느 한 기술을 도입하는 문제가 아니라 <strong>세 층을 함께 맞물리게 하는 문제</strong>다. 한 층만 최적화하면 다른 층에서 병목이 그대로 남는다. 반대로 세 층이 모두 정렬되면, 하드웨어를 늘리지 않고도 같은 자산에서 훨씬 많은 사용자를 감당할 수 있다.</p>
-<p>그리고 이 모든 추론은 고객사 사내 서버 안에서 수행된다. 6월호에서 말한 <strong>외부 API 호출 0건, 데이터 외부 유출 원천 차단</strong>이라는 Private AI의 원칙이, 추론 최적화 단계에서 비용 효율과 충돌하지 않고 오히려 함께 성립하는 지점이다.</p>
+<p>그리고 이 모든 추론은 고객사 사내 서버 안에서 수행된다. 앞선 글에서 말한 <strong>외부 API 호출 0건, 데이터 외부 유출 원천 차단</strong>이라는 Private AI의 원칙이, 추론 최적화 단계에서 비용 효율과 충돌하지 않고 오히려 함께 성립하는 지점이다.</p>
 <table>
 <colgroup>
 <col style="width: 100%">

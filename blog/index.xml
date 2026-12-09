@@ -1128,313 +1128,6 @@ vLLM 단독은 53%
   <pubDate>Wed, 09 Dec 2026 00:00:00 GMT</pubDate>
 </item>
 <item>
-  <title>Xster Enterprise, AI 인프라 운영을 효율적으로</title>
-  <dc:creator>NOWAVE </dc:creator>
-  <link>https://beatbywire.com/blog/posts/2026-12-08-xster-enterprise/</link>
-  <description><![CDATA[ 
-
-
-
-
-
-<p>GPU 서버를 들여놓고 나면 곧 세 장면을 만난다. 첫째, 과제 하나가 GPU 한 장을 통째로 물고 있다. 실제로는 일부만 쓰는데도 다른 연구자는 차례를 기다린다. 둘째, 어느 GPU에 누가 무엇을 올렸는지 아무도 모른다. 지워도 되는지 알 수 없으니 정리도 못 한다. 셋째, 담당자마다 배포하는 방법이 다르다. 누구는 명령어로, 누구는 스크립트로, 누구는 수기 문서로 배포하고, 담당자가 바뀌면 그 방법도 함께 사라진다.</p>
-<p>Xster Enterprise(이하 Xster)는 이 세 장면에서 출발했다. GPU를 나눠 쓰고, 작업을 줄 세우고, 배포를 한 화면에서 표준화한다. 나무에이엑스가 이번에 출시한 AI 인프라 운영 플랫폼이다.</p>
-<table>
-<colgroup>
-<col style="width: 100%">
-</colgroup>
-<thead>
-<tr>
-<th>
-<p>
-<strong>Xster Enterprise 한눈에 보기</strong>
-</p>
-<p>
-<strong>무엇</strong> — GPU 서버 한 대를 여러 사람이 함께 쓰게 하는 운영 플랫폼이다. 자원 할당, 학습, 모델 배포, 추론, 운영 관리를 웹 포털 하나로 묶었다.
-</p>
-<p>
-<strong>어떻게</strong> — GPU를 한 장 단위로 할당하거나 MIG 조각으로 나눠 할당한다. 대기열과 사용 한도가 차례와 몫을 정한다.
-</p>
-<p>
-<strong>어디까지</strong> — 지금은 GPU 서버 한 대를 지원하고, 작업 하나에 GPU 한 장 또는 MIG 조각 하나를 할당한다. 여러 서버를 묶거나 작업 하나에 여러 GPU를 쓰는 환경은 아직 지원하지 않는다.
-</p>
-</th>
-</tr>
-</thead>
-<tbody>
-</tbody>
-</table>
-<section id="xster-개요-서버가-아니라-작업에-gpu를-빌려준다" class="level2">
-<h2 class="anchored" data-anchor-id="xster-개요-서버가-아니라-작업에-gpu를-빌려준다">01 Xster 개요 — 서버가 아니라 작업에 GPU를 빌려준다</h2>
-<p>Xster는 GPU를 서버 단위가 아니라 <strong>작업 단위</strong>로 빌려준다. 작업이 끝나거나 정해진 사용 시간이 지나면 GPU는 공용 자원으로 돌아간다. 한 사람이 계속 붙잡아 두지 않으므로 다음 사람이 이어서 쓸 수 있다.</p>
-<p>사용자가 보는 것은 포털뿐이다. 그 아래에서 작업을 줄 세우고, GPU와 MIG 조각을 할당하고, 한도를 적용하는 일은 Xster가 맡는다. 지금의 Xster는 GPU 서버 한 대에 올린 Kubernetes에서 동작하며 LLM은 vLLM으로 서빙한다.</p>
-<div class="quarto-figure quarto-figure-center">
-<figure class="figure">
-<p><img src="https://beatbywire.com/blog/posts/2026-12-08-xster-enterprise/media/image1.png" class="img-fluid figure-img"></p>
-<figcaption>Xster 구성 계층도</figcaption>
-</figure>
-</div>
-<section id="메뉴-순서가-곧-업무-순서" class="level3">
-<h3 class="anchored" data-anchor-id="메뉴-순서가-곧-업무-순서">메뉴 순서가 곧 업무 순서</h3>
-<p>메뉴는 네 그룹, 열 개다. 현황을 보고, 만들고, 관리하는 순서로 놓았다.</p>
-<table class="caption-top table">
-<colgroup>
-<col style="width: 19%">
-<col style="width: 35%">
-<col style="width: 45%">
-</colgroup>
-<thead>
-<tr class="header">
-<th><strong>그룹</strong></th>
-<th><strong>메뉴</strong></th>
-<th><strong>하는 일</strong></th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td><strong>대시보드</strong></td>
-<td>대시보드</td>
-<td>작업 수, GPU 사용 현황, 최근 작업, 사용자별 사용량을 본다</td>
-</tr>
-<tr class="even">
-<td><strong>LLM</strong></td>
-<td>모델 배포 · 시험 채팅</td>
-<td>LLM을 GPU에 올려 Endpoint를 만들고, 바로 대화하며 응답을 확인한다</td>
-</tr>
-<tr class="odd">
-<td><strong>ML / DL</strong></td>
-<td>학습 · 추론 · 학습 코드</td>
-<td>학습 코드를 등록해 학습하고, 결과를 추론 서비스로 배포한다</td>
-</tr>
-<tr class="even">
-<td><strong>운영</strong></td>
-<td>대기열 관리 · 모니터링 · 추론 서비스 전체 · 사용 한도</td>
-<td>기다리는 작업과 자원 상태를 살피고, 사용자별 한도를 정한다</td>
-</tr>
-</tbody>
-</table>
-<p>대시보드에는 모든 사용자의 작업이 모인다. 무엇이 실행 중이고 자원이 얼마나 남았는지, 누가 어떤 GPU 조각을 언제 썼는지 한 화면에서 확인한다.</p>
-<div class="quarto-figure quarto-figure-center">
-<figure class="figure">
-<p><img src="https://beatbywire.com/blog/posts/2026-12-08-xster-enterprise/media/image2.png" class="img-fluid figure-img"></p>
-<figcaption>Xster 대시보드 화면</figcaption>
-</figure>
-</div>
-</section>
-</section>
-<section id="gpu-나눠-쓰기-한-장-한-조각-그리고-전체-상한" class="level2">
-<h2 class="anchored" data-anchor-id="gpu-나눠-쓰기-한-장-한-조각-그리고-전체-상한">02 GPU 나눠 쓰기 — 한 장, 한 조각, 그리고 전체 상한</h2>
-<p>MIG(Multi-Instance GPU)는 GPU 한 장을 서로 격리된 여러 조각으로 나누는 NVIDIA 기술이다. Xster는 큰 모델에는 GPU 한 장을, 작은 작업에는 MIG 조각 하나를 할당한다. 그리고 학습과 LLM 배포, ML 추론을 모두 합친 상한을 <strong>서비스 계정 GPU 할당량</strong>으로 묶는다.</p>
-<div class="quarto-figure quarto-figure-center">
-<figure class="figure">
-<p><img src="https://beatbywire.com/blog/posts/2026-12-08-xster-enterprise/media/image3.png" class="img-fluid figure-img"></p>
-<figcaption>GPU 통째 할당과 MIG 조각 할당 비교</figcaption>
-</figure>
-</div>
-<p>FIG 2의 화면이 이 구조를 그대로 보여 준다. 서버에는 GPU가 두 장 있다. GPU 0에서는 Qwen3.8-27B-FP8이 한 장을 통째로 쓰고 있고, GPU 1은 1g.24gb 조각 네 개로 나뉘어 그중 하나에서 ML 추론이 돌아간다.</p>
-<table>
-<colgroup>
-<col style="width: 100%">
-</colgroup>
-<thead>
-<tr>
-<th>
-<p>
-<strong>할당량은 조각 수로 계산한다</strong>
-</p>
-<p>
-Xster는 MIG 조각 하나를 GPU 1장으로 센다. FIG 2에서 LLM 배포 하나와 ML 추론 하나가 실행 중이므로 할당량은 2 / 2로 가득 찼다. MIG 조각이 세 개 남아 있어도 새 작업은 대기열에서 기다린다.
-</p>
-<p>
-조각을 모두 쓰려면 할당량을 정할 때 GPU 장수가 아니라 조각 수를 더해야 한다. 이 서버라면 일반 GPU 1과 조각 4를 더한 5가 기준이 된다.
-</p>
-</th>
-</tr>
-</thead>
-<tbody>
-</tbody>
-</table>
-</section>
-<section id="작업-흐름-배포하고-학습하고-돌려준다" class="level2">
-<h2 class="anchored" data-anchor-id="작업-흐름-배포하고-학습하고-돌려준다">03 작업 흐름 — 배포하고, 학습하고, 돌려준다</h2>
-<p>작업은 두 갈래다. LLM은 오픈소스 모델을 골라 서빙하는 흐름이고, ML/DL은 코드를 등록해 직접 학습하는 흐름이다.</p>
-<div class="quarto-figure quarto-figure-center">
-<figure class="figure">
-<p><img src="https://beatbywire.com/blog/posts/2026-12-08-xster-enterprise/media/image4.png" class="img-fluid figure-img"></p>
-<figcaption>LLM과 ML 작업 흐름</figcaption>
-</figure>
-</div>
-<section id="llm-배포하고-바로-대화해-본다" class="level3">
-<h3 class="anchored" data-anchor-id="llm-배포하고-바로-대화해-본다">LLM: 배포하고 바로 대화해 본다</h3>
-<p>모델과 GPU 조건을 고르면 Xster가 남은 자원과 할당량을 확인한 뒤 vLLM 컨테이너를 띄운다. 배포가 끝나면 API로 호출할 Endpoint가 생기고, 포털 안의 시험 채팅으로 응답 품질과 속도를 바로 확인한다. 사내 애플리케이션이나 NAA 에이전트는 이 Endpoint로 모델을 부른다.</p>
-<p>모델 크기와 GPU를 맞추는 일이 중요하다. 27B급 FP8 모델에는 일반 GPU 한 장을 주고, 작은 모델은 MIG 조각에 올린다.</p>
-</section>
-<section id="mldl-이름-하나로-학습에서-추론까지" class="level3">
-<h3 class="anchored" data-anchor-id="mldl-이름-하나로-학습에서-추론까지">ML/DL: 이름 하나로 학습에서 추론까지</h3>
-<p>학습 코드를 한 번 등록하면 누구나 같은 방식으로 실행할 수 있다. 학습에 붙인 이름은 추론까지 이어진다. 예제인 고양이·개 이미지 분류는 MIG 조각 하나에서 학습을 마친 뒤 같은 이름의 추론 서비스로 배포된다.</p>
-<table class="caption-top table">
-<colgroup>
-<col style="width: 20%">
-<col style="width: 79%">
-</colgroup>
-<thead>
-<tr class="header">
-<th><strong>상태</strong></th>
-<th><strong>뜻</strong></th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td><strong>완료</strong></td>
-<td>학습이 끝났다. 결과를 추론 서비스로 배포할 수 있다</td>
-</tr>
-<tr class="even">
-<td><strong>준비 완료</strong></td>
-<td>추론 서비스가 떠서 요청을 받을 수 있다</td>
-</tr>
-<tr class="odd">
-<td><strong>사용 가능</strong></td>
-<td>LLM Endpoint가 서비스 중이다</td>
-</tr>
-<tr class="even">
-<td><strong>시간 만료</strong></td>
-<td>정해진 사용 시간이 지나 자원을 돌려주었다. 오류가 아니다</td>
-</tr>
-</tbody>
-</table>
-</section>
-</section>
-<section id="운영-누가-얼마나-언제까지" class="level2">
-<h2 class="anchored" data-anchor-id="운영-누가-얼마나-언제까지">04 운영 — 누가, 얼마나, 언제까지</h2>
-<p>공용 GPU에서 다툼이 생기는 까닭은 규칙이 없기 때문이다. 관리자는 운영 메뉴 네 개로 규칙을 정하고 지켜본다.</p>
-<ul>
-<li><p><strong>대기열 관리</strong> — 자원이 비기를 기다리는 학습·추론 작업을 확인하고 정리한다</p></li>
-<li><p><strong>모니터링</strong> — GPU 사용 현황과 실행 중인 작업의 상태를 본다</p></li>
-<li><p><strong>추론 서비스 전체</strong> — Xster 밖에서 만든 추론 작업까지 한곳에서 조회한다</p></li>
-<li><p><strong>사용 한도</strong> — 사용자별로 동시에 실행할 수 있는 학습과 ML 추론의 수를 정한다</p></li>
-</ul>
-<p>한도는 등급으로 준다. 시험 환경에서 관리자는 한도가 없고, 기본 사용자는 학습 1건과 ML 추론 1건까지 동시에 실행한다. 한도에는 <strong>대기 중인 작업도 포함한다</strong>. 줄만 먼저 서 두고 자원을 독점하는 일을 막기 위해서다.</p>
-<table>
-<colgroup>
-<col style="width: 100%">
-</colgroup>
-<thead>
-<tr>
-<th>
-<p>
-<strong>도입 직후 확인할 세 가지</strong>
-</p>
-<p>
-한도가 찼을 때 새 작업이 대기열로 가는가?
-</p>
-<p>
-MIG 조각 하나를 쓸 때 할당량이 1장 줄어드는가?
-</p>
-<p>
-사용 시간이 끝난 뒤 자원이 공용으로 돌아오는가?
-</p>
-</th>
-</tr>
-</thead>
-<tbody>
-</tbody>
-</table>
-</section>
-<section id="지원-범위-지금-되는-것과-안-되는-것" class="level2">
-<h2 class="anchored" data-anchor-id="지원-범위-지금-되는-것과-안-되는-것">05 지원 범위 — 지금 되는 것과 안 되는 것</h2>
-<p>지금의 Xster는 서버 한 대를 여럿이 나눠 쓰는 환경에 맞춰져 있다. 대학 연구실의 공용 서버, 폐쇄망에서 장비를 운영하는 공공·시험기관, 사내 PoC가 많은 조직이 먼저 써 볼 만하다.</p>
-<table class="caption-top table">
-<colgroup>
-<col style="width: 50%">
-<col style="width: 50%">
-</colgroup>
-<thead>
-<tr class="header">
-<th><strong>지금 되는 것</strong></th>
-<th><strong>아직 안 되는 것</strong></th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td><strong>MIG를 지원하는 NVIDIA GPU 서버 한 대</strong></td>
-<td>여러 서버를 묶은 클러스터</td>
-</tr>
-<tr class="even">
-<td><strong>작업당 GPU 한 장 또는 MIG 조각 하나</strong></td>
-<td>여러 GPU에 걸친 학습과 대형 모델 서빙</td>
-</tr>
-<tr class="odd">
-<td><strong>vLLM 기반 LLM 배포, 시험 채팅, Endpoint</strong></td>
-<td>여러 인스턴스에 걸친 분산 추론과 라우팅</td>
-</tr>
-<tr class="even">
-<td><strong>학습 코드 등록, 학습, ML 추론 배포</strong></td>
-<td>GPU 이외의 가속기</td>
-</tr>
-<tr class="odd">
-<td><strong>대기열, 모니터링, 할당량, 사용 한도</strong></td>
-<td>엣지 장비로의 배포와 재학습</td>
-</tr>
-</tbody>
-</table>
-</section>
-<section id="방향-같은-운영-방식으로-범위를-넓힌다" class="level2">
-<h2 class="anchored" data-anchor-id="방향-같은-운영-방식으로-범위를-넓힌다">06 방향 — 같은 운영 방식으로 범위를 넓힌다</h2>
-<p>Xster가 나아갈 방향은 하나다. 포털과 대기열, 사용 한도라는 운영 방식은 그대로 두고 그 아래에서 다루는 자원과 작업의 범위를 넓힌다. 지금 익힌 사용법이 환경이 커진 뒤에도 이어지게 하려는 것이다.</p>
-<ul>
-<li><p><strong>규모</strong> — 서버 한 대를 나눠 쓰는 단계에서 여러 서버와 여러 GPU를 하나의 자원으로 쓰는 쪽으로 나아간다</p></li>
-<li><p><strong>가속기 중립</strong> — GPU에 머물지 않고 NPU 등 여러 종류의 가속기를 같은 화면에서 다루는 쪽을 지향한다</p></li>
-<li><p><strong>현장</strong> — 중앙에서 학습한 모델이 현장에서 쓰이고, 현장의 데이터로 다시 나아지는 구조를 바라본다</p></li>
-<li><p><strong>에이전트</strong> — 모델을 서빙하는 데서 그치지 않고 에이전트를 안전하게 실행하고 관측하는 기반이 되려 한다</p></li>
-</ul>
-<table>
-<colgroup>
-<col style="width: 100%">
-</colgroup>
-<thead>
-<tr>
-<th>
-<p>
-<strong>규모를 넓힐 때 먼저 볼 것</strong>
-</p>
-<p>
-AI본부가 H200 네 장에서 잰 결과, 라우터를 오픈소스 llm-d로 바꾸자 품질 기준을 지킨 처리량(굿풋)의 최고치가 2.81에서 4.09 req/s로 46% 늘었다. 요청 앞부분을 많이 공유하는 부하에서 얻은 값이다.
-</p>
-<p>
-모든 기능이 이득은 아니었다. 같은 서버에는 NVLink와 RDMA가 없어, 프리필·디코드를 분리한 구성의 굿풋은 0이었다. 여러 GPU로 넓힐 때는 GPU 사이의 연결부터 확인해야 한다.
-</p>
-</th>
-</tr>
-</thead>
-<tbody>
-</tbody>
-</table>
-</section>
-<section id="결론-더-사기-전에-나눠-쓰기부터" class="level2">
-<h2 class="anchored" data-anchor-id="결론-더-사기-전에-나눠-쓰기부터">07 결론 — 더 사기 전에 나눠 쓰기부터</h2>
-<p>Xster가 푸는 문제는 분명하다. 이미 있는 GPU를 여러 사람이 다투지 않고 쓰게 하는 것이다. MIG 조각으로 나누고, 대기열로 차례를 세우고, 사용 시간이 지나면 돌려받는다. 배포 방법은 담당자의 기억이 아니라 포털에 남는다.</p>
-<p>지금은 서버 한 대까지다. 이 범위 안에서 나눠 쓰는 규칙을 먼저 자리 잡게 하면, 다루는 자원이 늘어도 같은 방식으로 넓혀 갈 수 있다. Xster는 GPU 서버와 함께 설치된 일체형(Xster Appliance)으로도, 보유한 서버에 올리는 소프트웨어로도 쓸 수 있다. 에이전트 플랫폼 NAA와 결합하면 NAAX가 된다.</p>
-<p><strong>문의</strong> — <a href="https://www.namuax.com" class="uri">https://www.namuax.com</a></p>
-</section>
-<section id="references" class="level2">
-<h2 class="anchored" data-anchor-id="references">References</h2>
-<ul>
-<li><p>나무에이엑스 AI본부, 「llm-d: GPU를 늘리기 전에 라우터부터」(2026년 11월 TECH News Letter)</p></li>
-<li><p>NVIDIA, Multi-Instance GPU User Guide (<a href="https://docs.nvidia.com/datacenter/tesla/mig-user-guide" class="uri">https://docs.nvidia.com/datacenter/tesla/mig-user-guide</a>)</p></li>
-<li><p>llm-d 프로젝트 (<a href="https://llm-d.ai" class="uri">https://llm-d.ai</a>) · vLLM 프로젝트 (<a href="https://docs.vllm.ai" class="uri">https://docs.vllm.ai</a>)</p></li>
-</ul>
-
-
-</section>
-
-<a onclick="window.scrollTo(0, 0); return false;" id="quarto-back-to-top"><i class="bi bi-arrow-up"></i> 맨 위로</a> ]]></description>
-  <category>xster</category>
-  <category>gpu</category>
-  <category>mlops</category>
-  <guid>https://beatbywire.com/blog/posts/2026-12-08-xster-enterprise/</guid>
-  <pubDate>Tue, 08 Dec 2026 00:00:00 GMT</pubDate>
-</item>
-<item>
   <title>Laya, AnyJev 온프레미스에 판단 모델 적용</title>
   <dc:creator>NOWAVE </dc:creator>
   <link>https://beatbywire.com/blog/posts/2026-12-07-laya-anyjev-onpremise/</link>
@@ -1444,7 +1137,7 @@ AI본부가 H200 네 장에서 잰 결과, 라우터를 오픈소스 llm-d로 �
 
 
 
-<p>지난 9월 뉴스레터에서 결정 모델 Jev를 소개하며 두 가지 질문을 남겼다. 하나는 LLM이 적어 준 confidence를 믿을 수 있느냐였다. 다른 하나는 외부 API를 쓸 수 없는 온프레미스 환경에서 무엇으로 Jev의 역할을 대신하느냐였다. 두 번째 질문에는 세 단계의 도입 경로로 답했다. 서빙 중인 모델에서 확률을 읽고(STAGE 1), 로그로 보정하고(STAGE 2), 전용 결정 모델을 만든다(STAGE 3).</p>
+<p>앞서 결정 모델 Jev를 소개한 글에서 두 가지 질문을 남겼다. 하나는 LLM이 적어 준 confidence를 믿을 수 있느냐였다. 다른 하나는 외부 API를 쓸 수 없는 온프레미스 환경에서 무엇으로 Jev의 역할을 대신하느냐였다. 두 번째 질문에는 세 단계의 도입 경로로 답했다. 서빙 중인 모델에서 확률을 읽고(STAGE 1), 로그로 보정하고(STAGE 2), 전용 결정 모델을 만든다(STAGE 3).</p>
 <p>AI부문은 사내 GPU에 40억 파라미터급 소형 언어 모델(SLM)과 오픈소스 결정 모델 Laya를 올리고, 같은 한국어 판단 800건을 Jev와 나란히 쟀다. 세 단계를 실제로 밟아 보니 계획대로 된 곳도 있었고, 계획을 고쳐야 할 곳도 나왔다.</p>
 <table>
 <colgroup>
@@ -1508,7 +1201,7 @@ AI본부가 H200 네 장에서 잰 결과, 라우터를 오픈소스 llm-d로 �
 </tr>
 </tbody>
 </table>
-<p>셋 가운데 운영에 가장 가까운 숫자는 처리율@5%다. 9월호에서 말한 "임계값을 운영 지표로 바꾼다"를 숫자 하나로 줄인 것이다. 확신이 맞는 답과 틀린 답을 잘 가를수록 이 숫자가 커진다. 정확도가 같아도 처리율은 크게 다를 수 있고, 이번 실측의 가장 큰 발견도 거기서 나왔다.</p>
+<p>셋 가운데 운영에 가장 가까운 숫자는 처리율@5%다. 앞선 글에서 말한 "임계값을 운영 지표로 바꾼다"를 숫자 하나로 줄인 것이다. 확신이 맞는 답과 틀린 답을 잘 가를수록 이 숫자가 커진다. 정확도가 같아도 처리율은 크게 다를 수 있고, 이번 실측의 가장 큰 발견도 거기서 나왔다.</p>
 </section>
 </section>
 <section id="slm에게-확신을-적게-하면" class="level2">
@@ -1531,7 +1224,7 @@ AI본부가 H200 네 장에서 잰 결과, 라우터를 오픈소스 llm-d로 �
 SLM이 적은 “0.95”는 확률이 아니라 생성된 글자다. 모델은 confidence: 뒤에 올 법한 토큰을 고르고, 학습 데이터에서 사람들이 확신을 적을 때 흔히 쓰던 둥근 숫자가 나온다. 그 숫자는 답이 맞는지와 거의 상관없이 정해진다.
 </p>
 <p>
-확신이 한 값에 몰리면 임계값을 어디에 두어도 자동 처리 대상은 “전부” 아니면 “없음”이 된다. 9월호에서 걱정한 “되묻기가 한 번도 일어나지 않는” 라우터가 실제로 나타난 셈이다.
+확신이 한 값에 몰리면 임계값을 어디에 두어도 자동 처리 대상은 “전부” 아니면 “없음”이 된다. 앞선 글에서 걱정한 “되묻기가 한 번도 일어나지 않는” 라우터가 실제로 나타난 셈이다.
 </p>
 </th>
 </tr>
@@ -1597,7 +1290,7 @@ SLM이 적은 “0.95”는 확률이 아니라 생성된 글자다. 모델은 c
 </section>
 <section id="stage-1-학습-없이-확률-읽기" class="level2">
 <h2 class="anchored" data-anchor-id="stage-1-학습-없이-확률-읽기">03 STAGE 1 — 학습 없이 확률 읽기</h2>
-<p>9월호의 STAGE 1은 AnyJev 방식이었다. SLM에게 확신을 적게 하지 않고, 답을 고르는 첫 토큰의 확률 분포를 직접 읽는다. 선택지 순서를 한 칸씩 돌려 가며 같은 질문을 선택지 수만큼 묻고, 로그 확률을 평균해 위치 편향을 지운다. 9월호의 예시 코드는 vLLM이었지만 이번 실측은 서빙 엔진 없이 transformers로 같은 일을 했다. 돌린 프롬프트를 한 배치로 묶어 forward 한 번에 읽는다.</p>
+<p>앞선 글의 STAGE 1은 AnyJev 방식이었다. SLM에게 확신을 적게 하지 않고, 답을 고르는 첫 토큰의 확률 분포를 직접 읽는다. 선택지 순서를 한 칸씩 돌려 가며 같은 질문을 선택지 수만큼 묻고, 로그 확률을 평균해 위치 편향을 지운다. 그 글의 예시 코드는 vLLM이었지만 이번 실측은 서빙 엔진 없이 transformers로 같은 일을 했다. 돌린 프롬프트를 한 배치로 묶어 forward 한 번에 읽는다.</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><span class="co" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;"># STAGE 1: 선택지를 돌린 k개 프롬프트를 한 배치로 보내고, 첫 토큰에서 기호(A, B, C …)의 로그 확률을 읽는다</span></span>
@@ -1896,8 +1589,8 @@ font-style: inherit;">"bounded"</span>).x</span></code></pre></div></div>
 <thead>
 <tr class="header">
 <th><strong>단계</strong></th>
-<th><strong>9월호 계획</strong></th>
-<th><strong>10월 실측</strong></th>
+<th><strong>처음 계획</strong></th>
+<th><strong>실측 결과</strong></th>
 <th><strong>수정</strong></th>
 </tr>
 </thead>
@@ -1924,7 +1617,7 @@ font-style: inherit;">"bounded"</span>).x</span></code></pre></div></div>
 </table>
 <section id="slm의-자리는-판단이-아니라-데이터" class="level3">
 <h3 class="anchored" data-anchor-id="slm의-자리는-판단이-아니라-데이터">SLM의 자리는 판단이 아니라 데이터</h3>
-<p>이번 실측이 SLM을 버리라는 결론은 아니다. SLM은 판단에서는 약했지만, 증류(distillation)용 학습 문장을 몇 분 만에 수백, 수천 개 써 내는 데서는 제 몫을 했다. NAA 온프레미스 구성에서 SLM은 에이전트의 생성과 결정 모델의 학습 데이터를 맡고, 라우터의 갈림길은 결정 모델이 맡는다. 9월호의 "생성과 결정을 분리한다"가 사내 GPU 위에서도 그대로 성립한다.</p>
+<p>이번 실측이 SLM을 버리라는 결론은 아니다. SLM은 판단에서는 약했지만, 증류(distillation)용 학습 문장을 몇 분 만에 수백, 수천 개 써 내는 데서는 제 몫을 했다. NAA 온프레미스 구성에서 SLM은 에이전트의 생성과 결정 모델의 학습 데이터를 맡고, 라우터의 갈림길은 결정 모델이 맡는다. 앞선 글의 "생성과 결정을 분리한다"가 사내 GPU 위에서도 그대로 성립한다.</p>
 </section>
 <section id="온프레미스로-가는-이유를-다시-적는다" class="level3">
 <h3 class="anchored" data-anchor-id="온프레미스로-가는-이유를-다시-적는다">온프레미스로 가는 이유를 다시 적는다</h3>
@@ -1940,7 +1633,7 @@ font-style: inherit;">"bounded"</span>).x</span></code></pre></div></div>
 </section>
 <section id="결론-판단은-확률로-데이터는-운영에서" class="level2">
 <h2 class="anchored" data-anchor-id="결론-판단은-확률로-데이터는-운영에서">07 결론 — 판단은 확률로, 데이터는 운영에서</h2>
-<p>이번 호의 숫자를 한 줄로 줄이면 이렇다. 같은 SLM도 확신을 글로 적게 하면 자동 처리할 수 있는 몫이 0이고, 확률로 읽으면 0.285다. 모델이 아니라 판단을 받는 방식이 결과를 갈랐다.</p>
+<p>이 글의 숫자를 한 줄로 줄이면 이렇다. 같은 SLM도 확신을 글로 적게 하면 자동 처리할 수 있는 몫이 0이고, 확률로 읽으면 0.285다. 모델이 아니라 판단을 받는 방식이 결과를 갈랐다.</p>
 <p>STAGE 1은 생각보다 강했고, STAGE 2는 생각보다 약했으며, STAGE 3은 데이터에 달렸다. 보정은 정직함을 고칠 뿐 쓸모를 만들지 못하고, 증류(distillation)는 학습 데이터가 운영을 닮을 때만 Jev에 다가간다.</p>
 <p>이번 실측의 SLM은 40억 파라미터 모델 하나였다. 10B급 모델이면 형식 오류와 정확도가 달라질 수 있다. 평가 데이터는 NAA 라우팅 로그가 아니라 한국어 공개 데이터였고, 과제당 200건이라 일부 차이는 통계적으로 가려지지 않는다. "먼저 우리 로그로 재고, 그다음에 모델을 고른다"는 그대로 유효하다.</p>
 <p>나무에이엑스는 이번 실측을 바탕으로 NAA 라우터의 confidence 경로를 첫 토큰 확률로 바꾸고, 실제 라우팅 로그로 평가셋과 증류(distillation) 데이터를 쌓는 중이다.</p>
@@ -1948,7 +1641,7 @@ font-style: inherit;">"bounded"</span>).x</span></code></pre></div></div>
 <section id="references" class="level2">
 <h2 class="anchored" data-anchor-id="references">References</h2>
 <ul>
-<li><p>NAMUAX Engineering Note 2026년 9월호, “말하지 않고 결정하는 AI, Jev 활용법”</p></li>
+<li><p>NAMUAX, “말하지 않고 결정하는 AI, Jev 활용법”</p></li>
 <li><p>TypeSafe AI 공식 문서 <a href="https://docs.typesafe.ai" class="uri">https://docs.typesafe.ai</a> — Jev 1.13.0 요청·응답 형식과 요금</p></li>
 <li><p>Convai Innovations, Laya 저장소와 모델 카드 (<a href="https://huggingface.co/convaiinnovations/laya-multilingual" class="uri">https://huggingface.co/convaiinnovations/laya-multilingual</a>)</p></li>
 <li><p>Qwen, Qwen3.5-4B 모델 카드 (<a href="https://huggingface.co/Qwen/Qwen3.5-4B" class="uri">https://huggingface.co/Qwen/Qwen3.5-4B</a>)</p></li>
@@ -1977,13 +1670,13 @@ font-style: inherit;">"bounded"</span>).x</span></code></pre></div></div>
 
 
 
-<p>지난 6월호에서는 <strong>「엔터프라이즈 Private AI를 위한 Full Stack Agentic AI 전략」</strong>을 다뤘다. 그 글에서 한 절로 짧게 지나간 대목이 있다. vLLM 추론 최적화다. PagedAttention, Continuous Batching, llm-d 분산 추론이 각각 한 줄씩 언급됐지만, 정작 그 기술들이 무엇을 어떻게 해결하는지까지는 담지 못했다.</p>
-<p>이번 호는 그 한 절을 통째로 펼친 심화편이다. 6월호가 "왜 Private AI인가"라는 전략을 말했다면, 이번 호는 "그 전략의 경제학을 실제로 가능하게 만드는 엔진은 무엇인가"를 말한다. Private AI가 약속하는 TCO 절감은 결국 추론 엔진이 GPU를 얼마나 알뜰하게 쓰느냐에서 갈리기 때문이다.</p>
+<p>앞선 글 <strong>「엔터프라이즈 Private AI를 위한 Full Stack Agentic AI 전략」</strong>에서는 Private AI 전략을 다뤘다. 그 글에서 한 절로 짧게 지나간 대목이 있다. vLLM 추론 최적화다. PagedAttention, Continuous Batching, llm-d 분산 추론이 각각 한 줄씩 언급됐지만, 정작 그 기술들이 무엇을 어떻게 해결하는지까지는 담지 못했다.</p>
+<p>이 글은 그 한 절을 통째로 펼친 심화편이다. 앞선 글이 "왜 Private AI인가"라는 전략을 말했다면, 이 글은 "그 전략의 경제학을 실제로 가능하게 만드는 엔진은 무엇인가"를 말한다. Private AI가 약속하는 TCO 절감은 결국 추론 엔진이 GPU를 얼마나 알뜰하게 쓰느냐에서 갈리기 때문이다.</p>
 <p>이야기는 하나의 병목에서 출발한다. <strong>KV 캐시</strong>다. 그리고 이 병목을 푸는 최적화가 서로 다른 세 개의 층에서 어떻게 일어나는지 차례로 살펴본 뒤, 마지막에 그 세 층을 하나의 운영 흐름으로 잇는 Xster Enterprise(이하 Xster)와 NAAO: Red Hat AI Enterprise 솔루션 소개로 마무리한다.</p>
 <section id="the-bottleneck-gpu를-잡아먹는-진짜-범인" class="level2">
 <h2 class="anchored" data-anchor-id="the-bottleneck-gpu를-잡아먹는-진짜-범인">01 The Bottleneck — GPU를 잡아먹는 진짜 범인</h2>
 <p>GPU가 모자란 이유는 모델이 커서만이 아니다. 토큰이 늘어날수록 조용히 부풀어 오르는 KV 캐시가 있다.</p>
-<p>6월호에서 짚었듯 AI 인프라의 핵심 과제는 GPU를 '확보'하는 단계에서 확보한 자원을 '최적화'하는 단계로 이동했다. 그런데 정확히 무엇을 최적화해야 하는가. 답은 GPU 메모리이고, 그 메모리를 모델 가중치 다음으로 크게 먹는 것이 KV 캐시다. 문제는 이 캐시가 <strong>대화가 길어질수록 계속 커진다</strong>는 점이다. 왜 그런지는 트랜스포머의 구조를 한 번 들여다보면 명확해진다.</p>
+<p>앞선 글에서 짚었듯 AI 인프라의 핵심 과제는 GPU를 '확보'하는 단계에서 확보한 자원을 '최적화'하는 단계로 이동했다. 그런데 정확히 무엇을 최적화해야 하는가. 답은 GPU 메모리이고, 그 메모리를 모델 가중치 다음으로 크게 먹는 것이 KV 캐시다. 문제는 이 캐시가 <strong>대화가 길어질수록 계속 커진다</strong>는 점이다. 왜 그런지는 트랜스포머의 구조를 한 번 들여다보면 명확해진다.</p>
 <section id="트랜스포머는-매번-전체-회의를-연다" class="level3">
 <h3 class="anchored" data-anchor-id="트랜스포머는-매번-전체-회의를-연다">트랜스포머는 매번 '전체 회의'를 연다</h3>
 <p>트랜스포머의 핵심인 Self-Attention에서 각 토큰은 세 가지 역할 벡터를 만든다. <strong>Q(Query)</strong>는 "내가 궁금한 것", <strong>K(Key)</strong>는 "나를 찾는 색인", <strong>V(Value)</strong>는 "내가 가진 실제 내용"이다. 새 토큰을 하나 만들려면 새 토큰의 Q가 <strong>이전 모든 토큰의 K, V</strong>와 만나야 한다. 문장이 길어질수록 회의 참석자가 계속 늘어나는 구조다.</p>
@@ -2053,7 +1746,7 @@ font-style: inherit;">"bounded"</span>).x</span></code></pre></div></div>
 </section>
 <section id="최적화가-일어나는-세-개의-층" class="level3">
 <h3 class="anchored" data-anchor-id="최적화가-일어나는-세-개의-층">최적화가 일어나는 세 개의 층</h3>
-<p>다행히 길은 있다. 그리고 그 길은 하나가 아니라 <strong>세 개의 층</strong>에 걸쳐 있다. 공통점은 모두 '쪼갠다'는 것이다. GPU 안의 메모리를 쪼개고, GPU들 사이의 역할을 쪼개고, GPU 카드 자체를 쪼갠다. 이번 호의 나머지는 이 세 층을 위에서부터 차례로 따라간다.</p>
+<p>다행히 길은 있다. 그리고 그 길은 하나가 아니라 <strong>세 개의 층</strong>에 걸쳐 있다. 공통점은 모두 '쪼갠다'는 것이다. GPU 안의 메모리를 쪼개고, GPU들 사이의 역할을 쪼개고, GPU 카드 자체를 쪼갠다. 이 글의 나머지는 이 세 층을 위에서부터 차례로 따라간다.</p>
 <p><img src="https://beatbywire.com/blog/posts/2026-12-06-efficient-ai/media/image4.png" class="img-fluid"></p>
 <p>Efficient AI를 만드는 3층 최적화 구조</p>
 </section>
@@ -2082,7 +1775,7 @@ font-style: inherit;">"bounded"</span>).x</span></code></pre></div></div>
 </section>
 <section id="함께-맞물리는-최적화-기법" class="level3">
 <h3 class="anchored" data-anchor-id="함께-맞물리는-최적화-기법">함께 맞물리는 최적화 기법</h3>
-<p>6월호에서 나열했던 vLLM 최적화 항목들은 서로 다른 자원을 겨냥한다. 앞의 두 기법이 '공간'과 '시간'을 아꼈다면, 나머지는 정밀도와 병렬성을 조정해 여력을 더 만들어낸다.</p>
+<p>앞선 글에서 나열했던 vLLM 최적화 항목들은 서로 다른 자원을 겨냥한다. 앞의 두 기법이 '공간'과 '시간'을 아꼈다면, 나머지는 정밀도와 병렬성을 조정해 여력을 더 만들어낸다.</p>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 26%">
@@ -2190,7 +1883,7 @@ font-style: inherit;">0</span>].text)</span></code></pre></div></div>
 </section>
 <section id="쿠버네티스-위에서-하나로-합쳐진다" class="level3">
 <h3 class="anchored" data-anchor-id="쿠버네티스-위에서-하나로-합쳐진다">쿠버네티스 위에서 하나로 합쳐진다</h3>
-<p>이 모든 것이 쿠버네티스 표준 위에서 동작한다. 입구는 Inference Gateway, 두뇌는 캐시 인지 스케줄러, 손발은 vLLM 워커들이다. 6월호에서 소개한 4-Layer 아키텍처의 Kubernetes 계층이 이미 갖춰져 있다면, 별도의 전용 플랫폼 없이 그 위에 그대로 얹을 수 있다는 점이 실무적으로 중요하다.</p>
+<p>이 모든 것이 쿠버네티스 표준 위에서 동작한다. 입구는 Inference Gateway, 두뇌는 캐시 인지 스케줄러, 손발은 vLLM 워커들이다. 앞선 글에서 소개한 4-Layer 아키텍처의 Kubernetes 계층이 이미 갖춰져 있다면, 별도의 전용 플랫폼 없이 그 위에 그대로 얹을 수 있다는 점이 실무적으로 중요하다.</p>
 <p><img src="https://beatbywire.com/blog/posts/2026-12-06-efficient-ai/media/image11.png" class="img-fluid"></p>
 <p>게이트웨이 · 스케줄러 · vLLM 워커 풀로 구성된다</p>
 </section>
@@ -2396,7 +2089,7 @@ font-style: inherit;">0</span>].message.content)</span></code></pre></div></div>
 </tr>
 </tbody>
 </table>
-<p>⑤단계가 이번 호의 두 이야기가 만나는 지점이다. 운영자가 버튼을 누르면 그 뒤에서 뜨는 것은 결국 <strong>vLLM 추론 Endpoint</strong>이고, 규모가 커지면 그 앞단을 llm-d가 받는다. 앞의 세 장에서 설명한 기술이 현장에서는 이렇게 한 번의 배포 흐름으로 압축된다.</p>
+<p>⑤단계가 이 글의 두 이야기가 만나는 지점이다. 운영자가 버튼을 누르면 그 뒤에서 뜨는 것은 결국 <strong>vLLM 추론 Endpoint</strong>이고, 규모가 커지면 그 앞단을 llm-d가 받는다. 앞의 세 장에서 설명한 기술이 현장에서는 이렇게 한 번의 배포 흐름으로 압축된다.</p>
 </section>
 <section id="한눈에-보는-3층-구조" class="level3">
 <h3 class="anchored" data-anchor-id="한눈에-보는-3층-구조">한눈에 보는 3층 구조</h3>
@@ -2437,7 +2130,7 @@ font-style: inherit;">0</span>].message.content)</span></code></pre></div></div>
 </tbody>
 </table>
 <p>결론은 단순하다. LLM 추론 효율화는 어느 한 기술을 도입하는 문제가 아니라 <strong>세 층을 함께 맞물리게 하는 문제</strong>다. 한 층만 최적화하면 다른 층에서 병목이 그대로 남는다. 반대로 세 층이 모두 정렬되면, 하드웨어를 늘리지 않고도 같은 자산에서 훨씬 많은 사용자를 감당할 수 있다.</p>
-<p>그리고 이 모든 추론은 고객사 사내 서버 안에서 수행된다. 6월호에서 말한 <strong>외부 API 호출 0건, 데이터 외부 유출 원천 차단</strong>이라는 Private AI의 원칙이, 추론 최적화 단계에서 비용 효율과 충돌하지 않고 오히려 함께 성립하는 지점이다.</p>
+<p>그리고 이 모든 추론은 고객사 사내 서버 안에서 수행된다. 앞선 글에서 말한 <strong>외부 API 호출 0건, 데이터 외부 유출 원천 차단</strong>이라는 Private AI의 원칙이, 추론 최적화 단계에서 비용 효율과 충돌하지 않고 오히려 함께 성립하는 지점이다.</p>
 <table>
 <colgroup>
 <col style="width: 100%">

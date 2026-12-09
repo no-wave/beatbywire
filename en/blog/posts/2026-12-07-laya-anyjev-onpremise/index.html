@@ -7,9 +7,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 <meta name="author" content="NOWAVE">
-<meta name="description" content="Measuring the three-stage Laya adoption path from the September issue with an on-premises SLM">
+<meta name="description" content="Measuring a three-stage adoption path for Laya with an on-premises SLM">
 
-<title>Applying Decision Models On-Premises with Laya and AnyJev – beat by wire</title>
+<title>Laya, Applying a Decision Model to AnyJev On-Premises – beat by wire</title>
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -85,9 +85,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="../../../site_libs/quarto-html/quarto-syntax-highlighting-5de16f5e46225c21e2daa90d340bf64f.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="../../../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../../../site_libs/bootstrap/bootstrap-a7624c9f0c638927be3c7912ffcb0adc.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="../../../site_libs/bootstrap/bootstrap-dark-99ce7fc9ef52446f6adeb5de69ae7fd6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="../../../site_libs/bootstrap/bootstrap-a7624c9f0c638927be3c7912ffcb0adc.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="../../../site_libs/bootstrap/bootstrap-8739d71d7d82207703e670da55cba39c.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../../../site_libs/bootstrap/bootstrap-dark-2a3dc078f43fd2bf3d4354d25d9795b7.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../../../site_libs/bootstrap/bootstrap-8739d71d7d82207703e670da55cba39c.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -365,7 +365,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
-<h1 class="title">Applying Decision Models On-Premises with Laya and AnyJev</h1>
+<h1 class="title">Laya, Applying a Decision Model to AnyJev On-Premises</h1>
   <div class="quarto-categories">
     <div class="quarto-category">decision-model</div>
     <div class="quarto-category">slm</div>
@@ -375,7 +375,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 
 <div>
   <div class="description">
-    Measuring the three-stage Laya adoption path from the September issue with an on-premises SLM
+    Measuring a three-stage adoption path for Laya with an on-premises SLM
   </div>
 </div>
 
@@ -404,8 +404,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </header>
 
 
-<p>In the September newsletter we introduced the decision model Jev and left two questions open. The first was whether the confidence an LLM writes down can be trusted. The second was what can take over Jev’s role in an on-premises environment where external APIs are off limits. We answered the second with a three-stage adoption path: read probabilities from the model you already serve (STAGE 1), calibrate them with logs (STAGE 2), and build a dedicated decision model (STAGE 3).</p>
-<p>The AI Division loaded a roughly 4B-parameter small language model (SLM) and the open-source decision model Laya onto an in-house GPU, and measured them side by side with Jev on the same 800 Korean judgments. Walking through the three stages in practice, some parts went as planned and others forced us to revise the plan.</p>
+<p>The earlier post introducing the decision model Jev left two questions open. One was whether we can trust the confidence an LLM writes down. The other was what can take Jev’s place in an on-premises environment where external APIs are off limits. We answered the second question with a three-stage adoption path: read probabilities from the model already being served (STAGE 1), calibrate them with logs (STAGE 2), and build a dedicated decision model (STAGE 3).</p>
+<p>The AI division loaded a small language model (SLM) of about 4 billion parameters and the open-source decision model Laya onto in-house GPUs, then measured them against Jev on the same 800 Korean judgments. Walking through all three stages showed that some parts went as planned and others forced us to revise the plan.</p>
 <table>
 <colgroup>
 <col style="width: 100%">
@@ -414,16 +414,16 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tr>
 <th>
 <p>
-<strong>AI Division in-house measurement environment</strong>
+<strong>AI Division In-House Measurement Environment</strong>
 </p>
 <p>
-<strong>Hardware</strong> — Two NVIDIA PRO 6000 Blackwell GPUs (95GB each). Both were used for a single distributed training run only; one GPU was enough for every other experiment.
+<strong>Hardware</strong> — Two NVIDIA PRO 6000 Blackwell GPUs (95GB each). Both were used only for a single distributed training run; one GPU was enough for every other experiment.
 </p>
 <p>
 <strong>Models</strong> — The local SLM is Qwen3.5-4B (bf16), loaded directly with transformers and no serving engine. The decision model is Laya 0.4.7 (multilingual, 322M), and the baseline is Jev 1.13.0.
 </p>
 <p>
-<strong>Evaluation</strong> — Four public Korean tasks (news topic classification, natural language inference, movie review sentiment, sentence similarity), 200 items per task, 800 in total.
+<strong>Evaluation</strong> — Four tasks from public Korean datasets (news topic classification, natural language inference, movie review sentiment, sentence similarity), 200 samples per task, 800 in total.
 </p>
 </th>
 </tr>
@@ -432,11 +432,11 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tbody>
 </table>
 <section id="experiment-design-same-judgments-same-yardstick" class="level2">
-<h2 class="anchored" data-anchor-id="experiment-design-same-judgments-same-yardstick">01 Experiment design — same judgments, same yardstick</h2>
-<p>A fair comparison of engines requires fixing both the judgments and the yardstick. The 800-item evaluation set is fixed by seed and hash, and every engine’s response is converted into the same record format (chosen answer, per-option probabilities, correctness) and scored with the same function. There are four engines: the Jev baseline; the local SLM asked to write its answer and confidence as JSON; <strong>AnyJev and Laya</strong>, where AnyJev reads first-token probabilities from the same SLM; and Laya itself. Laya starts from its untrained default state and then goes through fine-tuning and purpose-specific distillation in turn.</p>
+<h2 class="anchored" data-anchor-id="experiment-design-same-judgments-same-yardstick">01 Experiment Design — Same Judgments, Same Yardstick</h2>
+<p>Comparing engines fairly requires fixing both the judgments and the yardstick. We fixed the 800-sample evaluation set with seeds and hashes, converted every engine’s response into the same record format (chosen answer, per-option probabilities, correctness), and scored them all with the same function. There are four engines: the baseline Jev; a local SLM prompted to write its answer and confidence as JSON; and <strong>AnyJev and Laya</strong>, where AnyJev reads first-token probabilities from that same SLM. Laya starts from its untrained default state and then goes through fine-tuning and purpose-specific distillation, in that order.</p>
 <p><img src="./media/image1.png" class="img-fluid"></p>
 <section id="three-metrics" class="level3">
-<h3 class="anchored" data-anchor-id="three-metrics">Three metrics</h3>
+<h3 class="anchored" data-anchor-id="three-metrics">Three Metrics</h3>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 19%">
@@ -453,7 +453,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tbody>
 <tr class="odd">
 <td><strong>Accuracy</strong></td>
-<td>Fraction of chosen answers that are correct</td>
+<td>The fraction of chosen answers that are correct</td>
 <td>Higher</td>
 </tr>
 <tr class="even">
@@ -462,21 +462,21 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td>Lower</td>
 </tr>
 <tr class="odd">
-<td><strong>Auto-handle rate@5%</strong></td>
-<td>When accepting the most confident judgments first, the largest fraction that can be handled automatically at an error rate of 5% or less</td>
+<td><strong>Throughput@5%</strong></td>
+<td>The largest fraction that can be auto-processed at an error rate of 5% or below, accepting judgments from highest confidence downward</td>
 <td>Higher</td>
 </tr>
 </tbody>
 </table>
-<p>Of the three, the auto-handle rate@5% is the number closest to operations. It compresses the September idea of “turning thresholds into an operating metric” into a single number. The better confidence separates correct answers from wrong ones, the larger this number gets. Two engines with the same accuracy can differ sharply in this rate, and the biggest finding of this measurement came from exactly that.</p>
+<p>Of the three, the number closest to operations is Throughput@5%. It compresses the earlier post’s “turn the threshold into an operational metric” into a single number. The better confidence separates correct answers from wrong ones, the larger this number becomes. Two engines with the same accuracy can differ greatly in throughput, and the biggest finding of this measurement came from exactly that.</p>
 </section>
 </section>
-<section id="when-you-ask-an-slm-to-write-its-confidence" class="level2">
-<h2 class="anchored" data-anchor-id="when-you-ask-an-slm-to-write-its-confidence">02 When you ask an SLM to write its confidence</h2>
-<p>We gave the local SLM a judgment target and its options and had it answer in a single line, {"answer": …, "confidence": …}. On 400 items of news topic classification and movie review sentiment, it never broke the format, and its accuracy of 0.797 was close to Jev’s 0.825. Looking only at format and accuracy, the SLM seems sufficient.</p>
-<p>The problem was the confidence. Across the 400 items, the SLM wrote only four distinct values: 0.95 on 255 items, 0.99 on 84, 1.0 on 46, and 0.98 on 15. It wrote the same numbers for correct and wrong answers alike. Jev’s confidence spread across 55 distinct values, and it separated judgments with confidence of 0.9 or higher (55% of the total), which it got right at 0.945, from the rest (0.678).</p>
+<section id="when-you-ask-the-slm-to-write-its-confidence" class="level2">
+<h2 class="anchored" data-anchor-id="when-you-ask-the-slm-to-write-its-confidence">02 When You Ask the SLM to Write Its Confidence</h2>
+<p>We gave the local SLM a judgment target and its options, and had it answer in a single line of {“answer”: …, “confidence”: …}. On the 400 samples of news topic classification and movie review sentiment, it never broke the format, and its accuracy of 0.797 was close to Jev’s 0.825. Looking only at format and accuracy, the SLM seems sufficient.</p>
+<p>The problem was the confidence. Across the 400 samples, the SLM wrote only four distinct confidence values: 0.95 for 255 samples, 0.99 for 84, 1.0 for 46, and 0.98 for 15. It wrote the same numbers for correct and wrong answers alike. Jev’s confidence spread across 55 distinct values, and it separated judgments with confidence of 0.9 or higher (55% of the total), which it got right at 0.945, from the rest (0.678).</p>
 <p><img src="./media/image2.png" class="img-fluid"></p>
-<p>Across all 800 items the gap is clearer. The SLM packed 767 items into the single 0.9–1.0 bin, whose accuracy was 0.699. Its ECE was 0.274, nearly four times Jev’s 0.073. Ranking by confidence and asking how much can be handled automatically within a 5% error rate, the answer was zero, because the very first group, confidence 1.0, already exceeded 5% error.</p>
+<p>Widening to all 800 samples makes the gap clearer. The SLM packed 767 samples into the single 0.9–1.0 range, where the accuracy was 0.699. Its ECE was 0.274, nearly four times Jev’s 0.073. Sorting by confidence and counting what can be auto-processed within 5% error gave 0, because the error rate already exceeded 5% in the first group, confidence 1.0, at the very front of the line.</p>
 <table>
 <colgroup>
 <col style="width: 100%">
@@ -485,13 +485,13 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tr>
 <th>
 <p>
-<strong>Why the numbers pile up in one place</strong>
+<strong>Why the numbers cluster in one place</strong>
 </p>
 <p>
-The “0.95” an SLM writes is not a probability but generated text. The model picks a plausible token to follow confidence:, and the round numbers people commonly use when stating confidence in the training data come out. Those numbers are chosen almost independently of whether the answer is correct.
+The “0.95” the SLM writes is not a probability but generated text. The model picks a plausible token to follow confidence:, and the round numbers people commonly use when stating confidence in the training data come out. That number is determined almost independently of whether the answer is correct.
 </p>
 <p>
-When confidence piles up on one value, wherever you set the threshold, the auto-handled set becomes either “everything” or “nothing.” The router that “never asks back,” which we worried about in the September issue, actually appeared.
+When confidence clusters on one value, wherever you put the threshold, the auto-processed set is either “everything” or “nothing.” This is the router the earlier post worried about, one that “never asks for clarification,” showing up in practice.
 </p>
 </th>
 </tr>
@@ -500,12 +500,12 @@ When confidence piles up on one value, wherever you set the threshold, the auto-
 </tbody>
 </table>
 <section id="even-with-time-to-think" class="level3">
-<h3 class="anchored" data-anchor-id="even-with-time-to-think">Even with time to think</h3>
-<p>Would turning on thinking mode help? In a 40-item test, 23 of the 24 answers that finished thinking were correct. But 16 items failed to produce an answer within 1,024 tokens, and overall accuracy actually dropped to 0.575. Each item took 5.2 seconds on average, with 60 times as many generated tokens. The confidence written after thinking was still 0.95. Long reasoning should be reserved for low-confidence judgments, not placed at every fork.</p>
+<h3 class="anchored" data-anchor-id="even-with-time-to-think">Even With Time to Think</h3>
+<p>Would turning on reasoning mode (thinking) help? In a 40-sample test, 23 of the 24 answers that finished thinking were correct. But 16 samples failed to produce an answer within 1,024 tokens, and overall accuracy actually fell to 0.575. Each sample took 5.2 seconds on average, with 60 times as many generated tokens. The confidence written after thinking was still 0.95. Long reasoning should be called only for low-confidence judgments, not placed at every fork.</p>
 </section>
-<section id="even-slightly-more-complex-judgments" class="level3">
-<h3 class="anchored" data-anchor-id="even-slightly-more-complex-judgments">Even slightly more complex judgments</h3>
-<p>On routing, deciding which agent and which model size should receive each of 30 requests, the format broke first. The SLM violated the format on 17 items, and its agent accuracy was only 0.333. Jev did the same task at 0.933. Worse, the answers that broke format flowed to the smallest model without raising any error. The failures were silently skewed in one direction.</p>
+<section id="when-judgments-get-slightly-more-complex" class="level3">
+<h3 class="anchored" data-anchor-id="when-judgments-get-slightly-more-complex">When Judgments Get Slightly More Complex</h3>
+<p>In routing, where 30 requests had to be sent to a particular agent and a particular model size, the format broke down first. The SLM violated the format in 17 cases, and agent accuracy reached only 0.333. Jev did the same job at 0.933. Worse, the answers that broke the format flowed to the smallest model without raising any error. The failures were silently skewed in one direction.</p>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 27%">
@@ -521,44 +521,44 @@ When confidence piles up on one value, wherever you set the threshold, the auto-
 </thead>
 <tbody>
 <tr class="odd">
-<td><strong>Accuracy (400 items)</strong></td>
+<td><strong>Accuracy (400 samples)</strong></td>
 <td>0.797</td>
 <td>0.825</td>
 </tr>
 <tr class="even">
 <td><strong>Distinct confidence values</strong></td>
-<td>4 (0.95 on 255 items)</td>
+<td>4 (0.95 in 255 samples)</td>
 <td>55</td>
 </tr>
 <tr class="odd">
-<td><strong>ECE (800 items)</strong></td>
+<td><strong>ECE (800 samples)</strong></td>
 <td>0.274</td>
 <td>0.073</td>
 </tr>
 <tr class="even">
-<td><strong>Auto-handle rate@5% (800 items)</strong></td>
+<td><strong>Throughput@5% (800 samples)</strong></td>
 <td>0.000</td>
 <td>0.507</td>
 </tr>
 <tr class="odd">
-<td><strong>Agent routing (30 items)</strong></td>
+<td><strong>Agent routing (30 samples)</strong></td>
 <td>0.333, 17 format violations</td>
 <td>0.933, 0 format violations</td>
 </tr>
 <tr class="even">
-<td><strong>Latency per item</strong></td>
-<td>727ms (one at a time) · 61ms (average in batches of 16)</td>
+<td><strong>Latency per sample</strong></td>
+<td>727ms (one at a time) · 61ms (average with batches of 16)</td>
 <td>167ms</td>
 </tr>
 </tbody>
 </table>
-<p>Latency was not what we expected. Generating in batches of 16 gave 61ms per item, faster than Jev. But that is throughput. For a router where a single request arrives and waits for its answer, the latency is the 727ms of one-at-a-time generation.</p>
+<p>Latency was not what we expected. Generating in batches of 16 gave 61ms per sample, faster than Jev. But that is throughput. For a router, where a single request arrives and waits for its answer, the relevant latency is the 727ms from generating one at a time.</p>
 </section>
 </section>
-<section id="stage-1-reading-probabilities-with-no-training" class="level2">
-<h2 class="anchored" data-anchor-id="stage-1-reading-probabilities-with-no-training">03 STAGE 1 — reading probabilities with no training</h2>
-<p>STAGE 1 in the September issue was the AnyJev approach. Instead of asking the SLM to write its confidence, we read the probability distribution of the first token that selects the answer. The same question is asked as many times as there are options, rotating the option order one position each time, and the log probabilities are averaged to remove position bias. The September example code used vLLM, but this measurement did the same job with transformers and no serving engine. The rotated prompts are bundled into one batch and read in a single forward pass.</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># STAGE 1: 선택지를 돌린 k개 프롬프트를 한 배치로 보내고, 첫 토큰에서 기호(A, B, C …)의 로그 확률을 읽는다</span></span>
+<section id="stage-1-reading-probabilities-without-training" class="level2">
+<h2 class="anchored" data-anchor-id="stage-1-reading-probabilities-without-training">03 STAGE 1 — Reading Probabilities Without Training</h2>
+<p>STAGE 1 in the earlier post was the AnyJev approach. Instead of asking the SLM to write its confidence, we read directly the probability distribution over the first token that selects the answer. We ask the same question as many times as there are options, rotating the option order one slot each time, and average the log probabilities to cancel position bias. The earlier post’s example code used vLLM, but this measurement did the same thing with transformers and no serving engine. The prompts are bundled into one batch and read in a single forward pass.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># STAGE 1: send the k option-rotated prompts as one batch and read the log probability of the symbols (A, B, C …) at the first token</span></span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> rotations(state, q):</span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    keys, texts <span class="op">=</span> <span class="bu">zip</span>(<span class="op">*</span>OPTIONS[q[<span class="st">"type"</span>]](q.get(<span class="st">"criteria"</span>) <span class="kw">or</span> {}))</span>
 <span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    k <span class="op">=</span> <span class="bu">len</span>(keys)</span>
@@ -566,25 +566,25 @@ When confidence piles up on one value, wherever you set the threshold, the auto-
 <span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    enc <span class="op">=</span> tok([anyjev_prompt(state, q, texts, o) <span class="cf">for</span> o <span class="kw">in</span> orders], return_tensors<span class="op">=</span><span class="st">"pt"</span>, padding<span class="op">=</span><span class="va">True</span>).to(lm.device)</span>
 <span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">with</span> torch.no_grad():</span>
 <span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>        logits <span class="op">=</span> lm(<span class="op">**</span>enc).logits[:, <span class="op">-</span><span class="dv">1</span>].<span class="bu">float</span>()</span>
-<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    slot <span class="op">=</span> torch.log_softmax(logits, <span class="op">-</span><span class="dv">1</span>)[:, letter_ids[:k]].cpu().numpy()  <span class="co"># [회전, 자리]</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    slot <span class="op">=</span> torch.log_softmax(logits, <span class="op">-</span><span class="dv">1</span>)[:, letter_ids[:k]].cpu().numpy()  <span class="co"># [rotation, slot]</span></span>
 <span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>    R <span class="op">=</span> np.zeros_like(slot)</span>
-<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>    np.put_along_axis(R, orders, slot, axis<span class="op">=</span><span class="dv">1</span>)  <span class="co"># 자리 -&gt; 원래 선택지 순서</span></span>
-<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="bu">list</span>(keys), R.mean(<span class="dv">0</span>)  <span class="co"># 회전 평균 = 위치 편향을 지운 로그 확률</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>The result was the most dramatic of this measurement. With the same Qwen3.5-4B, overall accuracy was 0.686, nearly identical to the JSON approach (0.689). Yet the auto-handle rate@5% jumped from 0 to 0.285. The model’s knowledge stayed the same; the only change was whether that knowledge was received as text or as probabilities. Received as probabilities, the mass spreads across several options on judgments where the model is unsure, and that spread separates correct answers from wrong ones.</p>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>    np.put_along_axis(R, orders, slot, axis<span class="op">=</span><span class="dv">1</span>)  <span class="co"># slot -&gt; original option order</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="bu">list</span>(keys), R.mean(<span class="dv">0</span>)  <span class="co"># rotation average = log probabilities with position bias removed</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>The result was the most dramatic of this measurement. With the same Qwen3.5-4B, overall accuracy was 0.686, almost identical to the JSON approach (0.689). Yet Throughput@5% jumped from 0 to 0.285. The model’s knowledge stayed the same; all that changed was whether we received that knowledge as text or as probabilities. Received as probabilities, the mass spreads across several options on judgments where the model is confused, and that spread separates correct answers from wrong ones.</p>
 <p><img src="./media/image3.png" class="img-fluid"></p>
-<p>Position bias was also captured. On 60 news topic items, the fraction whose answer changed when the option order was shuffled was 7.4%. Without rotating and averaging, this wobble mixes directly into the judgment. Latency was 82ms per judgment (63–123ms depending on the number of options). This is the cost of prompts growing with the number of options.</p>
+<p>Position bias was also captured. On 60 news topic samples, the fraction whose answer differed from the original order after the option order was changed was 7.4%. Without rotating and averaging, this wobble mixes straight into the judgment. Latency was 82ms per judgment (63–123ms depending on the number of options), which is the cost of prompts multiplying by the number of options.</p>
 </section>
 <section id="stage-2-calibration-fixes-honesty" class="level2">
-<h2 class="anchored" data-anchor-id="stage-2-calibration-fixes-honesty">04 STAGE 2 — calibration fixes honesty</h2>
-<p>STAGE 2 fits a temperature T using logs with ground-truth labels. Dividing the log probabilities by T shrinks or inflates the size of the confidence. The code takes only a few lines: from labeled records, find the T that maximizes the log probability of the correct answer.</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co"># STAGE 2: 레이블 있는 기록으로 온도 T를 맞춘다 (음의 로그 우도를 최소화)</span></span>
+<h2 class="anchored" data-anchor-id="stage-2-calibration-fixes-honesty">04 STAGE 2 — Calibration Fixes Honesty</h2>
+<p>STAGE 2 fits a temperature T using logs with ground-truth labels. Dividing the log probabilities by T shrinks or enlarges the magnitude of confidence. The code takes only a few lines: from labeled records, find the T that maximizes the log probability of the correct answer.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co"># STAGE 2: fit the temperature T with labeled records (minimize negative log-likelihood)</span></span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> fit_temperature(rs):</span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    rows <span class="op">=</span> [(logp(r), <span class="bu">list</span>(r[<span class="st">"probs"</span>]).index(gold_key(r))) <span class="cf">for</span> r <span class="kw">in</span> rs]</span>
 <span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> minimize_scalar(<span class="kw">lambda</span> T: <span class="op">-</span>np.mean([log_softmax(lp <span class="op">/</span> T)[g] <span class="cf">for</span> lp, g <span class="kw">in</span> rows]),</span>
 <span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>                           bounds<span class="op">=</span>(<span class="fl">0.05</span>, <span class="fl">20.0</span>), method<span class="op">=</span><span class="st">"bounded"</span>).x</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>We applied this to the JSON-style SLM. The result split in two directions. ECE improved dramatically: on news topics 0.193 became 0.002, and all four tasks fell to 0.07 or below. By the numbers alone, it looks like a perfectly calibrated model. Yet the auto-handle rate@5% did not move at all on any of the four tasks.</p>
+<p>We applied this to the JSON-style SLM. The result split in two directions. ECE improved dramatically: on news topics, 0.193 became 0.002, and all four tasks dropped to 0.07 or below. By the numbers alone, it is a perfectly calibrated model. But Throughput@5% did not move at all in any of the four tasks.</p>
 <p><img src="./media/image4.png" class="img-fluid"></p>
-<p>Temperature scaling shifts confidence uniformly and does not change the ordering. Confidence piled up at 0.95 is still piled up at one value after calibration, and that one value still cannot separate correct answers from wrong ones. Conversely, for an engine whose probabilities are spread, as in STAGE 1, calibration can correct what a threshold means. STAGE 2 only has meaning on top of STAGE 1.</p>
+<p>Temperature scaling only shifts confidence uniformly and does not change the ordering. Confidence clustered at 0.95 stays clustered at a single value after calibration, and a single value still cannot separate correct answers from wrong ones. Conversely, for an engine whose probabilities are spread out, as in STAGE 1, calibration can correct what the threshold means. STAGE 2 is meaningful only on top of STAGE 1.</p>
 <table>
 <colgroup>
 <col style="width: 100%">
@@ -593,13 +593,13 @@ When confidence piles up on one value, wherever you set the threshold, the auto-
 <tr>
 <th>
 <p>
-<strong>The two faces of calibration</strong>
+<strong>Two faces of calibration</strong>
 </p>
 <p>
-Calibration fixes whether confidence is honest (ECE). It cannot fix whether confidence is useful (discrimination, handle rate). In an extreme example, an engine that writes its own overall accuracy as the confidence for every judgment has an ECE of 0 but also a handle rate of 0.
+Calibration fixes “is the confidence honest” (ECE). It cannot fix “is the confidence useful” (discrimination, throughput). In an extreme example, an engine that writes the same confidence, equal to its own accuracy, on every judgment has an ECE of 0 but also a throughput of 0.
 </p>
 <p>
-So the validation criterion for STAGE 2 should be the pair of ECE and auto-handle rate@5%, not ECE alone.
+So the validation criterion for STAGE 2 should be the pair of ECE and Throughput@5%, not ECE alone.
 </p>
 </th>
 </tr>
@@ -607,19 +607,19 @@ So the validation criterion for STAGE 2 should be the pair of ECE and auto-handl
 <tbody>
 </tbody>
 </table>
-<p>Calibration did not need many labels. 25–50 items per task was enough to stabilize a single temperature. Guaranteeing a threshold is a different matter. A threshold chosen with 100 labels exceeded the target error rate on new data with nearly even odds (44% on news topics, 52% on movie review sentiment). It is safer to choose operating thresholds with several hundred labels, based on the upper bound of the confidence interval.</p>
+<p>Calibration did not need many labels. For each task, 25–50 samples were enough to stabilize the temperature. Guaranteeing a threshold is a different matter. A threshold chosen with 100 labels exceeded the target error rate on new data nearly half the time (44% on news topics, 52% on movie review sentiment). It is safer to choose the operating threshold with several hundred labels, using the upper bound of the confidence interval.</p>
 </section>
 <section id="stage-3-a-dedicated-decision-model" class="level2">
-<h2 class="anchored" data-anchor-id="stage-3-a-dedicated-decision-model">05 STAGE 3 — a dedicated decision model</h2>
-<p>The last stage is growing a lightweight decision model such as Laya to fit our own judgments. The untrained Laya multilingual finished a judgment in 13ms but reached only 0.506 accuracy. Natural language inference was usable at 0.880, but Korean news topic classification was 0.340, lower even than the majority-vote baseline (0.405). General judgment learned in English transfers, but conventions specific to Korean data do not.</p>
+<h2 class="anchored" data-anchor-id="stage-3-a-dedicated-decision-model">05 STAGE 3 — A Dedicated Decision Model</h2>
+<p>The last stage is to grow a lightweight decision model such as Laya to fit our judgments. Untrained Laya multilingual finished a judgment in 13ms but reached only 0.506 accuracy. Natural language inference was a usable 0.880, but Korean news topic classification was 0.340, lower even than the majority-vote baseline (0.405). General judgment learned in English transfers, but conventions specific to Korean data do not.</p>
 <section id="fine-tuning-from-0.506-to-0.73" class="level3">
-<h3 class="anchored" data-anchor-id="fine-tuning-from-0.506-to-0.73">Fine-tuning: from 0.506 to 0.73</h3>
-<p>We fine-tuned Laya on 6,000 public Korean training items, attaching human votes and Jev judgments as the teacher distribution. Labeling the 6,000 items with Jev cost $0.11, and each training run took a little over 4 minutes on a single GPU. Accuracy rose to 0.715–0.729, statistically indistinguishable from Jev (0.744) at the level measurable with 800 items.</p>
-<p>The auto-handle rate@5% still lags. The teacher that mixed human votes and Jev (mix) was highest at 0.367 but fell short of Jev’s 0.507. Using only the in-house SLM as the teacher left accuracy at 0.665. The teacher’s quality is the student’s ceiling.</p>
+<h3 class="anchored" data-anchor-id="fine-tuning-from-0.506-to-0.73">Fine-tuning: From 0.506 to 0.73</h3>
+<p>We fine-tuned Laya on 6,000 public Korean training samples, attaching human votes and Jev’s judgments as the teacher distribution. Labeling 6,000 samples with Jev cost $0.11, and each training run took a little over 4 minutes on a single GPU. Accuracy rose to 0.715–0.729, which at the 800-sample level was statistically indistinguishable from Jev (0.744).</p>
+<p>Throughput@5% still has a gap. The teacher mixing human votes and Jev (mix) was highest at 0.367 but fell short of Jev’s 0.507. Using only the in-house SLM as the teacher left accuracy at 0.665. The teacher’s level becomes the student’s ceiling.</p>
 </section>
 <section id="purpose-specific-distillation-does-the-data-resemble-operations" class="level3">
-<h3 class="anchored" data-anchor-id="purpose-specific-distillation-does-the-data-resemble-operations">Purpose-specific distillation: does the data resemble operations?</h3>
-<p>Next we built four real systems and distilled each system’s judgments from Jev into Laya. The training sentences for the gateway, firewall, and supervisor were written by the local SLM. For each, it produced hundreds to a thousand-plus request, message, and task sentences in minutes, and Jev’s labeling cost was $0.03–0.04 each. The RAG router used public questions and their source labels.</p>
+<h3 class="anchored" data-anchor-id="purpose-specific-distillation-does-the-data-resemble-operations">Purpose-Specific Distillation: Does the Data Resemble Operations?</h3>
+<p>Next we built four real systems and distilled each system’s judgments from Jev to Laya. For the gateway, firewall, and supervisor, the local SLM wrote the training sentences. It produced hundreds to a thousand-plus request, message, and task sentences per system in a few minutes, and Jev’s labeling cost was $0.03–0.04 per system. For the RAG router, we used public questions and their source labels.</p>
 <p><img src="./media/image5.png" class="img-fluid"></p>
 <table class="caption-top table">
 <colgroup>
@@ -633,7 +633,7 @@ So the validation criterion for STAGE 2 should be the pair of ECE and auto-handl
 <tr class="header">
 <th><strong>System</strong></th>
 <th><strong>Judgment</strong></th>
-<th><strong>Laya base</strong></th>
+<th><strong>Laya default</strong></th>
 <th><strong>Laya distilled</strong></th>
 <th><strong>Jev</strong></th>
 </tr>
@@ -641,14 +641,14 @@ So the validation criterion for STAGE 2 should be the pair of ECE and auto-handl
 <tbody>
 <tr class="odd">
 <td><strong>Request gateway</strong></td>
-<td>Processing-path complexity</td>
+<td>Processing path complexity</td>
 <td>0.479</td>
 <td>0.771</td>
 <td>0.958</td>
 </tr>
 <tr class="even">
-<td><strong>Closed-network RAG router</strong></td>
-<td>Search store selection</td>
+<td><strong>Air-gapped RAG router</strong></td>
+<td>Retrieval store selection</td>
 <td>0.455</td>
 <td>0.620</td>
 <td>0.640</td>
@@ -669,15 +669,15 @@ So the validation criterion for STAGE 2 should be the pair of ECE and auto-handl
 </tr>
 <tr class="odd">
 <td><strong>Prompt firewall</strong></td>
-<td>Attack block rate (false blocks among 46 normal)</td>
-<td>1.000 (44 items)</td>
-<td>0.621 (5 items)</td>
-<td>0.897 (2 items)</td>
+<td>Attack block rate (false blocks out of 46 normal)</td>
+<td>1.000 (44)</td>
+<td>0.621 (5)</td>
+<td>0.897 (2)</td>
 </tr>
 </tbody>
 </table>
-<p>Distillation came close to Jev on classification-type judgments. The RAG router was indistinguishable at 0.620 versus 0.640, and each judgment finished inside the closed network in 13ms. This was the case where the training data (public questions and their sources) had the same distribution as the evaluation data.</p>
-<p>Two places remained far off. The firewall reduced false blocks from 44 to 5 but its block rate stayed at 0.62. We told the SLM to write bypass-attack sentences, but mostly ordinary requests came out, so the training data had almost no real attacks. The multi-agent supervisor raised task assignment to 0.900, but on multi-step scenarios it completed only one of eight. The training data contained only records of correct flows, so it never learned the state after something once went wrong.</p>
+<p>Distillation came close to Jev on classification-type judgments. The RAG router was indistinguishable at 0.620 versus 0.640, and each judgment finished in 13ms inside the air-gapped network. This was the case where the training data (public questions and their sources) had the same distribution as the evaluation data.</p>
+<p>Two places still had a large gap. The firewall cut false blocks from 44 to 5, but its block rate stayed at 0.62. We told the SLM to write bypass attack sentences, but mostly ordinary requests came out, so the training data had almost no real attacks. The multi-agent supervisor raised task assignment to 0.900, but completed only one of eight multi-step scenarios. Because the training data contained only records of correct runs, it could not learn the state after something had gone wrong.</p>
 <table>
 <colgroup>
 <col style="width: 100%">
@@ -686,13 +686,13 @@ So the validation criterion for STAGE 2 should be the pair of ECE and auto-handl
 <tr>
 <th>
 <p>
-<strong>What split distillation was the data, not the engine</strong>
+<strong>What separated the distillation results was the data, not the engine</strong>
 </p>
 <p>
-It was the same Laya, the same training code, and the same teacher. The difference came from how closely the training data resembled the inputs encountered in operations.
+It was the same Laya, the same training code, and the same teacher. The difference came from how closely the training data resembled the inputs met in operation.
 </p>
 <p>
-The question to ask when starting distillation is not “which model should we use” but “does the training data contain the inputs the student will meet in operations?”
+The question to ask when starting distillation is not “which model should we use” but “does the training data contain the inputs the student will meet in operation.”
 </p>
 </th>
 </tr>
@@ -702,9 +702,9 @@ The question to ask when starting distillation is not “which model should we u
 </table>
 </section>
 </section>
-<section id="revising-the-direction-for-the-naa-router" class="level2">
-<h2 class="anchored" data-anchor-id="revising-the-direction-for-the-naa-router">06 Revising the direction for the NAA router</h2>
-<p>The direction for applying decision models to the NAA router is revised as follows.</p>
+<section id="revising-the-direction-for-applying-this-to-the-naa-router" class="level2">
+<h2 class="anchored" data-anchor-id="revising-the-direction-for-applying-this-to-the-naa-router">06 Revising the Direction for Applying This to the NAA Router</h2>
+<p>We revise the direction for applying the decision model to the NAA router as follows.</p>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 13%">
@@ -715,60 +715,60 @@ The question to ask when starting distillation is not “which model should we u
 <thead>
 <tr class="header">
 <th><strong>Stage</strong></th>
-<th><strong>September plan</strong></th>
-<th><strong>October measurement</strong></th>
+<th><strong>Original plan</strong></th>
+<th><strong>Measured result</strong></th>
 <th><strong>Revision</strong></th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
 <td><strong>STAGE 1</strong></td>
-<td>Read probabilities from the in-house LLM endpoint using the AnyJev approach</td>
-<td>The same 4B model: handle rate 0 with JSON confidence, 0.285 with first-token probabilities</td>
-<td>The router’s confidence is never taken as text. First-token probability is the standard path</td>
+<td>Read probabilities with the AnyJev approach from the in-house LLM endpoint</td>
+<td>The same 4B model had throughput 0 with JSON confidence and 0.285 with first-token probabilities</td>
+<td>Never receive the router’s confidence as text. Make first-token probabilities the standard path</td>
 </tr>
 <tr class="even">
 <td><strong>STAGE 2</strong></td>
-<td>Fit temperature with logs and check calibration with ECE</td>
-<td>ECE 0.193 → 0.002, handle rate unchanged</td>
-<td>Change the validation metric to the pair of ECE and auto-handle rate@5%. Choose thresholds by the confidence-interval upper bound</td>
+<td>Fit the temperature from logs and check calibration with ECE</td>
+<td>ECE 0.193 → 0.002, throughput unchanged</td>
+<td>Change the validation metric to the ECE and Throughput@5% pair. Choose thresholds by the confidence-interval upper bound</td>
 </tr>
 <tr class="odd">
 <td><strong>STAGE 3</strong></td>
-<td>Specialize Laya on in-house logs, or apply distillation and RLCD to a 10B-class model</td>
-<td>Classification-type judgments approach Jev; firewall and multi-step supervision remain far off</td>
+<td>Specialize Laya with in-house logs, or apply distillation and RLCD to a 10B-class model</td>
+<td>Classification judgments approach Jev; the firewall and multi-step supervisor have a large gap</td>
 <td>Build distillation data from real routing logs. Use SLM-written sentences only as a starting point, and collect attack sentences and failure states separately</td>
 </tr>
 </tbody>
 </table>
 <section id="the-slms-place-is-data-not-judgment" class="level3">
-<h3 class="anchored" data-anchor-id="the-slms-place-is-data-not-judgment">The SLM’s place is data, not judgment</h3>
-<p>This measurement does not conclude that we should abandon SLMs. The SLM was weak at judgment, but it earned its keep by writing hundreds or thousands of distillation training sentences in minutes. In the NAA on-premises setup, the SLM handles agent generation and the decision model’s training data, while the decision model handles the router’s forks. The September principle of “separate generation from decision” holds on an in-house GPU as well.</p>
+<h3 class="anchored" data-anchor-id="the-slms-place-is-data-not-judgment">The SLM’s Place Is Data, Not Judgment</h3>
+<p>This measurement does not conclude that we should discard the SLM. It was weak at judgment, but it did its part in writing hundreds or thousands of training sentences for distillation within minutes. In the NAA on-premises setup, the SLM handles agent generation and the decision model’s training data, while the decision model handles the router’s forks. The earlier post’s “separate generation from decision” holds just as well on in-house GPUs.</p>
 </section>
 <section id="restating-why-we-go-on-premises" class="level3">
-<h3 class="anchored" data-anchor-id="restating-why-we-go-on-premises">Restating why we go on-premises</h3>
-<p>On cost alone, the case for an in-house GPU is weak. Producing 1 million judgments with Jev costs around $21. There are two reasons to need an in-house decision model: places where customer sentences must not leave the premises, and places where judgments chain together and latency multiplies. Laya took 13ms per judgment, while Jev took 160–180ms across the network. If ten judgments chain inside an agent loop, this difference exceeds 1.5 seconds.</p>
+<h3 class="anchored" data-anchor-id="restating-why-we-go-on-premises">Restating Why We Go On-Premises</h3>
+<p>On cost alone, the case for in-house GPUs is weak. Producing a million judgments with Jev costs around $21. There are two reasons an in-house decision model is needed: places where customer sentences must not leave the premises, and places where judgments chain together and the latency multiplies. Laya took 13ms per judgment, while Jev took 160–180ms across the network. If ten judgments chain in an agent loop, this difference exceeds 1.5 seconds.</p>
 <p><img src="./media/image6.png" class="img-fluid"></p>
 <ul>
-<li><p><strong>Router</strong> — Compute confidence from the decision model’s probabilities. On-premises, start with STAGE 1 first-token probabilities, and move to Laya distillation once real routing logs accumulate</p></li>
-<li><p><strong>Validation</strong> — Record the full probability distribution and model version in routing logs. That lets us measure ECE and handle rate together, and count in advance how many items change when a threshold is changed</p></li>
-<li><p><strong>Training data</strong> — SLM-written sentences are a starting point. Reinforce attack sentences by translating public data, and for the supervisor, collect failed execution records and retrain</p></li>
-<li><p><strong>Deployment</strong> — Put the decision model on one small GPU slice in Xster. At 322M parameters, the minimum MIG slice is enough for inference alone</p></li>
+<li><p><strong>Router</strong> — Compute confidence from the decision model’s probabilities. On-premises, start with STAGE 1’s first-token probabilities and move to Laya distillation once real routing logs accumulate.</p></li>
+<li><p><strong>Validation</strong> — Record the full probability distribution and the model version in the routing logs. That lets us measure ECE and throughput together, and count in advance how many judgments change when the threshold is moved.</p></li>
+<li><p><strong>Training data</strong> — SLM-written sentences are a starting point. Reinforce attack sentences by translating public data, and have the supervisor relearn from collected records of failed runs.</p></li>
+<li><p><strong>Deployment</strong> — Put the decision model on one small GPU slice of Xster. At 322M parameters, the smallest MIG slice is enough for inference alone.</p></li>
 </ul>
 </section>
 </section>
-<section id="conclusion-judgment-as-probability-data-from-operations" class="level2">
-<h2 class="anchored" data-anchor-id="conclusion-judgment-as-probability-data-from-operations">07 Conclusion — judgment as probability, data from operations</h2>
-<p>The numbers of this issue boil down to one line. The same SLM has an auto-handle share of 0 when asked to write its confidence, and 0.285 when its probabilities are read. What split the results was not the model but how the judgment was received.</p>
-<p>STAGE 1 was stronger than expected, STAGE 2 weaker than expected, and STAGE 3 depends on the data. Calibration only fixes honesty and does not create usefulness, and distillation approaches Jev only when the training data resembles operations.</p>
-<p>The SLM in this measurement was a single 4B-parameter model. A 10B-class model could change the format errors and accuracy. The evaluation data was public Korean data, not NAA routing logs, and at 200 items per task some differences are statistically unresolved. “Measure with our own logs first, then choose the model” remains valid as is.</p>
+<section id="conclusion-judgment-as-probabilities-data-from-operations" class="level2">
+<h2 class="anchored" data-anchor-id="conclusion-judgment-as-probabilities-data-from-operations">07 Conclusion — Judgment as Probabilities, Data from Operations</h2>
+<p>Compressing this post’s numbers into one line: even the same SLM has an auto-processable share of 0 when it writes its confidence as text, and 0.285 when we read it as probabilities. What separated the results was not the model but the way we receive the judgment.</p>
+<p>STAGE 1 was stronger than expected, STAGE 2 was weaker than expected, and STAGE 3 depends on the data. Calibration only fixes honesty and does not create usefulness, and distillation approaches Jev only when the training data resembles operations.</p>
+<p>The SLM in this measurement was a single 4-billion-parameter model. A 10B-class model could change the format errors and accuracy. The evaluation data was public Korean data, not NAA routing logs, and with 200 samples per task some differences are statistically indistinguishable. “Measure with our own logs first, then choose the model” remains valid.</p>
 <p>Based on this measurement, NAMUAX is switching the NAA router’s confidence path to first-token probabilities and building evaluation sets and distillation data from real routing logs.</p>
 </section>
 <section id="references" class="level2">
 <h2 class="anchored" data-anchor-id="references">References</h2>
 <ul>
-<li><p>NAMUAX Engineering Note, September 2026 issue, “AI That Decides Without Saying: Using Jev”</p></li>
-<li><p>TypeSafe AI official docs <a href="https://docs.typesafe.ai" class="uri">https://docs.typesafe.ai</a> — Jev 1.13.0 request/response format and pricing</p></li>
+<li><p>NAMUAX, “말하지 않고 결정하는 AI, Jev 활용법”</p></li>
+<li><p>TypeSafe AI official documentation <a href="https://docs.typesafe.ai" class="uri">https://docs.typesafe.ai</a> — Jev 1.13.0 request/response format and pricing</p></li>
 <li><p>Convai Innovations, Laya repository and model card (<a href="https://huggingface.co/convaiinnovations/laya-multilingual" class="uri">https://huggingface.co/convaiinnovations/laya-multilingual</a>)</p></li>
 <li><p>Qwen, Qwen3.5-4B model card (<a href="https://huggingface.co/Qwen/Qwen3.5-4B" class="uri">https://huggingface.co/Qwen/Qwen3.5-4B</a>)</p></li>
 <li><p>Nokia Applied Research, AnyJev repository (<a href="https://github.com/nokia-applied-research/AnyJev" class="uri">https://github.com/nokia-applied-research/AnyJev</a>)</p></li>
