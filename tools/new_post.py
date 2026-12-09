@@ -16,14 +16,18 @@
 - categories·description·image: 옵션이 front matter 보다 앞선다
 - md 원고의 로컬 그림은 media/ 로 복사하고 경로를 고친다. 웹 주소 그림은 그대로 둔다
 - 같은 폴더가 이미 있으면 멈춘다. 덮어쓰려면 --force (폴더 안 원고는 index.md·media/ 만 다시 만든다)
+- Word 의 한 칸짜리 표 가운데 고정폭 글꼴(Consolas·D2Coding 등)로 쓴 것은 코드블럭으로 바꾼다.
+  들여쓰기는 Word 원본에서 그대로 가져온다 (pandoc 은 문단 앞 공백을 지운다)
 - --masthead: 뉴스레터 머리말(브랜드 줄·제목·부제·「작성:」 줄)을 title·description 으로 옮기고 본문에서 뺀다
 """
 import argparse
 import datetime as dt
+import html
 import re
 import shutil
 import subprocess
 import sys
+import zipfile
 from pathlib import Path
 
 import yaml
@@ -144,6 +148,69 @@ def take_masthead(body, limit=100):
     return title, desc, "\n\n".join(paras[i:])
 
 
+MONO = re.compile(r"coding|consol|courier|mono|menlo|code", re.I)
+
+
+def docx_code_cells(docx):
+    """Word 의 한 칸짜리 표 중 고정폭 글꼴 상자를 [줄, ...] 목록으로 돌려준다 (앞 공백 그대로)."""
+    xml = zipfile.ZipFile(docx).read("word/document.xml").decode()
+    cells = []
+    for tbl in re.findall(r"<w:tbl>.*?</w:tbl>", xml, re.S):
+        tcs = re.findall(r"<w:tc>.*?</w:tc>", tbl, re.S)
+        if len(tcs) != 1:
+            continue
+        runs = [r for r in re.findall(r"<w:r[ >].*?</w:r>", tcs[0], re.S) if "<w:t" in r]
+        mono = sum(bool(re.search(r'w:rFonts [^>]*w:ascii="[^"]*(?:coding|consol|courier|mono|menlo|code)', r, re.I))
+                   for r in runs)
+        if not runs or mono / len(runs) < 0.6:
+            continue
+        lines = []
+        for para in re.findall(r"<w:p[ >].*?</w:p>", tcs[0], re.S):
+            text = ""
+            for tok in re.findall(r"<w:t[^>]*>[^<]*</w:t>|<w:tab/>|<w:br/>", para):
+                text += "\t" if tok == "<w:tab/>" else "\n" if tok == "<w:br/>" else html.unescape(re.sub(r"<[^>]+>", "", tok))
+            lines.extend(text.split("\n"))
+        cells.append(lines)
+    return cells
+
+
+def guess_lang(lines):
+    body = [l for l in lines if l.strip() and not l.strip().startswith("#")]
+    code = "\n".join(re.sub(r"\s#.*$", "", l) for l in body)
+    if body and body[0].lstrip().startswith(("{", "[")):
+        return "json"
+    if re.search(r"^\s*(from \w[\w.]* import|import \w|def \w|class \w|print\(|return\b|with \w)", code, re.M):
+        return "python"
+    if re.search(r"[가-힣]", code):
+        return "text"
+    if body and all(re.match(r"^\s*[\w.-]+:(\s|$)", l) or l.startswith(" ") for l in body):
+        return "yaml"
+    if re.search(r"^\s*(pip|git|cd|export|mkdir|ln|vllm|hf|claude|kubectl|helm|curl|python|\./|\w+=)", code, re.M):
+        return "bash"
+    return "text"
+
+
+def squash(s):
+    return re.sub(r"\s+", "", s).replace("“", '"').replace("”", '"').replace("‘", "'").replace("’", "'")
+
+
+def code_tables(body, cells):
+    """마크다운 속 한 칸짜리 HTML 표가 Word 의 코드 상자와 같은 글이면 코드블럭으로 바꾼다."""
+    keys = {squash("".join(c)): c for c in cells}
+
+    def fix(m):
+        if m[0].count("<col ") != 1:
+            return m[0]
+        text = "".join(html.unescape(re.sub(r"<[^>]+>", "", p)) for p in re.findall(r"<p>(.*?)</p>", m[0], re.S))
+        lines = keys.get(squash(text))
+        if not lines:
+            return m[0]
+        while lines and not lines[-1].strip():
+            lines = lines[:-1]
+        return f"```{guess_lang(lines)}\n" + "\n".join(l.rstrip() for l in lines) + "\n```"
+    return re.sub(r"<table>.*?</table>", fix, body, flags=re.S)
+
+
 def slugify(name):
     s = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
     return s
@@ -192,6 +259,8 @@ def main():
     if body is None:
         doc_title, body = convert(src, post)
         doc_title and fm.setdefault("title", doc_title)
+        if src.suffix.lower() == ".docx":
+            body = code_tables(body, docx_code_cells(src))
     if src.suffix.lower() != ".docx":
         body = copy_images(body, src.parent, post)
 

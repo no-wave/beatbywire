@@ -41,19 +41,10 @@ LLM은 답변을 통째로 내놓지 않고 한 토큰씩 만든다(자기회귀
 
 토큰 1개당 레이어마다 K·V 한 벌씩 누적된다
 
-<table>
-<colgroup>
-<col style="width: 100%" />
-</colgroup>
-<thead>
-<tr>
-<th><p>KV 캐시 크기 ≈ 토큰 수 × 레이어 수 × 헤드 수 × 헤드 차원</p>
-<p>× 2 (K와 V) × 2바이트 (FP16)</p></th>
-</tr>
-</thead>
-<tbody>
-</tbody>
-</table>
+```text
+KV 캐시 크기 ≈ 토큰 수 × 레이어 수 × 헤드 수 × 헤드 차원
+               × 2 (K와 V) × 2바이트 (FP16)
+```
 
 <table>
 <colgroup>
@@ -133,23 +124,16 @@ vLLM은 GPU 한 장 안의 KV 캐시를 운영체제처럼 관리한다. 핵심�
 
 이론은 복잡해도 사용법은 단순하다. 아래 코드만으로 PagedAttention과 Continuous Batching이 모두 적용된 추론이 동작한다.
 
-<table>
-<colgroup>
-<col style="width: 100%" />
-</colgroup>
-<thead>
-<tr>
-<th><p># pip install vllm</p>
-<p>from vllm import LLM, SamplingParams</p>
-<p>llm = LLM(model="Qwen/Qwen2.5-1.5B-Instruct")</p>
-<p>params = SamplingParams(temperature=0.7, max_tokens=128)</p>
-<p>outputs = llm.generate(["vLLM을 한 문장으로 설명하면?"], params)</p>
-<p>print(outputs[0].outputs[0].text)</p></th>
-</tr>
-</thead>
-<tbody>
-</tbody>
-</table>
+```python
+# pip install vllm
+from vllm import LLM, SamplingParams
+
+llm = LLM(model="Qwen/Qwen2.5-1.5B-Instruct")
+params = SamplingParams(temperature=0.7, max_tokens=128)
+
+outputs = llm.generate(["vLLM을 한 문장으로 설명하면?"], params)
+print(outputs[0].outputs[0].text)
+```
 
 운영 환경에서는 **vllm serve \<모델명\>** 한 줄로 OpenAI 호환 API 서버를 띄운다. 클라이언트 코드를 바꾸지 않고도 기존 애플리케이션을 사내 추론 엔진으로 옮길 수 있다는 뜻이며, 이것이 Private AI 전환의 실무적 진입점이 된다.
 
@@ -195,65 +179,41 @@ llm-d는 Prefill 전담 GPU 풀과 Decode 전담 GPU 풀을 물리적으로 분�
 
 llm-d는 파이썬 라이브러리가 아니라 쿠버네티스 배포물이다. Helm 차트로 설치하고, 풀 구성을 선언한 뒤, API로 호출하는 흐름이다.
 
-<table>
-<colgroup>
-<col style="width: 100%" />
-</colgroup>
-<thead>
-<tr>
-<th><p># ① 설치 — GPU 노드가 있는 Kubernetes 클러스터에 배포한다</p>
-<p>git clone https://github.com/llm-d/llm-d-infra.git</p>
-<p>cd llm-d-infra/quickstart</p>
-<p>./llmd-infra-installer.sh --namespace llm-d</p></th>
-</tr>
-</thead>
-<tbody>
-</tbody>
-</table>
+```bash
+# ① 설치 — GPU 노드가 있는 Kubernetes 클러스터에 배포한다
+git clone https://github.com/llm-d/llm-d-infra.git
+cd llm-d-infra/quickstart
+./llmd-infra-installer.sh --namespace llm-d
+```
 
-<table>
-<colgroup>
-<col style="width: 100%" />
-</colgroup>
-<thead>
-<tr>
-<th><p># ② 설정 — Prefill/Decode 풀 구성을 선언한다 (values.yaml 개념 예시)</p>
-<p>modelArtifacts:</p>
-<p>uri: "hf://Qwen/Qwen2.5-7B-Instruct"</p>
-<p>prefill: # 프롬프트 읽기 전담 풀</p>
-<p>replicas: 2</p>
-<p>decode: # 토큰 생성 전담 풀</p>
-<p>replicas: 4</p>
-<p>routing:</p>
-<p>kvCacheAware: true # 캐시 인지 라우팅 활성화</p></th>
-</tr>
-</thead>
-<tbody>
-</tbody>
-</table>
+```yaml
+# ② 설정 — Prefill/Decode 풀 구성을 선언한다 (values.yaml 개념 예시)
+modelArtifacts:
+  uri: "hf://Qwen/Qwen2.5-7B-Instruct"
 
-<table>
-<colgroup>
-<col style="width: 100%" />
-</colgroup>
-<thead>
-<tr>
-<th><p># ③ 호출 — 클라이언트 코드는 vLLM 단독 구성일 때와 동일하다</p>
-<p>from openai import OpenAI</p>
-<p>client = OpenAI(</p>
-<p>base_url="http://&lt;게이트웨이 주소&gt;/v1",</p>
-<p>api_key="not-needed",</p>
-<p>)</p>
-<p>resp = client.chat.completions.create(</p>
-<p>model="Qwen/Qwen2.5-7B-Instruct",</p>
-<p>messages=[{"role": "user", "content": "llm-d를 한 문장으로 설명하면?"}],</p>
-<p>)</p>
-<p>print(resp.choices[0].message.content)</p></th>
-</tr>
-</thead>
-<tbody>
-</tbody>
-</table>
+prefill:                 # 프롬프트 읽기 전담 풀
+  replicas: 2
+decode:                  # 토큰 생성 전담 풀
+  replicas: 4
+
+routing:
+  kvCacheAware: true     # 캐시 인지 라우팅 활성화
+```
+
+```python
+# ③ 호출 — 클라이언트 코드는 vLLM 단독 구성일 때와 동일하다
+from openai import OpenAI
+
+client = OpenAI(
+    base_url="http://<게이트웨이 주소>/v1",
+    api_key="not-needed",
+)
+resp = client.chat.completions.create(
+    model="Qwen/Qwen2.5-7B-Instruct",
+    messages=[{"role": "user", "content": "llm-d를 한 문장으로 설명하면?"}],
+)
+print(resp.choices[0].message.content)
+```
 
 주목할 점은 세 번째 코드다. 뒤에서 서버가 1대로 돌든 100대로 돌든 **클라이언트 코드는 바뀌지 않는다**. 분산의 복잡성은 게이트웨이 뒤편에 봉인되고, 애플리케이션 팀은 표준 API만 바라보면 된다.
 

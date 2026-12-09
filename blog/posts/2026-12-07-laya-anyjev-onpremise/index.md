@@ -89,29 +89,20 @@ AI부문은 사내 GPU에 40억 파라미터급 소형 언어 모델(SLM)과 오
 
 9월호의 STAGE 1은 AnyJev 방식이었다. SLM에게 확신을 적게 하지 않고, 답을 고르는 첫 토큰의 확률 분포를 직접 읽는다. 선택지 순서를 한 칸씩 돌려 가며 같은 질문을 선택지 수만큼 묻고, 로그 확률을 평균해 위치 편향을 지운다. 9월호의 예시 코드는 vLLM이었지만 이번 실측은 서빙 엔진 없이 transformers로 같은 일을 했다. 돌린 프롬프트를 한 배치로 묶어 forward 한 번에 읽는다.
 
-<table>
-<colgroup>
-<col style="width: 100%" />
-</colgroup>
-<thead>
-<tr>
-<th><p># STAGE 1: 선택지를 돌린 k개 프롬프트를 한 배치로 보내고, 첫 토큰에서 기호(A, B, C …)의 로그 확률을 읽는다</p>
-<p><strong>def</strong> rotations(state, q):</p>
-<p>keys, texts = zip(*OPTIONS[q["type"]](q.get("criteria") or {}))</p>
-<p>k = len(keys)</p>
-<p>orders = np.array([[(i + s) % k <strong>for</strong> i <strong>in</strong> range(k)] <strong>for</strong> s <strong>in</strong> range(k)])</p>
-<p>enc = tok([anyjev_prompt(state, q, texts, o) <strong>for</strong> o <strong>in</strong> orders], return_tensors="pt", padding=True).to(lm.device)</p>
-<p><strong>with</strong> torch.no_grad():</p>
-<p>logits = lm(**enc).logits[:, -1].float()</p>
-<p>slot = torch.log_softmax(logits, -1)[:, letter_ids[:k]].cpu().numpy() # [회전, 자리]</p>
-<p>R = np.zeros_like(slot)</p>
-<p>np.put_along_axis(R, orders, slot, axis=1) # 자리 -&gt; 원래 선택지 순서</p>
-<p><strong>return</strong> list(keys), R.mean(0) # 회전 평균 = 위치 편향을 지운 로그 확률</p></th>
-</tr>
-</thead>
-<tbody>
-</tbody>
-</table>
+```python
+# STAGE 1: 선택지를 돌린 k개 프롬프트를 한 배치로 보내고, 첫 토큰에서 기호(A, B, C …)의 로그 확률을 읽는다
+def rotations(state, q):
+    keys, texts = zip(*OPTIONS[q["type"]](q.get("criteria") or {}))
+    k = len(keys)
+    orders = np.array([[(i + s) % k for i in range(k)] for s in range(k)])
+    enc = tok([anyjev_prompt(state, q, texts, o) for o in orders], return_tensors="pt", padding=True).to(lm.device)
+    with torch.no_grad():
+        logits = lm(**enc).logits[:, -1].float()
+    slot = torch.log_softmax(logits, -1)[:, letter_ids[:k]].cpu().numpy()  # [회전, 자리]
+    R = np.zeros_like(slot)
+    np.put_along_axis(R, orders, slot, axis=1)  # 자리 -> 원래 선택지 순서
+    return list(keys), R.mean(0)  # 회전 평균 = 위치 편향을 지운 로그 확률
+```
 
 결과는 이번 실측에서 가장 극적이었다. 같은 Qwen3.5-4B인데 전체 정확도는 0.686으로 JSON 방식(0.689)과 거의 같았다. 그런데 처리율@5%는 0에서 0.285로 뛰었다. 모델의 지식은 그대로이고, 그 지식을 글로 받느냐 확률로 받느냐만 바뀌었다. 확률로 받으면 모델이 헷갈리는 판단에서 확률이 여러 선택지로 퍼지고, 그 퍼짐이 맞는 답과 틀린 답을 가른다.
 
@@ -123,22 +114,13 @@ AI부문은 사내 GPU에 40억 파라미터급 소형 언어 모델(SLM)과 오
 
 STAGE 2는 정답 레이블이 붙은 로그로 온도 T를 맞추는 단계다. 로그 확률을 T로 나눠 확신의 크기를 줄이거나 키운다. 코드는 몇 줄이면 된다. 레이블이 붙은 기록에서 정답의 로그 확률이 가장 커지는 T를 찾는다.
 
-<table>
-<colgroup>
-<col style="width: 100%" />
-</colgroup>
-<thead>
-<tr>
-<th><p># STAGE 2: 레이블 있는 기록으로 온도 T를 맞춘다 (음의 로그 우도를 최소화)</p>
-<p><strong>def</strong> fit_temperature(rs):</p>
-<p>rows = [(logp(r), list(r["probs"]).index(gold_key(r))) <strong>for</strong> r <strong>in</strong> rs]</p>
-<p><strong>return</strong> minimize_scalar(<strong>lambda</strong> T: -np.mean([log_softmax(lp / T)[g] <strong>for</strong> lp, g <strong>in</strong> rows]),</p>
-<p>bounds=(0.05, 20.0), method="bounded").x</p></th>
-</tr>
-</thead>
-<tbody>
-</tbody>
-</table>
+```python
+# STAGE 2: 레이블 있는 기록으로 온도 T를 맞춘다 (음의 로그 우도를 최소화)
+def fit_temperature(rs):
+    rows = [(logp(r), list(r["probs"]).index(gold_key(r))) for r in rs]
+    return minimize_scalar(lambda T: -np.mean([log_softmax(lp / T)[g] for lp, g in rows]),
+                           bounds=(0.05, 20.0), method="bounded").x
+```
 
 JSON 방식 SLM에 이것을 걸어 봤다. 결과는 두 갈래로 갈렸다. ECE는 극적으로 좋아졌다. 뉴스 분야에서 0.193이 0.002가 됐고, 네 과제 모두 0.07 이하로 내려갔다. 숫자만 보면 완벽하게 보정된 모델이다. 그런데 처리율@5%는 네 과제 모두 한 자리도 움직이지 않았다.
 

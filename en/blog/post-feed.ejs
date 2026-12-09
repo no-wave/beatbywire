@@ -19,7 +19,7 @@ const thumb = (it, i) => it.image
     <div class="pf-side-h">Topics</div>
     <ul class="pf-cats">
     <% for (const c of Object.keys(cats).sort()) { %>
-      <li><a href="#category=<%= encodeURIComponent(c) %>" data-cat="<%= c %>"><%= c %> <small><%= cats[c] %></small></a></li>
+      <li><a href="#category=<%= encodeURIComponent(c) %>" data-cat="<%= c %>">#<%= c %> <small><%= cats[c] %></small></a></li>
     <% } %>
     </ul>
   </div>

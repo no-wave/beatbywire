@@ -5,19 +5,19 @@ date: 2026-12-10
 categories: [causal-inference, hvme, llm]
 ---
 
-Hvme(흄)라는 이름은 18세기 스코틀랜드 철학자 데이비드 흄(David Hume, 1711--1776)에게서 따왔습니다. U 대신 V를 쓴 것은 옛 로마 비문이 U를 V로 새기던 표기(HVME)를 본뜬 것입니다. 흄의 이름을 그대로 가져오면서도 이미 같은 이름을 쓰는 여러 제품과 겹치지 않게 하려는 뜻도 있습니다.
+Hvme(흄)라는 이름은 18세기 스코틀랜드 철학자 데이비드 흄(David Hume, 1711--1776)에게서 따왔다. U 대신 V를 쓴 것은 옛 로마 비문이 U를 V로 새기던 표기(HVME)를 본뜬 것이다. 흄의 이름을 그대로 가져오면서도 이미 같은 이름을 쓰는 여러 제품과 겹치지 않게 하려는 뜻도 있다.
 
-철학자 데이비드 흄은 인과(因果)를 처음으로 철저하게 의심한 사람입니다. 『인간 본성론』(1739)과 『인간 지성에 관한 탐구』(1748)에서 그는 이렇게 물었습니다. 공 하나가 다른 공을 치면 두 번째 공이 움직입니다. 그런데 우리가 실제로 보는 것은 \"앞의 일 다음에 뒤의 일이 늘 따라온다\"는 사실뿐입니다. 앞의 일이 뒤의 일을 일으키는 힘 자체는 어디에서도 보이지 않습니다. 흄은 우리가 인과라고 부르는 것이 사실은 반복해서 함께 일어나는 것을 보고 생긴 마음의 습관이라고 보았습니다. 이것이 오늘날까지 이어지는 \'인과의 문제\'와 \'귀납의 문제\'의 출발점입니다. 흄은 같은 책에서 인과를 이렇게도 정의했습니다. \"앞의 대상이 없었다면 뒤의 대상도 결코 존재하지 않았을 것이다.\" \'그랬다면 어땠을까\'를 묻는 이 반사실적 정의는 200여 년 뒤 데이비드 루이스와 주디아 펄로 이어졌습니다. 펄이 정리한 인과의 사다리는 관찰(연관), 개입, 반사실의 세 단으로 되어 있습니다. hvme는 이 사다리의 세 단을 모두 다루며, 그 맨 위 단이 바로 흄이 던진 질문입니다.
+철학자 데이비드 흄은 인과(因果)를 처음으로 철저하게 의심한 사람이다. 『인간 본성론』(1739)과 『인간 지성에 관한 탐구』(1748)에서 그는 이렇게 물었다. 공 하나가 다른 공을 치면 두 번째 공이 움직인다. 그런데 우리가 실제로 보는 것은 \"앞의 일 다음에 뒤의 일이 늘 따라온다\"는 사실뿐이다. 앞의 일이 뒤의 일을 일으키는 힘 자체는 어디에서도 보이지 않는다. 흄은 우리가 인과라고 부르는 것이 사실은 반복해서 함께 일어나는 것을 보고 생긴 마음의 습관이라고 보았다. 이것이 오늘날까지 이어지는 \'인과의 문제\'와 \'귀납의 문제\'의 출발점이다. 흄은 같은 책에서 인과를 이렇게도 정의했다. \"앞의 대상이 없었다면 뒤의 대상도 결코 존재하지 않았을 것이다.\" \'그랬다면 어땠을까\'를 묻는 이 반사실적 정의는 200여 년 뒤 데이비드 루이스와 주디아 펄로 이어졌다. 펄이 정리한 인과의 사다리는 관찰(연관), 개입, 반사실의 세 단으로 되어 있다. hvme는 이 사다리의 세 단을 모두 다루며, 그 맨 위 단이 바로 흄이 던진 질문이다.
 
 ##### 왜 지금 LLM에 hvme이 필요한가
 
-흄의 의심은 오늘날의 대규모 언어 모델(LLM)에 놀랄 만큼 잘 들어맞습니다. LLM은 엄청난 양의 글에서 어떤 말 뒤에 어떤 말이 자주 따라오는지를 배웁니다. 흄의 말로 하면 \'늘 함께 나타나는 것\'을 익힌 습관의 기계입니다. 그래서 \"쿠폰을 받은 고객이 더 많이 샀다\"는 문장은 매끄럽게 이어 쓰지만, 쿠폰이 정말 구매를 늘렸는지는 따로 따져 보지 못합니다. 원래 구매가 많은 우수 고객에게 쿠폰이 먼저 갔을 수도 있습니다. 이렇게 상관을 인과로 착각하는 일은 사람에게도 흔하지만, 확신에 찬 문장으로 답하는 LLM에서는 더 알아차리기 어렵습니다.
+흄의 의심은 오늘날의 대규모 언어 모델(LLM)에 놀랄 만큼 잘 들어맞는다. LLM은 엄청난 양의 글에서 어떤 말 뒤에 어떤 말이 자주 따라오는지를 배운다. 흄의 말로 하면 \'늘 함께 나타나는 것\'을 익힌 습관의 기계다. 그래서 \"쿠폰을 받은 고객이 더 많이 샀다\"는 문장은 매끄럽게 이어 쓰지만, 쿠폰이 정말 구매를 늘렸는지는 따로 따져 보지 못한다. 원래 구매가 많은 우수 고객에게 쿠폰이 먼저 갔을 수도 있다. 이렇게 상관을 인과로 착각하는 일은 사람에게도 흔하지만, 확신에 찬 문장으로 답하는 LLM에서는 더 알아차리기 어렵다.
 
-실제로 인과 추론 평가에서 범용 LLM은 그럴듯한 답을 내지만 정답률은 낮습니다. 저희가 기반으로 삼은 9B 모델은 CaLM-lite에서 51.0%를 얻었습니다. 문제를 말로만 풀면 개입의 효과를 계산할 때 어떤 변수를 통제해야 하는지, 반사실 질문에서 무엇을 고정해야 하는지를 놓치기 쉽습니다. 이런 문제는 모델 크기를 키우거나 글을 더 읽힌다고 저절로 풀리지 않습니다. 흄이 말했듯, 아무리 많이 관찰해도 관찰만으로는 인과가 나오지 않기 때문입니다.
+실제로 인과 추론 평가에서 범용 LLM은 그럴듯한 답을 내지만 정답률은 낮다. 우리가 기반으로 삼은 9B 모델은 CaLM-lite에서 51.0%를 얻었다. 문제를 말로만 풀면 개입의 효과를 계산할 때 어떤 변수를 통제해야 하는지, 반사실 질문에서 무엇을 고정해야 하는지를 놓치기 쉽다. 이런 문제는 모델 크기를 키우거나 글을 더 읽힌다고 저절로 풀리지 않는다. 흄이 말했듯, 아무리 많이 관찰해도 관찰만으로는 인과가 나오지 않기 때문이다.
 
-hvme는 이 한계를 정면으로 받아들이는 데서 출발합니다. 인과를 글의 습관에서 끌어내려 하지 않습니다. 대신 인과 가정을 그래프로 드러내 적고, 계산은 규칙이 분명한 인과 엔진에 맡깁니다. 언어 모델은 질문을 읽고 어떤 변수가 무엇에 영향을 주는지 정리합니다. 개입 효과와 반사실 같은 값은 엔진이 식별 조건을 확인한 뒤 계산합니다. 언어 모델은 그 결과를 사람이 읽을 수 있는 말로 옮깁니다. 계산을 맡은 덕분에 4B 모델도 기반 9B 모델보다 높은 점수를 냅니다.
+hvme는 이 한계를 정면으로 받아들이는 데서 출발한다. 인과를 글의 습관에서 끌어내려 하지 않는다. 대신 인과 가정을 그래프로 드러내 적고, 계산은 규칙이 분명한 인과 엔진에 맡긴다. 언어 모델은 질문을 읽고 어떤 변수가 무엇에 영향을 주는지 정리한다. 개입 효과와 반사실 같은 값은 엔진이 식별 조건을 확인한 뒤 계산한다. 언어 모델은 그 결과를 사람이 읽을 수 있는 말로 옮긴다. 계산을 맡은 덕분에 4B 모델도 기반 9B 모델보다 높은 점수를 낸다.
 
-hvme가 흄의 의심을 \'해결\'하는 것은 아닙니다. 어떤 그래프가 옳은지는 여전히 데이터와 현장 지식으로 판단해야 합니다. 다만 hvme는 무엇을 가정했고, 그 가정 아래에서 무엇이 계산되는지를 숨기지 않고 드러냅니다. 가정이 틀렸다면 어디가 틀렸는지 짚을 수 있고, 답이 틀렸다면 어느 단계에서 틀렸는지 되짚을 수 있습니다. 흄이 남긴 의심을 감추지 않고 검증할 수 있는 형태로 바꾸는 것, 그것이 이 이름에 담은 뜻입니다.
+hvme가 흄의 의심을 \'해결\'하는 것은 아니다. 어떤 그래프가 옳은지는 여전히 데이터와 현장 지식으로 판단해야 한다. 다만 hvme는 무엇을 가정했고, 그 가정 아래에서 무엇이 계산되는지를 숨기지 않고 드러낸다. 가정이 틀렸다면 어디가 틀렸는지 짚을 수 있고, 답이 틀렸다면 어느 단계에서 틀렸는지 되짚을 수 있다. 흄이 남긴 의심을 감추지 않고 검증할 수 있는 형태로 바꾸는 것, 그것이 이 이름에 담은 뜻이다.
 
 <table>
 <colgroup>
@@ -177,166 +177,88 @@ Hvme의 소스코드는 Github에, Python 라이브러리는 PyPI에, 모델은 
 
 PyPI에서 설치한다. 파이썬 3.10 이상이 필요하다. 기본 설치에는 그래프와 엔진, 검증, 문항 생성기(Gym)가 들어 있고 CPU만으로 돌아간다. 나머지는 쓰임에 맞춰 골라 설치한다.
 
-<table>
-<colgroup>
-<col style="width: 100%" />
-</colgroup>
-<thead>
-<tr>
-<th><p>pip install hvme # 기본: 그래프, 엔진, 검증 (CPU)</p>
-<p>pip install "hvme[mcp]" # MCP 서버</p>
-<p>pip install "hvme[hf]" # 로컬 Hugging Face 모델</p>
-<p>pip install "hvme[vllm]" # vLLM 등 OpenAI 호환 서버 연결</p></th>
-</tr>
-</thead>
-<tbody>
-</tbody>
-</table>
+```bash
+pip install hvme            # 기본: 그래프, 엔진, 검증 (CPU)
+pip install "hvme[mcp]"     # MCP 서버
+pip install "hvme[hf]"      # 로컬 Hugging Face 모델
+pip install "hvme[vllm]"    # vLLM 등 OpenAI 호환 서버 연결
+```
 
 ### STEP 2. GPU 없이 엔진 써 보기
 
 예제와 스킬은 저장소에 들어 있으므로 저장소를 내려받는다. 예제는 마케팅 시나리오의 데이터를 만들고 인과 그래프를 검증한 뒤, 광고비가 매출에 주는 효과를 계산한다. 언어 모델 없이 엔진만으로 돌아가므로 노트북에서도 실행된다.
 
-<table>
-<colgroup>
-<col style="width: 100%" />
-</colgroup>
-<thead>
-<tr>
-<th><p>git clone https://github.com/namuax/hvme &amp;&amp; cd hvme</p>
-<p>HVME_HOME=./hvme_work python examples/01_quickstart.py</p></th>
-</tr>
-</thead>
-<tbody>
-</tbody>
-</table>
+```bash
+git clone https://github.com/namuax/hvme && cd hvme
+HVME_HOME=./hvme_work python examples/01_quickstart.py
+```
 
 저장소에 실린 실행 결과는 다음과 같다. 효과의 크기와 신뢰구간, 식별 전략이 함께 나온다.
 
-<table>
-<colgroup>
-<col style="width: 100%" />
-</colgroup>
-<thead>
-<tr>
-<th><p>strategy: backdoor</p>
-<p>answer: 광고비를 1로 바꾸면 매출=1일 확률이 +0.211 (95% 구간 +0.185 ~ +0.241)만큼</p>
-<p>달라진다. 즉 광고비는 매출을 높인다.</p></th>
-</tr>
-</thead>
-<tbody>
-</tbody>
-</table>
+```text
+strategy: backdoor
+answer:   광고비를 1로 바꾸면 매출=1일 확률이 +0.211 (95% 구간 +0.185 ~ +0.241)만큼
+          달라진다. 즉 광고비는 매출을 높인다.
+```
 
 파이썬에서는 단계별로 부를 수도 있다. 그래프가 데이터와 맞는지 확인하고, 효과를 식별·추정한 뒤, 질문에 답을 받는다. marketing은 앞에서 만든 그래프 이름이고 data.csv 자리에는 분석할 표의 경로를 넣는다.
 
-<table>
-<colgroup>
-<col style="width: 100%" />
-</colgroup>
-<thead>
-<tr>
-<th><p><strong>from</strong> hvme <strong>import</strong> api</p>
-<p>api.validate_run("marketing", "data.csv") # 그래프 검증</p>
-<p>api.engine_identify("marketing", "ad_spend", "sales", "data.csv") # 식별 전략</p>
-<p>api.engine_estimate("marketing", "data.csv", "ad_spend", "sales") # 효과와 신뢰구간</p>
-<p>api.engine_counterfactual("marketing", "data.csv", "ad_spend", "sales",</p>
-<p>"nie", ["web_traffic"]) # 매개 효과</p>
-<p>api.ask("광고비를 늘리면 매출이 오르는가?", "marketing", "data.csv")</p></th>
-</tr>
-</thead>
-<tbody>
-</tbody>
-</table>
+```python
+from hvme import api
+
+api.validate_run("marketing", "data.csv")                          # 그래프 검증
+api.engine_identify("marketing", "ad_spend", "sales", "data.csv")  # 식별 전략
+api.engine_estimate("marketing", "data.csv", "ad_spend", "sales")  # 효과와 신뢰구간
+api.engine_counterfactual("marketing", "data.csv", "ad_spend", "sales",
+                          "nie", ["web_traffic"])                  # 매개 효과
+api.ask("광고비를 늘리면 매출이 오르는가?", "marketing", "data.csv")
+```
 
 ### STEP 3. 모델 연결하기
 
 글로 된 질문을 다루려면 언어 모델이 필요하다. GPU 서버에서 vLLM으로 hvme LM 9B를 띄우고, hvme가 그 서버를 쓰도록 환경 변수를 지정한다. 9B 모델은 GPU 한 장(메모리 40GB 이상 권장)으로 서빙할 수 있다.
 
-<table>
-<colgroup>
-<col style="width: 100%" />
-</colgroup>
-<thead>
-<tr>
-<th><p>pip install vllm "hvme[vllm]"</p>
-<p>vllm serve namuax/hvme-lm-9b --served-model-name hvme-lm --port 8011</p>
-<p><strong>export</strong> HVME_LM_URL=http://127.0.0.1:8011/v1</p>
-<p><strong>export</strong> HVME_LM_NAME=hvme-lm</p>
-<p><strong>export</strong> HVME_LM=namuax/hvme-lm-9b # 토크나이저를 읽는 데 쓴다</p></th>
-</tr>
-</thead>
-<tbody>
-</tbody>
-</table>
+```bash
+pip install vllm "hvme[vllm]"
+vllm serve namuax/hvme-lm-9b --served-model-name hvme-lm --port 8011
+
+export HVME_LM_URL=http://127.0.0.1:8011/v1
+export HVME_LM_NAME=hvme-lm
+export HVME_LM=namuax/hvme-lm-9b    # 토크나이저를 읽는 데 쓴다
+```
 
 판정 모델과 라우터는 처음 쓸 때 Hugging Face에서 자동으로 내려받는다. 다른 저장소나 로컬 폴더의 모델을 쓰려면 HVME_FAST, HVME_ROUTER에 그 이름이나 경로를 지정한다. 모델을 직접 돌리므로 GPU를 권장한다.
 
-<table>
-<colgroup>
-<col style="width: 100%" />
-</colgroup>
-<thead>
-<tr>
-<th><p>pip install "hvme[hf]"</p>
-<p># 내려받은 폴더를 쓰고 싶을 때만</p>
-<p>hf download namuax/hvme-fast-4b --local-dir models/hvme-fast-4b</p>
-<p><strong>export</strong> HVME_FAST=models/hvme-fast-4b</p></th>
-</tr>
-</thead>
-<tbody>
-</tbody>
-</table>
+```bash
+pip install "hvme[hf]"
+
+# 내려받은 폴더를 쓰고 싶을 때만
+hf download namuax/hvme-fast-4b --local-dir models/hvme-fast-4b
+export HVME_FAST=models/hvme-fast-4b
+```
 
 ### STEP 4. 에이전트에 붙이기
 
 Claude Code 같은 에이전트에서는 MCP 서버와 hvme 스킬 아홉 개를 등록하면 된다. 스킬은 "가정을 밝히고, 그래프를 확인하고, 도구를 부르고, 결과를 해석하고, 한계를 알린다"는 같은 순서를 따르도록 에이전트를 이끈다. 스킬은 내려받은 저장소에서 연결한다.
 
-<table>
-<colgroup>
-<col style="width: 100%" />
-</colgroup>
-<thead>
-<tr>
-<th><p>mkdir -p ~/.claude/skills</p>
-<p>ln -s "$PWD"/skills/hvme-* ~/.claude/skills/</p></th>
-</tr>
-</thead>
-<tbody>
-</tbody>
-</table>
+```bash
+mkdir -p ~/.claude/skills
+ln -s "$PWD"/skills/hvme-* ~/.claude/skills/
+```
 
 이어서 MCP 서버를 등록한다. 서버는 도구 17개를 제공한다. 서버 이름은 스킬 본문과 맞도록 반드시 hvme로 둔다.
 
-<table>
-<colgroup>
-<col style="width: 100%" />
-</colgroup>
-<thead>
-<tr>
-<th><p>pip install "hvme[mcp]"</p>
-<p>claude mcp add hvme -e HVME_HOME=$PWD/hvme_work -- hvme-mcp</p></th>
-</tr>
-</thead>
-<tbody>
-</tbody>
-</table>
+```bash
+pip install "hvme[mcp]"
+claude mcp add hvme -e HVME_HOME=$PWD/hvme_work -- hvme-mcp
+```
 
 JSON으로 서버 목록을 읽는 다른 클라이언트에는 아래처럼 적는다. 문서를 읽어 그래프를 만들거나 자유로운 질문을 LLM으로 분석하려면 env에 HVME_LLM도 지정한다.
 
-<table>
-<colgroup>
-<col style="width: 100%" />
-</colgroup>
-<thead>
-<tr>
-<th><p>{"mcpServers": {"hvme": {"command": "hvme-mcp",</p>
-<p>"env": {"HVME_HOME": "&lt;작업 폴더 경로&gt;"}}}}</p></th>
-</tr>
-</thead>
-<tbody>
-</tbody>
-</table>
+```json
+{"mcpServers": {"hvme": {"command": "hvme-mcp",
+                         "env": {"HVME_HOME": "<작업 폴더 경로>"}}}}
+```
 
 등록을 마치면 에이전트에게 "쿠폰이 매출을 올렸는지 data.csv로 확인해 줘"처럼 평소 말로 물으면 된다. 에이전트가 알맞은 스킬을 골라 hvme 도구를 차례로 부른다.
 
