@@ -59,7 +59,18 @@ sources/robot-notes/               단권 책: <slug>
 
 ## 블로그 글 추가
 
-`blog/posts/YYYY-MM-DD-제목/index.md` 를 만들고 front matter 에 `title`, `date`, `categories` 를 적는다.
+글 하나 = 폴더 하나(`blog/posts/YYYY-MM-DD-slug/index.md` + `media/`)다. 원고는 `sources/blog/` 에 두고 가져온다.
+
+```bash
+python tools/new_post.py sources/blog/friction-test.docx --categories sim2real,mujoco \
+    --description "마찰 한계의 20% 힘만 줘도 물체가 기어간다"
+```
+
+- 원고: Word(.docx), 마크다운(.md), HTML(.html). 권장 순서는 md → docx → html 이다 (html 은 인라인 스타일이 따라온다).
+- 제목은 `--title` → 원고 front matter → Word 「제목」 스타일·HTML `<title>` → 원고 첫 제목 → 파일 이름 순으로 정한다. 첫 제목을 쓰면 본문에서 빼고, 본문 제목은 `##` 부터 시작하게 맞춘다.
+- 날짜는 `--date`(기본 오늘), 폴더 이름은 `--slug`(기본 파일 이름의 영문·숫자)로 바꾼다. 한글 파일 이름이면 `--slug` 를 준다.
+- 그림은 `media/` 로 옮긴다. 목록 카드 그림은 `--image` 로 준다.
+- front matter: `title`, `description`(목록 카드 요약), `date`, `categories`(첫 값이 카드 배지·주제 필터), `image`(선택).
 
 ## 노트북 규칙
 

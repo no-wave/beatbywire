@@ -20,6 +20,7 @@ assets/                light.scss · dark.scss(색), common.scss(레이아웃), 
 en/                    영어판 (en/_quarto.yml 과 en/blog/*.ejs 만 사람이 관리, 나머지는 번역 결과)
 tools/import_book.py   원고(docx/장별 html·md)와 노트북을 books/<slug>/ 로 가져온다
 tools/books.py         books/_books.yml 로 Book 메뉴(한·영)와 books/index.qmd 를 만든다
+tools/new_post.py      Word·md·html 원고를 blog/posts/<날짜>-<slug>/ 글로 가져온다 (원고는 sources/blog/)
 tools/translate.py     en/_translate.txt 의 원본 중 바뀐 것만 영어로 번역
 sources/               원고 원본(docx 등). 시리즈는 sources/<시리즈>/<NN>-<slug>/, 단권은 sources/<slug>/. git 에 올리지 않는다
 ```
