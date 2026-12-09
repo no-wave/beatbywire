@@ -4,20 +4,21 @@ toc: false
 sidebar: false
 ---
 
-## About This Site
+## About this site
 
-This site publishes technical books on Physical AI and data science on the web, and keeps a blog of notes from the writing process.
+This site publishes technical books on Physical AI and data science online, and hosts a blog that records what comes up during the writing process.
 
 - **Book**: Each book can be read chapter by chapter. Theory chapters are paired with hands-on notebooks.
-- **Blog**: Experiments, tools, and thoughts that didn't fit in the books, on any topic.
+- **Blog**: Experiments, tools, and thoughts that did not fit in the books, on any topic.
 
-## Writing Principles
+## Writing principles
 
-1. Every claim is checked with code that was actually run.
-2. No physical robot is required to follow along; public datasets and simulators stand in for one.
-3. When results differ from expectations, that difference becomes the center of the text.
+1. Every claim is checked with code that has actually been run.
+2. You can follow along without a physical robot, because public datasets and simulators stand in for one.
+3. When a result differs from what was expected, that difference becomes the focus of the text.
 
 ## Contact
 
-- Email: contact@example.com
+- Email: jangleviva9@me.com
 - GitHub: [github.com/no-wave](https://github.com/no-wave)
+- LinkedIn: [LinkedIn/josh-ko-kr] (https://www.linkedin.com/in/josh-ko-kr)
