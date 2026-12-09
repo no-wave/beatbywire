@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 <meta name="author" content="NOWAVE">
-<meta name="description" content="An AI infrastructure Ops platform that lets teams share GPUs and manage everything from training to inference on a single screen">
+<meta name="description" content="An AI infrastructure Ops platform that shares GPUs and handles everything from training to inference on a single screen">
 
 <title>Xster Enterprise: Running AI Infrastructure Efficiently – beat by wire</title>
 <style>
@@ -50,9 +50,9 @@ ul.task-list li input[type="checkbox"] {
 <link href="../../../site_libs/quarto-html/quarto-syntax-highlighting-5de16f5e46225c21e2daa90d340bf64f.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="../../../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../../../site_libs/bootstrap/bootstrap-8739d71d7d82207703e670da55cba39c.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="../../../site_libs/bootstrap/bootstrap-dark-2a3dc078f43fd2bf3d4354d25d9795b7.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="../../../site_libs/bootstrap/bootstrap-8739d71d7d82207703e670da55cba39c.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="../../../site_libs/bootstrap/bootstrap-a7624c9f0c638927be3c7912ffcb0adc.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../../../site_libs/bootstrap/bootstrap-dark-99ce7fc9ef52446f6adeb5de69ae7fd6.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../../../site_libs/bootstrap/bootstrap-a7624c9f0c638927be3c7912ffcb0adc.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -340,7 +340,7 @@ ul.task-list li input[type="checkbox"] {
 
 <div>
   <div class="description">
-    An AI infrastructure Ops platform that lets teams share GPUs and manage everything from training to inference on a single screen
+    An AI infrastructure Ops platform that shares GPUs and handles everything from training to inference on a single screen
   </div>
 </div>
 
@@ -369,8 +369,8 @@ ul.task-list li input[type="checkbox"] {
 </header>
 
 
-<p>Once you install a GPU server, you soon run into three scenes. First, a single project holds an entire GPU. It uses only part of it, yet other researchers wait their turn. Second, nobody knows who put what on which GPU. No one can tell whether it is safe to delete, so nothing gets cleaned up. Third, every owner deploys differently. Some use commands, some use scripts, some use handwritten documents, and when the owner changes, the method disappears with them.</p>
-<p>Xster Enterprise (hereafter Xster) started from these three scenes. It shares GPUs, queues jobs, and standardizes deployment on a single screen. It is the AI infrastructure operations platform that NAMUA X has just released.</p>
+<p>Once you bring in a GPU server, you soon run into three scenes. First, one project holds an entire GPU. It actually uses only part of it, yet other researchers wait their turn. Second, nobody knows who has put what on which GPU. No one can tell whether anything is safe to delete, so no one cleans up. Third, every person in charge deploys differently. Some use commands, some use scripts, and some use handwritten documents, and when the person in charge changes, the method disappears with them.</p>
+<p>Xster Enterprise (hereafter Xster) started from these three scenes. It shares GPUs, lines up jobs in a queue, and standardizes deployment on a single screen. It is the AI infrastructure operations platform that Namuax has just released.</p>
 <table>
 <colgroup>
 <col style="width: 100%">
@@ -382,13 +382,13 @@ ul.task-list li input[type="checkbox"] {
 <strong>Xster Enterprise at a glance</strong>
 </p>
 <p>
-<strong>What</strong> — An operations platform that lets many people share a single GPU server. It brings resource allocation, training, model deployment, inference, and operations management into one web portal.
+<strong>What</strong> — An operations platform that lets many people share a single GPU server. It brings resource allocation, training, model deployment, inference, and operations management together in one web portal.
 </p>
 <p>
-<strong>How</strong> — GPUs are allocated either as whole units or as MIG slices. Queues and usage limits decide turns and shares.
+<strong>How</strong> — GPUs are allocated either one whole card at a time or as MIG slices. A queue and usage limits decide turns and shares.
 </p>
 <p>
-<strong>How far</strong> — It currently supports a single GPU server, and each job is allocated one GPU or one MIG slice. Environments that combine multiple servers or use multiple GPUs per job are not yet supported.
+<strong>How far</strong> — Today it supports one GPU server and allocates one GPU or one MIG slice per job. Environments that combine multiple servers or use multiple GPUs for a single job are not yet supported.
 </p>
 </th>
 </tr>
@@ -398,17 +398,17 @@ ul.task-list li input[type="checkbox"] {
 </table>
 <section id="xster-overview-lending-gpus-to-jobs-not-servers" class="level2">
 <h2 class="anchored" data-anchor-id="xster-overview-lending-gpus-to-jobs-not-servers">01 Xster Overview — Lending GPUs to Jobs, Not Servers</h2>
-<p>Xster lends GPUs by <strong>job</strong>, not by server. When a job finishes or its allotted time runs out, the GPU returns to the shared pool. No one holds on to it indefinitely, so the next person can pick it up.</p>
-<p>Users see only the portal. Underneath, Xster queues jobs, allocates GPUs and MIG slices, and enforces limits. Xster currently runs on Kubernetes on a single GPU server and serves LLMs with vLLM.</p>
+<p>Xster lends GPUs by <strong>job</strong>, not by server. When a job ends or its allotted usage time runs out, the GPU returns to the shared pool. Because no one holds on to it indefinitely, the next person can pick it up.</p>
+<p>Users see only the portal. Underneath it, Xster queues jobs, allocates GPUs and MIG slices, and applies limits. Xster currently runs on Kubernetes deployed on a single GPU server and serves LLMs with vLLM.</p>
 <div class="quarto-figure quarto-figure-center">
 <figure class="figure">
 <p><img src="./media/image1.png" class="img-fluid figure-img"></p>
 <figcaption>Xster architecture layers</figcaption>
 </figure>
 </div>
-<section id="the-menu-order-follows-the-work-order" class="level3">
-<h3 class="anchored" data-anchor-id="the-menu-order-follows-the-work-order">The Menu Order Follows the Work Order</h3>
-<p>The menu has four groups and ten items, arranged in the order of viewing status, creating, and managing.</p>
+<section id="menu-order-follows-work-order" class="level3">
+<h3 class="anchored" data-anchor-id="menu-order-follows-work-order">Menu order follows work order</h3>
+<p>There are ten menus in four groups, arranged in the order of viewing status, creating, and managing.</p>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 19%">
@@ -426,7 +426,7 @@ ul.task-list li input[type="checkbox"] {
 <tr class="odd">
 <td><strong>Dashboard</strong></td>
 <td>Dashboard</td>
-<td>Shows job counts, GPU usage, recent jobs, and usage per user</td>
+<td>Shows job counts, GPU usage, recent jobs, and per-user usage</td>
 </tr>
 <tr class="even">
 <td><strong>LLM</strong></td>
@@ -436,7 +436,7 @@ ul.task-list li input[type="checkbox"] {
 <tr class="odd">
 <td><strong>ML / DL</strong></td>
 <td>Training · Inference · Training Code</td>
-<td>Registers training code to run training, then deploys the results as an inference service</td>
+<td>Registers training code and trains, then deploys the result as an inference service</td>
 </tr>
 <tr class="even">
 <td><strong>Operations</strong></td>
@@ -445,7 +445,7 @@ ul.task-list li input[type="checkbox"] {
 </tr>
 </tbody>
 </table>
-<p>The dashboard gathers the jobs of all users. You can see on one screen what is running, how many resources remain, and who used which GPU slice and when.</p>
+<p>The dashboard gathers every user’s jobs. On one screen you can see what is running, how many resources remain, and who used which GPU slice and when.</p>
 <div class="quarto-figure quarto-figure-center">
 <figure class="figure">
 <p><img src="./media/image2.png" class="img-fluid figure-img"></p>
@@ -456,14 +456,14 @@ ul.task-list li input[type="checkbox"] {
 </section>
 <section id="sharing-gpus-one-card-one-slice-and-an-overall-cap" class="level2">
 <h2 class="anchored" data-anchor-id="sharing-gpus-one-card-one-slice-and-an-overall-cap">02 Sharing GPUs — One Card, One Slice, and an Overall Cap</h2>
-<p>MIG (Multi-Instance GPU) is an NVIDIA technology that divides one GPU into several isolated slices. Xster allocates a whole GPU to a large model and a single MIG slice to a small job. It then caps everything together, training, LLM deployment, and ML inference, with the <strong>service account GPU quota</strong>.</p>
+<p>MIG (Multi-Instance GPU) is an NVIDIA technology that divides one GPU into several isolated slices. Xster allocates a whole GPU to a large model and a single MIG slice to a small job. It then ties training, LLM deployment, and ML inference together under one cap, the <strong>service account GPU quota</strong>.</p>
 <div class="quarto-figure quarto-figure-center">
 <figure class="figure">
 <p><img src="./media/image3.png" class="img-fluid figure-img"></p>
-<figcaption>Whole-GPU allocation vs.&nbsp;MIG slice allocation</figcaption>
+<figcaption>Whole-GPU allocation versus MIG slice allocation</figcaption>
 </figure>
 </div>
-<p>The screen in FIG 2 shows this structure directly. The server has two GPUs. On GPU 0, Qwen3.8-27B-FP8 uses a whole card, and GPU 1 is split into four 1g.24gb slices, one of which runs ML inference.</p>
+<p>The screen in FIG 2 shows this structure as it is. The server has two GPUs. On GPU 0, Qwen3.8-27B-FP8 uses a whole card, while GPU 1 is divided into four 1g.24gb slices, one of which is running ML inference.</p>
 <table>
 <colgroup>
 <col style="width: 100%">
@@ -472,13 +472,13 @@ ul.task-list li input[type="checkbox"] {
 <tr>
 <th>
 <p>
-<strong>The quota is counted in slices</strong>
+<strong>Quota is counted in slices</strong>
 </p>
 <p>
-Xster counts one MIG slice as one GPU. In FIG 2, one LLM deployment and one ML inference job are running, so the quota is full at 2 / 2. Even with three MIG slices left, a new job waits in the queue.
+Xster counts one MIG slice as one GPU. In FIG 2, one LLM deployment and one ML inference are running, so the quota is full at 2 / 2. Even though three MIG slices remain, a new job waits in the queue.
 </p>
 <p>
-To use all the slices, you have to add up slices, not GPU cards, when setting the quota. For this server, the baseline is 5: one regular GPU plus four slices.
+To use all the slices, you must add up slices rather than GPU cards when setting the quota. For this server, the baseline is 5: one regular GPU plus four slices.
 </p>
 </th>
 </tr>
@@ -487,9 +487,9 @@ To use all the slices, you have to add up slices, not GPU cards, when setting th
 </tbody>
 </table>
 </section>
-<section id="workflow-deploy-train-return" class="level2">
-<h2 class="anchored" data-anchor-id="workflow-deploy-train-return">03 Workflow — Deploy, Train, Return</h2>
-<p>Jobs follow two paths. The LLM path picks an open-source model and serves it. The ML/DL path registers code and trains it directly.</p>
+<section id="workflow-deploy-train-and-return" class="level2">
+<h2 class="anchored" data-anchor-id="workflow-deploy-train-and-return">03 Workflow — Deploy, Train, and Return</h2>
+<p>Jobs follow one of two paths. The LLM path picks an open-source model and serves it. The ML/DL path registers your own code and trains it.</p>
 <div class="quarto-figure quarto-figure-center">
 <figure class="figure">
 <p><img src="./media/image4.png" class="img-fluid figure-img"></p>
@@ -497,13 +497,13 @@ To use all the slices, you have to add up slices, not GPU cards, when setting th
 </figure>
 </div>
 <section id="llm-deploy-and-chat-right-away" class="level3">
-<h3 class="anchored" data-anchor-id="llm-deploy-and-chat-right-away">LLM: Deploy and Chat Right Away</h3>
-<p>When you choose a model and GPU requirements, Xster checks the remaining resources and the quota, then starts a vLLM container. When deployment finishes, an Endpoint is created for API calls, and you can check response quality and speed right away in the portal’s test chat. Internal applications and NAA agents call the model through this Endpoint.</p>
-<p>Matching model size to GPU matters. A 27B-class FP8 model gets one regular GPU, while a small model goes onto a MIG slice.</p>
+<h3 class="anchored" data-anchor-id="llm-deploy-and-chat-right-away">LLM: deploy and chat right away</h3>
+<p>Once you choose a model and GPU requirements, Xster checks the remaining resources and the quota, then starts a vLLM container. When deployment finishes, an Endpoint is created that you can call through the API, and you can check response quality and speed right away in the portal’s test chat. In-house applications and NAA agents call the model through this Endpoint.</p>
+<p>Matching model size to GPU matters. A 27B-class FP8 model gets one regular GPU, and a small model goes onto a MIG slice.</p>
 </section>
 <section id="mldl-from-training-to-inference-under-one-name" class="level3">
-<h3 class="anchored" data-anchor-id="mldl-from-training-to-inference-under-one-name">ML/DL: From Training to Inference Under One Name</h3>
-<p>Once you register training code, anyone can run it the same way. The name given to a training job carries through to inference. In the example, a cat/dog image classifier finishes training on one MIG slice and is then deployed as an inference service under the same name.</p>
+<h3 class="anchored" data-anchor-id="mldl-from-training-to-inference-under-one-name">ML/DL: from training to inference under one name</h3>
+<p>Once you register training code, anyone can run it the same way. The name given to training carries through to inference. In the cat-and-dog image classification example, training finishes on a single MIG slice, and the result is then deployed as an inference service with the same name.</p>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 20%">
@@ -518,11 +518,11 @@ To use all the slices, you have to add up slices, not GPU cards, when setting th
 <tbody>
 <tr class="odd">
 <td><strong>Completed</strong></td>
-<td>Training has finished. The result can be deployed as an inference service</td>
+<td>Training is done. The result can be deployed as an inference service</td>
 </tr>
 <tr class="even">
 <td><strong>Ready</strong></td>
-<td>The inference service is up and can receive requests</td>
+<td>The inference service is up and can accept requests</td>
 </tr>
 <tr class="odd">
 <td><strong>Available</strong></td>
@@ -538,14 +538,14 @@ To use all the slices, you have to add up slices, not GPU cards, when setting th
 </section>
 <section id="operations-who-how-much-and-until-when" class="level2">
 <h2 class="anchored" data-anchor-id="operations-who-how-much-and-until-when">04 Operations — Who, How Much, and Until When</h2>
-<p>Conflicts over shared GPUs arise because there are no rules. Administrators set and monitor the rules with four operations menus.</p>
+<p>Disputes over shared GPUs arise because there are no rules. Administrators set and monitor the rules through four operations menus.</p>
 <ul>
-<li><p><strong>Queue Management</strong> — Check and organize the training and inference jobs waiting for resources to free up</p></li>
+<li><p><strong>Queue Management</strong> — Check and tidy training and inference jobs waiting for resources to free up</p></li>
 <li><p><strong>Monitoring</strong> — View GPU usage and the status of running jobs</p></li>
-<li><p><strong>All Inference Services</strong> — Look up, in one place, even the inference jobs created outside Xster</p></li>
+<li><p><strong>All Inference Services</strong> — Look up, in one place, even inference jobs created outside Xster</p></li>
 <li><p><strong>Usage Limits</strong> — Set, per user, how many training and ML inference jobs can run at the same time</p></li>
 </ul>
-<p>Limits are granted by tier. In the test environment, administrators have no limit, and basic users can run up to one training job and one ML inference job at a time. The limit <strong>also counts waiting jobs</strong>. This prevents someone from monopolizing resources by lining up in the queue first.</p>
+<p>Limits are given by tier. In the test environment, administrators have no limit, and a default user can run one training job and one ML inference job at a time. The limit <strong>also counts waiting jobs</strong>. This prevents someone from queuing up in advance and monopolizing resources.</p>
 <table>
 <colgroup>
 <col style="width: 100%">
@@ -560,7 +560,7 @@ To use all the slices, you have to add up slices, not GPU cards, when setting th
 When the limit is full, does a new job go to the queue?
 </p>
 <p>
-When a MIG slice is used, does the quota drop by one GPU?
+When a MIG slice is in use, does the quota drop by one?
 </p>
 <p>
 After the usage time ends, do the resources return to the shared pool?
@@ -574,7 +574,7 @@ After the usage time ends, do the resources return to the shared pool?
 </section>
 <section id="supported-scope-what-works-now-and-what-doesnt" class="level2">
 <h2 class="anchored" data-anchor-id="supported-scope-what-works-now-and-what-doesnt">05 Supported Scope — What Works Now and What Doesn’t</h2>
-<p>Xster is currently tuned for environments where several people share a single server. It is a good first fit for shared servers in university labs, public and testing institutions that run equipment on closed networks, and organizations with many internal PoCs.</p>
+<p>Xster today is built for environments where several people share one server. Shared servers in university labs, public and testing institutions that operate equipment in closed networks, and organizations with many in-house PoCs are good first candidates.</p>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 50%">
@@ -588,12 +588,12 @@ After the usage time ends, do the resources return to the shared pool?
 </thead>
 <tbody>
 <tr class="odd">
-<td><strong>A single NVIDIA GPU server that supports MIG</strong></td>
-<td>Clusters that combine multiple servers</td>
+<td><strong>One NVIDIA GPU server that supports MIG</strong></td>
+<td>Clusters of multiple servers</td>
 </tr>
 <tr class="even">
 <td><strong>One GPU or one MIG slice per job</strong></td>
-<td>Training across multiple GPUs and large-model serving</td>
+<td>Training and large-model serving across multiple GPUs</td>
 </tr>
 <tr class="odd">
 <td><strong>vLLM-based LLM deployment, test chat, Endpoint</strong></td>
@@ -604,7 +604,7 @@ After the usage time ends, do the resources return to the shared pool?
 <td>Accelerators other than GPUs</td>
 </tr>
 <tr class="odd">
-<td><strong>Queues, monitoring, quotas, usage limits</strong></td>
+<td><strong>Queue, monitoring, quota, usage limits</strong></td>
 <td>Deployment to edge devices and retraining</td>
 </tr>
 </tbody>
@@ -612,11 +612,11 @@ After the usage time ends, do the resources return to the shared pool?
 </section>
 <section id="direction-widening-the-scope-with-the-same-operating-model" class="level2">
 <h2 class="anchored" data-anchor-id="direction-widening-the-scope-with-the-same-operating-model">06 Direction — Widening the Scope with the Same Operating Model</h2>
-<p>Xster has one direction. It keeps the operating model of portal, queues, and usage limits as it is, and widens the range of resources and jobs it handles underneath. The aim is for what users learn now to carry over after the environment grows.</p>
+<p>Xster has one direction. It keeps the operating model of portal, queue, and usage limits as it is, and widens the range of resources and jobs handled underneath. The goal is for what you learn now to carry over after the environment grows.</p>
 <ul>
-<li><p><strong>Scale</strong> — Moving from sharing a single server toward using multiple servers and multiple GPUs as one resource</p></li>
-<li><p><strong>Accelerator neutrality</strong> — Going beyond GPUs to handle many kinds of accelerators, such as NPUs, on the same screen</p></li>
-<li><p><strong>Field</strong> — Aiming for a structure in which models trained centrally are used in the field and improved again with field data</p></li>
+<li><p><strong>Scale</strong> — Moving from sharing a single server toward using multiple servers and GPUs as one pool of resources</p></li>
+<li><p><strong>Accelerator neutrality</strong> — Not stopping at GPUs, but aiming to handle many kinds of accelerators, such as NPUs, on the same screen</p></li>
+<li><p><strong>Field</strong> — Envisioning a structure in which models trained centrally are used in the field and improve again with field data</p></li>
 <li><p><strong>Agents</strong> — Going beyond serving models to become a foundation for running and observing agents safely</p></li>
 </ul>
 <table>
@@ -630,10 +630,10 @@ After the usage time ends, do the resources return to the shared pool?
 <strong>What to look at first when scaling up</strong>
 </p>
 <p>
-In measurements on four H200s by the AI Division, swapping the router for the open-source llm-d raised peak goodput (throughput that meets quality targets) from 2.81 to 4.09 req/s, a 46% increase. This figure was obtained under a workload in which requests share a large part of their prefix.
+In measurements the AI Division made on four H200s, replacing the router with the open-source llm-d raised peak goodput, the throughput that meets quality targets, by 46%, from 2.81 to 4.09 req/s. This value came from a workload in which requests share long prefixes.
 </p>
 <p>
-Not every feature paid off. The same server has no NVLink or RDMA, so goodput for the configuration that separates prefill and decode was 0. When scaling to multiple GPUs, check the connections between GPUs first.
+Not every feature helped. The same server has no NVLink or RDMA, so goodput for the configuration that separates prefill and decode was 0. When scaling to multiple GPUs, check the connections between GPUs first.
 </p>
 </th>
 </tr>
@@ -644,17 +644,19 @@ Not every feature paid off. The same server has no NVLink or RDMA, so goodput fo
 </section>
 <section id="conclusion-share-before-you-buy-more" class="level2">
 <h2 class="anchored" data-anchor-id="conclusion-share-before-you-buy-more">07 Conclusion — Share Before You Buy More</h2>
-<p>The problem Xster solves is clear: letting many people use the GPUs they already have without fighting over them. It divides GPUs into MIG slices, orders turns with queues, and takes resources back when usage time ends. The deployment method lives in the portal, not in an owner’s memory.</p>
-<p>For now, the scope is one server. If you first establish sharing rules within this scope, you can extend them in the same way as the resources you manage grow. Xster is available both as an all-in-one appliance installed together with a GPU server (Xster Appliance) and as software installed on servers you already own. Combined with the agent platform NAA, it becomes NAAX.</p>
-<p><strong>Contact</strong> — www.namuax.com</p>
-<section id="references" class="level3">
-<h3 class="anchored" data-anchor-id="references">References</h3>
-<p>NAMUA X AI Division, “llm-d: Start with the Router Before Adding GPUs” (TECH News Letter, November 2026)</p>
-<p>NVIDIA, Multi-Instance GPU User Guide (docs.nvidia.com/datacenter/tesla/mig-user-guide)</p>
-<p>llm-d project (llm-d.ai) · vLLM project (docs.vllm.ai)</p>
-
-
+<p>The problem Xster solves is clear: letting many people use the GPUs you already have without fighting over them. It divides GPUs into MIG slices, lines up turns with a queue, and takes resources back when the usage time ends. The deployment method lives in the portal, not in someone’s memory.</p>
+<p>For now, the scope is one server. If you first establish sharing rules within this scope, you can extend them the same way as the resources you manage grow. Xster is available both as an all-in-one appliance installed together with a GPU server (Xster Appliance) and as software installed on servers you already own. Combined with the agent platform NAA, it becomes NAAX.</p>
+<p><strong>Contact</strong> — <a href="https://www.namuax.com" class="uri">https://www.namuax.com</a></p>
 </section>
+<section id="references" class="level2">
+<h2 class="anchored" data-anchor-id="references">References</h2>
+<ul>
+<li><p>Namuax AI Division, “llm-d: Start with the Router Before Adding GPUs” (TECH News Letter, November 2026)</p></li>
+<li><p>NVIDIA, Multi-Instance GPU User Guide (<a href="https://docs.nvidia.com/datacenter/tesla/mig-user-guide" class="uri">https://docs.nvidia.com/datacenter/tesla/mig-user-guide</a>)</p></li>
+<li><p>llm-d project (<a href="https://llm-d.ai" class="uri">https://llm-d.ai</a>) · vLLM project (<a href="https://docs.vllm.ai" class="uri">https://docs.vllm.ai</a>)</p></li>
+</ul>
+
+
 </section>
 
 <a onclick="window.scrollTo(0, 0); return false;" role="button" id="quarto-back-to-top"><i class="bi bi-arrow-up"></i> Back to top</a></main> <!-- /main -->
