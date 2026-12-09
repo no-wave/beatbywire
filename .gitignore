@@ -18,3 +18,6 @@ __pycache__/
 .ipynb_checkpoints/
 
 /.quarto/
+
+# 글 폴더에 넣은 Word 원고 (index.md 로 바꾼 뒤에도 원본은 올리지 않는다)
+blog/posts/**/*.docx
