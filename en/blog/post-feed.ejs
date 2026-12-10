@@ -1,9 +1,6 @@
 <%
 const cats = {};
 for (const it of items) for (const c of (it.categories || [])) cats[c] = (cats[c] || 0) + 1;
-const thumb = (it, i) => it.image
-  ? `<div class="pf-thumb"><img src="${it.image}" alt=""></div>`
-  : `<div class="pf-thumb pf-g${i % 4}"><span>${(it.categories || [''])[0]}</span></div>`;
 %>
 
 ```{=html}
@@ -28,15 +25,17 @@ const thumb = (it, i) => it.image
       <div class="h1">Blog</div>
       <p>Experiments, tools and thoughts that didn't fit in the books</p>
     </header>
-    <div class="list pf-list">
+    <div class="list pl-list">
     <% items.forEach((it, i) => { %>
-      <a class="pf-item" href="<%- it.path %>" <%= metadataAttrs(it) %>>
-        <%= thumb(it, i) %>
-        <div class="pf-date"><%= it.date %></div>
-        <div class="pf-title"><%= it.title %></div>
-        <% if (it.description) { %><p class="pf-desc"><%= it.description %></p><% } %>
-        <div class="pf-cat"><%= (it.categories || []).join(' · ') %></div>
-      </a>
+    <a class="pl-row" href="<%- it.path %>" <%= metadataAttrs(it) %>>
+      <div class="pl-date"><%= it.date %></div>
+      <div class="pl-body">
+        <div class="pl-title"><%= it.title %></div>
+        <% if (it.description) { %><p class="pl-desc"><%= it.description %></p><% } %>
+        <% if ((it.categories || []).length) { %><div class="pl-tags"><% for (const c of it.categories) { %><span>#<%= c %></span><% } %></div><% } %>
+      </div>
+      <span class="pl-arrow" aria-hidden="true">→</span>
+    </a>
     <% }) %>
     </div>
   </div>
@@ -47,6 +46,8 @@ const thumb = (it, i) => it.image
     const h = decodeURIComponent((location.hash.match(/category=([^&]*)/) || [, ''])[1]);
     document.querySelectorAll('.pf-cats a').forEach(a => a.classList.toggle('active', a.dataset.cat === h));
     document.querySelector('.pf-side-all').classList.toggle('active', h === '');
+    // 주제를 비우면 Quarto 목록 필터를 풀어 전체 글을 다시 보인다
+    if (h === '') setTimeout(() => Object.values(window['quarto-listings'] || {}).forEach(l => l.filter()), 0);
   };
   addEventListener('hashchange', mark);
   addEventListener('DOMContentLoaded', mark);

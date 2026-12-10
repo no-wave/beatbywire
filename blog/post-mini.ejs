@@ -1,16 +1,15 @@
 ```{=html}
-<div class="list pf-grid">
+<div class="list pl-list pl-compact">
 <% items.forEach((it, i) => { %>
-  <a class="pf-item" href="<%- it.path %>" <%= metadataAttrs(it) %>>
-    <% if (it.image) { %>
-    <div class="pf-thumb"><img src="<%- it.image %>" alt=""></div>
-    <% } else { %>
-    <div class="pf-thumb pf-g<%= i % 4 %>"><span><%= (it.categories || [''])[0] %></span></div>
-    <% } %>
-    <div class="pf-date"><%= it.date %></div>
-    <div class="pf-title"><%= it.title %></div>
-    <% if (it.description) { %><p class="pf-desc"><%= it.description %></p><% } %>
-  </a>
+    <a class="pl-row" href="<%- it.path %>" <%= metadataAttrs(it) %>>
+      <div class="pl-date"><%= it.date %></div>
+      <div class="pl-body">
+        <div class="pl-title"><%= it.title %></div>
+        <% if (it.description) { %><p class="pl-desc"><%= it.description %></p><% } %>
+        <% if ((it.categories || []).length) { %><div class="pl-tags"><% for (const c of it.categories) { %><span>#<%= c %></span><% } %></div><% } %>
+      </div>
+      <span class="pl-arrow" aria-hidden="true">→</span>
+    </a>
 <% }) %>
 </div>
 ```

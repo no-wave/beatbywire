@@ -25,24 +25,22 @@ listing:
 
 <section class="home-section">
   <div class="sec-head"><h2>The series</h2><a href="books/index.html">All books →</a></div>
-  <div class="pf-grid">
-    <div class="pf-item is-static">
-      <div class="pf-thumb pf-g1"><span>Vol. 1</span></div>
-      <div class="pf-date">Published</div>
-      <div class="pf-title">World Foundation Model Cookbook</div>
-      <p class="pf-desc">A cookbook for working with World Foundation Models in Python.</p>
+  <div class="bk-grid">
+    <div class="bk-card">
+      <div class="bk-top"><span class="bk-vol">01</span><span class="bk-status">Published</span></div>
+      <div class="bk-title">World Foundation Model Cookbook</div>
+      <p class="bk-desc">A cookbook for working with World Foundation Models in Python.</p>
     </div>
-    <div class="pf-item is-static">
-      <div class="pf-thumb pf-g2"><span>Vol. 2</span></div>
-      <div class="pf-date">Published</div>
-      <div class="pf-title">Hands-on Vision Language Action Models</div>
-      <p class="pf-desc">Train ACT and Diffusion Policy, then VLA models, yourself.</p>
+    <div class="bk-card">
+      <div class="bk-top"><span class="bk-vol">02</span><span class="bk-status">Published</span></div>
+      <div class="bk-title">Hands-on Vision Language Action Models</div>
+      <p class="bk-desc">Train ACT and Diffusion Policy, then VLA models, yourself.</p>
     </div>
-    <a class="pf-item" href="books/sim2real/index.html">
-      <div class="pf-thumb pf-g0"><span>Vol. 3 · Free online</span></div>
-      <div class="pf-date">Part 1 available</div>
-      <div class="pf-title">Hands-on Sim2Real</div>
-      <p class="pf-desc">Measure the gap between simulation and the real robot in numbers, then close it.</p>
+    <a class="bk-card is-live" href="books/sim2real/index.html">
+      <div class="bk-top"><span class="bk-vol">03</span><span class="bk-status">Part 1 available</span></div>
+      <div class="bk-title">Hands-on Sim2Real</div>
+      <p class="bk-desc">Measure the gap between simulation and the real robot in numbers, then close it.</p>
+      <div class="bk-cta">Read online →</div>
     </a>
   </div>
 </section>

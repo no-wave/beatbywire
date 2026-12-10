@@ -106,6 +106,47 @@ table { font-size: .95rem; }
 .pf-desc { color: $ink2; font-size: .97rem; margin: 0 0 .45rem; }
 .pf-cat { color: $muted; font-size: 13px; }
 
+/* ── 홈 시리즈: 이미지 없이 권 번호를 크게 쓴 테두리 카드 ── */
+.bk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 1.2rem; }
+.bk-card {
+  display: flex; flex-direction: column; padding: 1.5rem 1.5rem 1.4rem; border: 1px solid $line; border-radius: 16px;
+  color: $ink; text-decoration: none; transition: border-color .2s, transform .2s, box-shadow .2s;
+}
+.bk-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.6rem; }
+.bk-vol { font-size: 2.6rem; font-weight: 700; line-height: 1; letter-spacing: -0.04em; color: $line; }
+.bk-status { font-size: 12px; font-weight: 600; color: $muted; background: $soft; border-radius: 999px; padding: .22rem .7rem; }
+.bk-title { font-size: 1.15rem; font-weight: 600; letter-spacing: -0.02em; line-height: 1.4; margin-bottom: .4rem; }
+.bk-desc { color: $ink2; font-size: .95rem; margin: 0; }
+.bk-cta { margin-top: auto; padding-top: 1.2rem; font-size: 14px; font-weight: 600; color: $accent-text; }
+.bk-card.is-live { border-color: $theme; }
+.bk-card.is-live .bk-vol { color: $theme; }
+.bk-card.is-live .bk-status { background: $theme; color: $on-theme; }
+a.bk-card:hover { color: $ink; transform: translateY(-2px); box-shadow: $shadow; }
+
+/* ── 글 목록: 날짜 칸 + 제목·요약·태그, 가는 선으로 구분 ── */
+.pl-list { display: flex; flex-direction: column; border-top: 1px solid $line; }
+.pl-row {
+  display: grid; grid-template-columns: 104px minmax(0, 1fr) 24px; gap: 1.2rem; align-items: baseline;
+  padding: 1.6rem .4rem; border-bottom: 1px solid $line; color: $ink; text-decoration: none;
+}
+.pl-row:hover { color: $ink; }
+.pl-row:hover .pl-title { color: $accent-text; }
+.pl-row:hover .pl-arrow { color: $accent-text; transform: translateX(4px); }
+.pl-date { color: $muted; font-size: 13px; font-variant-numeric: tabular-nums; }
+.pl-title { font-size: 1.25rem; font-weight: 600; letter-spacing: -0.02em; line-height: 1.4; margin-bottom: .35rem; transition: color .15s; }
+.pl-desc { color: $ink2; font-size: .97rem; margin: 0 0 .6rem; }
+.pl-tags { display: flex; flex-wrap: wrap; gap: .35rem; }
+.pl-tags span { font-size: 12px; color: $ink2; background: $soft; border-radius: 999px; padding: .15rem .6rem; }
+.pl-arrow { color: $muted; transition: transform .2s, color .2s; }
+.pl-compact .pl-row { padding: 1.15rem .4rem; }
+.pl-compact .pl-title { font-size: 1.08rem; margin-bottom: .2rem; }
+.pl-compact .pl-desc { margin: 0; font-size: .93rem; }
+.pl-compact .pl-tags { display: none; }
+@media (max-width: 640px) {
+  .pl-row { grid-template-columns: minmax(0, 1fr); gap: .3rem; }
+  .pl-arrow { display: none; }
+}
+
 /* ── 블로그 목록: 왼쪽 사이드바 + 가운데 한 줄 목록 ── */
 .pf-layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 3rem; max-width: 1180px; margin: 0 auto; }
 .pf-side {
@@ -118,7 +159,7 @@ table { font-size: .95rem; }
   small { color: $muted; margin-left: .2rem; }
 }
 .pf-main { max-width: 720px; width: 100%; margin: 0 auto; }
-.pf-head { text-align: center; padding: 2.5rem 0 3rem; }
+.pf-head { text-align: center; padding: 2.5rem 0 2.2rem; }
 .pf-head .h1 { font-size: 1.9rem; font-weight: 600; letter-spacing: -0.03em; margin-bottom: .4rem; }
 .pf-head p { color: $muted; margin: 0; }
 .pf-list .pf-item { padding: 0 .5rem; }
