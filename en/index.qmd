@@ -10,21 +10,21 @@ listing:
   sort: "date desc"
   max-items: 3
   template: blog/post-mini.ejs
-  date-format: "MMM D, YYYY"
+  date-format: "YYYY.MM.DD"
 ---
 
 ```{=html}
 <section class="home-hero">
-  <div class="h1">Physical AI books<br>you follow in code, end to end</div>
-  <p>One chapter of theory, one hands-on notebook. From simulators to real robots,<br>every chapter is verified with runnable Python code.</p>
+  <div class="h1">A Physical AI Technical Book<br>Followed Through in Code</div>
+  <p>One chapter of theory, one hands-on notebook. From simulator to real-robot transfer,<br>every chapter is verified with executable Python code.</p>
   <div class="pill-row">
-    <a class="pill pill-accent" href="books/index.html">Browse the books</a>
+    <a class="pill pill-accent" href="books/index.html">Browse the Books</a>
     <a class="pill" href="blog/index.html">Blog</a>
   </div>
 </section>
 
 <section class="home-section">
-  <div class="sec-head"><h2>The series</h2><a href="books/index.html">All books →</a></div>
+  <div class="sec-head"><h2>Series</h2><a href="books/index.html">All books →</a></div>
   <div class="bk-grid">
     <div class="bk-card">
       <div class="bk-top"><span class="bk-vol">01</span><span class="bk-status">Published</span></div>
@@ -33,20 +33,20 @@ listing:
     </div>
     <div class="bk-card">
       <div class="bk-top"><span class="bk-vol">02</span><span class="bk-status">Published</span></div>
-      <div class="bk-title">Hands-on Vision Language Action Models</div>
-      <p class="bk-desc">Train ACT and Diffusion Policy, then VLA models, yourself.</p>
+      <div class="bk-title">Hands-On Vision Language Action Models</div>
+      <p class="bk-desc">Train everything yourself, from ACT and Diffusion Policy to VLA.</p>
     </div>
     <a class="bk-card is-live" href="books/sim2real/index.html">
-      <div class="bk-top"><span class="bk-vol">03</span><span class="bk-status">Part 1 available</span></div>
-      <div class="bk-title">Hands-on Sim2Real</div>
-      <p class="bk-desc">Measure the gap between simulation and the real robot in numbers, then close it.</p>
+      <div class="bk-top"><span class="bk-vol">03</span><span class="bk-status">Part 1 Available</span></div>
+      <div class="bk-title">Hands-On Sim2Real</div>
+      <p class="bk-desc">Measure the gap between simulator and real robot in numbers, and close it.</p>
       <div class="bk-cta">Read online →</div>
     </a>
   </div>
 </section>
 
 <section class="home-section">
-  <div class="sec-head"><h2>Recent posts</h2><a href="blog/index.html">All posts →</a></div>
+  <div class="sec-head"><h2>Recent Posts</h2><a href="blog/index.html">All posts →</a></div>
 ```
 
 ::: {#recent-posts}
