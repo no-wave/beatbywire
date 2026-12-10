@@ -188,7 +188,7 @@ def update_catalog(slug, title, series, volume, fallback):
     # --title 을 주면 그것을, 아니면 목록의 제목을, 그것도 없으면 표지 제목을 쓴다
     entry.update(slug=slug, title=title or entry.get("title") or fallback)
     entry.pop("soon", None)
-    order = ["series", "volume", "slug", "title", "title_en", "status", "soon", "desc", "tags", "thumb"]
+    order = ["series", "volume", "slug", "title", "title_en", "status", "soon", "desc", "tags"]
     new = {k: entry[k] for k in order if k in entry} | {k: v for k, v in entry.items() if k not in order}
     entry.clear()
     entry.update(new)

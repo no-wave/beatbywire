@@ -7,7 +7,6 @@
 #   slug     books/<slug>/ 에 웹 원고가 있으면 적는다. 없으면 링크 없는 카드가 된다
 #   status   카드 위 작은 글씨 (예: 5부 18장 · 1부 공개 중, 출간 완료, 준비 중)
 #   soon     true 면 카드를 흐리게 보인다
-#   thumb    카드 배경 0~3 (없으면 권 번호로 고른다)
 #   title_en 영어판 메뉴에 쓰는 제목. 없으면 영어판 메뉴에서 뺀다
 
 series:
@@ -36,11 +35,9 @@ books:
     status: 5부 18장 · 1부 공개 중
     desc: MuJoCo 중심, Isaac Lab 심화. 시뮬레이터와 실기 사이의 간극을 SRCC·MMRV·Pearson r로 재고, 시스템 식별·도메인 랜덤화·강화학습으로 좁힌다.
     tags: Sim2Real · MuJoCo · RL
-    thumb: 0
 
   - series: physical-ai
     volume: 4
     title: 핸즈온 엣지 추론과 실시간 제어
     status: 준비 중
     soon: true
-    thumb: 3

@@ -14,7 +14,6 @@ import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 CATALOG = ROOT / "books" / "_books.yml"
-THUMBS = ["pf-g0", "pf-g1", "pf-g2", "pf-g3"]
 
 
 def load():
@@ -106,17 +105,21 @@ def set_menu(cfg_path, items):
 
 
 # ── 책 목록 페이지 ──
-def card(s, b, i):
+def card(s, b):
+    """이미지 없는 책 카드: 권 번호를 크게 쓰고 상태 배지, 제목, 소개, 태그를 놓는다."""
     e = html.escape
-    label = vol_label(s, b)
     tag, attrs = ("a", f' href="{e(b["slug"])}/index.html"') if b.get("slug") else ("div", "")
-    cls = "pf-item" + ("" if b.get("slug") else " is-static") + (" is-soon" if b.get("soon") else "")
+    cls = "bk-card" + (" is-live" if b.get("slug") else "") + (" is-soon" if b.get("soon") else "")
+    vol = f'<span class="bk-vol">{b["volume"]:02d}</span>' if s and "volume" in b else '<span class="bk-vol"></span>'
+    status = f'<span class="bk-status">{e(b["status"])}</span>' if b.get("status") else ""
     lines = [f'    <{tag} class="{cls}"{attrs}>',
-             f'      <div class="pf-thumb {THUMBS[i % len(THUMBS)]}"><span>{e(label or b["title"])}</span></div>']
-    b.get("status") and lines.append(f'      <div class="pf-date">{e(b["status"])}</div>')
-    lines.append(f'      <div class="pf-title">{e(b["title"])}</div>')
-    b.get("desc") and lines.append(f'      <p class="pf-desc">{e(b["desc"])}</p>')
-    b.get("tags") and lines.append(f'      <div class="pf-cat">{e(b["tags"])}</div>')
+             f'      <div class="bk-top">{vol}{status}</div>',
+             f'      <div class="bk-title">{e(b["title"])}</div>']
+    b.get("desc") and lines.append(f'      <p class="bk-desc">{e(b["desc"])}</p>')
+    if b.get("tags"):
+        chips = "".join(f"<span>{e(x.strip())}</span>" for x in b["tags"].split("·") if x.strip())
+        lines.append(f'      <div class="bk-tags">{chips}</div>')
+    b.get("slug") and lines.append('      <div class="bk-cta">웹에서 읽기 →</div>')
     lines.append(f"    </{tag}>")
     return "\n".join(lines)
 
@@ -125,10 +128,10 @@ def index_page(data):
     sections = []
     for s, books in groups(data):
         head = s["title"] if s else "단권"
-        cards = "\n".join(card(s, b, b.get("thumb", b.get("volume", i))) for i, b in enumerate(books))
+        cards = "\n".join(card(s, b) for b in books)
         sections.append(f'<section class="home-section narrow">\n'
                         f'  <div class="sec-head"><h2>{html.escape(head)}</h2></div>\n'
-                        f'  <div class="pf-list">\n{cards}\n  </div>\n</section>')
+                        f'  <div class="bk-grid">\n{cards}\n  </div>\n</section>')
     return ('---\ntitle: ""\npagetitle: "Book"\npage-layout: full\ntoc: false\n'
             'title-block-style: none\nsidebar: false\n---\n\n'
             '<!-- tools/books.py 가 books/_books.yml 로 만든다. 직접 고치지 않는다. -->\n\n'
