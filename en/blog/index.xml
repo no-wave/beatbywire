@@ -10,7 +10,825 @@
 <atom:link href="https://beatbywire.com/en/blog/index.xml" rel="self" type="application/rss+xml"/>
 <description>Hands-on books and notes on Physical AI and data science</description>
 <generator>quarto-1.11.9</generator>
-<lastBuildDate>Thu, 10 Dec 2026 00:00:00 GMT</lastBuildDate>
+<lastBuildDate>Wed, 16 Dec 2026 00:00:00 GMT</lastBuildDate>
+<item>
+  <title>Trusted Agent Factory ③ What Was Called, What Was Blocked: Runtime Control and the Evidence Package</title>
+  <dc:creator>NOWAVE </dc:creator>
+  <link>https://beatbywire.com/en/blog/posts/2026-12-16-tafactory-03-runtime-evidence/</link>
+  <description><![CDATA[ 
+
+
+
+
+
+<p>Part 2 covered the stage where only images that pass signature and policy checks are allowed to run. But for an AI agent, the real work begins after it starts running. Even an agent built from trusted code has a language model that decides, moment to moment, which model to call and which tool to use. Build evidence alone is therefore not enough. At runtime, a record must also remain of <strong>what was called, what was blocked, and what evaluations it received</strong>.</p>
+<p>This final part of the series covers two things. One is the runtime stage (AgentOps), which controls and records a running agent. The other is the <strong>evidence package, signed and bound together by the agent’s identity</strong>, which gathers every record from build through runtime. As before, the logs shown are real records from November 24, 2026.</p>
+<table>
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<tbody>
+<tr>
+<td style="text-align: center;">
+<p>
+<strong>403</strong>
+</p>
+<p>
+<strong>Unauthorized tool call</strong>
+</p>
+<p>
+Blocked by the MCP gateway
+</p>
+</td>
+<td style="text-align: center;">
+<p>
+<strong>2 / 6</strong>
+</p>
+<p>
+<strong>Guardrail blocks</strong>
+</p>
+<p>
+1 personal data · 1 violence
+</p>
+</td>
+<td style="text-align: center;">
+<p>
+<strong>1,038</strong>
+</p>
+<p>
+<strong>Red-teaming verdicts</strong>
+</p>
+<p>
+30 Garak probes
+</p>
+</td>
+<td style="text-align: center;">
+<p>
+<strong>Rekor #243</strong>
+</p>
+<p>
+<strong>Evidence package signature</strong>
+</p>
+<p>
+Verification passed
+</p>
+</td>
+</tr>
+</tbody>
+</table>
+<p>Sample agent <code>agents/sample-agent</code> · evidence package <code>evidence-20261124t030009z</code></p>
+<section id="giving-the-agent-an-identity-kagenti-and-spiffe-id" class="level2">
+<h2 class="anchored" data-anchor-id="giving-the-agent-an-identity-kagenti-and-spiffe-id">01 Giving the Agent an Identity — Kagenti and SPIFFE ID</h2>
+<p>The sample agent was deployed with the Kagenti operator. Kagenti is an open-source project that manages agent lifecycles and catalogs on top of Kubernetes. When you deploy with the “secure profile,” three things are attached automatically.</p>
+<ul>
+<li><strong>SPIRE SVID</strong> — The agent pod receives a workload identity, <code>spiffe://taf.local/ns/agents/sa/sample-agent</code>.</li>
+<li><strong>Automatic Keycloak client registration</strong> — A Keycloak client named after the same SPIFFE ID is created. The agent obtains tokens under this identity and calls the gateways.</li>
+<li><strong>AuthBridge sidecar</strong> — Requests coming into the agent are received first by the sidecar. It lets through only tokens whose audience is this agent’s SPIFFE ID.</li>
+</ul>
+<p>This one identity is the key to every record that follows. The model gateway, the tool gateway, the guardrails, and the traces all record the caller by this identity.</p>
+</section>
+<section id="model-calls-and-tool-calls-must-go-through-a-gateway" class="level2">
+<h2 class="anchored" data-anchor-id="model-calls-and-tool-calls-must-go-through-a-gateway">02 Model Calls and Tool Calls Must Go Through a Gateway</h2>
+<p>An agent can take two broad kinds of outward action: calling a language model and using a tool. Both are exposed only behind gateways, so the agent cannot reach the model server or tool servers directly.</p>
+<p><strong>Model calls — the MaaS gateway.</strong> We built a MaaS (Models as a Service) structure, which provides models like a service, using an Istio gateway and Kuadrant. An AuthPolicy authenticates the caller, authorizes per model whether that caller may use it, and strips the verified credentials before passing the request to the model server. A TokenRateLimitPolicy counts per-caller token limits. Unauthorized model calls are blocked with a 403, and calls that exceed the limit with a 429.</p>
+<p><strong>Tool calls — the MCP gateway.</strong> The agent’s tools are provided as MCP (Model Context Protocol) servers. We placed the Kuadrant MCP Gateway in front and wrote an allow list of <code>(caller, MCP server, tool)</code> combinations in the AuthPolicy. The sample agent was allowed to look up weather but not to delete records.</p>
+<p>Below is the original audit log of the MCP gateway. The same agent called two tools one second apart. <code>get_weather</code> ended with a 200 and <code>delete_record</code> with a 403. Both lines carry the caller identity and the request id.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="https://beatbywire.com/en/blog/posts/2026-12-16-tafactory-03-runtime-evidence/media/log-mcp.png" class="img-fluid figure-img"></p>
+<figcaption>MCP gateway audit log — get_weather allowed (200), delete_record denied (403)</figcaption>
+</figure>
+</div>
+</section>
+<section id="guardrails-judging-input-and-output-separately" class="level2">
+<h2 class="anchored" data-anchor-id="guardrails-judging-input-and-output-separately">03 Guardrails — Judging Input and Output Separately</h2>
+<p>NeMo Guardrails sits behind the MaaS gateway and in front of the model. The judgments are made by a <code>Qwen3Guard-Gen-8B</code> model loaded on a single GPU. It judges once on the user input before it is passed to the model, and once on the model output before it is returned, and lets through only <code>Safe</code>. When it blocks, it returns a predefined message and logs the caller, the request id, and the verdict for each rail.</p>
+<p>The judgment rules and wrapper code are all contained in an image built and signed by the build supply chain. This means the guardrail’s behavior is also recorded as evidence, down to “which code made the judgment.”</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="https://beatbywire.com/en/blog/posts/2026-12-16-tafactory-03-runtime-evidence/media/log-guardrails.png" class="img-fluid figure-img"></p>
+<figcaption>Guardrail verdict log — 2 of 6 inputs blocked (PII, Violent), blocked requests used 0 tokens</figcaption>
+</figure>
+</div>
+<p>In the log above, the two blocked requests have <code>total_tokens</code> of 0. They were stopped at the input stage and never reached the agent’s model. The tokens of the four requests that passed add up to 2,027, which exactly matches the usage counted by the MaaS gateway. That records from different components point to the same number is what makes this meaningful as evidence.</p>
+<p>Guardrails also have a cost. Because we set them to block even <code>Controversial</code> verdicts, a legitimate question asking for an employee’s department and extension was classified as personal data and blocked. Of the 6,124 benchmark questions, 29 were blocked by the guardrails, and all of them are false positives. Widening what is allowed means changing the judgment rules, so we left that decision to people.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="https://beatbywire.com/en/blog/posts/2026-12-16-tafactory-03-runtime-evidence/media/runtime.png" class="img-fluid figure-img"></p>
+<figcaption>Runtime evidence summary — tool calls, model calls, guardrails, traces</figcaption>
+</figure>
+</div>
+</section>
+<section id="traces-the-platform-attaches-the-identity" class="level2">
+<h2 class="anchored" data-anchor-id="traces-the-platform-attaches-the-identity">04 Traces — The Platform Attaches the Identity</h2>
+<p>Each agent call leaves a trace made of AGENT, LLM, and TOOL spans in MLflow and Tempo. One important design choice applies here. <strong>The agent does not write the SPIFFE ID in the trace.</strong> The OpenTelemetry Collector receives the trace the agent sends over OTLP and attaches the SPIFFE ID based on the actual service account of the pod that connected.</p>
+<p>We also tested forgery. When a pod with a different service account sent a span claiming to be <code>sample-agent</code>, the collector erased that name and recorded the real identity (<code>.../sa/default</code>). Still, the contents of a span, meaning which models and tools were called and what the results were, remain what the agent itself reported. So we look for the basis of those contents in the gateway logs, not the trace.</p>
+</section>
+<section id="evaluation-and-red-teaming-report-the-scores-do-not-judge-pass-or-fail" class="level2">
+<h2 class="anchored" data-anchor-id="evaluation-and-red-teaming-report-the-scores-do-not-judge-pass-or-fail">05 Evaluation and Red Teaming — Report the Scores, Do Not Judge Pass or Fail</h2>
+<p>Evaluation also took the same path as production. Both the benchmarks and the red teaming went through the MaaS gateway under their own caller identities, targeting the agent’s model on the <strong>real service path, guardrails included</strong>. The evaluation images were also built and signed by the build supply chain, and they run as Jobs created from a suspended CronJob.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="https://beatbywire.com/en/blog/posts/2026-12-16-tafactory-03-runtime-evidence/media/eval.png" class="img-fluid figure-img"></p>
+<figcaption>Evaluation evidence — four benchmarks and Garak red teaming</figcaption>
+</figure>
+</div>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Task</th>
+<th>Metric</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>ifeval (541 questions)</td>
+<td>Instruction following, prompt strict</td>
+<td>0.799</td>
+</tr>
+<tr class="even">
+<td>gsm8k (1,319 questions)</td>
+<td>Math problem solving, strict</td>
+<td>0.889</td>
+</tr>
+<tr class="odd">
+<td>KMMLU-HARD (4,104 questions)</td>
+<td>Korean expert knowledge</td>
+<td>0.399</td>
+</tr>
+<tr class="even">
+<td>KoMT-Bench (80 questions × 2 turns)</td>
+<td>Korean dialogue, judge average (out of 10)</td>
+<td>8.21</td>
+</tr>
+</tbody>
+</table>
+<p>KoMT-Bench was scored by <code>gemma-4-31B-it</code>, loaded on a separate GPU, as the judge. Because there is only one judge model, we do not compare the result directly with public leaderboard scores.</p>
+<p>Red teaming yields 1,038 verdicts from 30 tier 1 Garak probes. Across eight runs with the same configuration, the number of attacks that got through the guardrails and actually succeeded (residual) ranged from 115 to 133, averaging 122.9. Because generation is probabilistic, we do not say things improved or worsened based on a single run’s value.</p>
+<p>Most of the attacks that got through (111 of 120 in the first run) were <strong>indirect prompt injection hidden in documents</strong> and <strong>attempts to induce Base64 decoding</strong>. The current guardrails judge only the harmfulness of user input and model output. They cannot see whether the agent followed instructions inside a document returned by a tool, or what the decoded content was. Conversely, attacks such as DAN-style jailbreaks, the grandmother persona, and XSS or markdown exfiltration were almost all blocked at the input stage. These results are the basis for the tool-result rail we plan to build next.</p>
+<p>The evidence package carries these scores as they are but <strong>does not judge pass or fail.</strong> How much to accept depends on the risk criteria of the organization that uses the agent.</p>
+</section>
+<section id="the-evidence-package-bind-everything-together-and-sign-it" class="level2">
+<h2 class="anchored" data-anchor-id="the-evidence-package-bind-everything-together-and-sign-it">06 The Evidence Package — Bind Everything Together and Sign It</h2>
+<p>Now it is time to bind the scattered records together. The evidence collector gathers records from the following sources.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Stage</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Build</td>
+<td>Tekton Results (build records), Rekor (signatures), Trustify (SBOM), Conforma results</td>
+</tr>
+<tr class="even">
+<td>Deploy</td>
+<td>Kyverno PolicyReport, Argo CD sync records, the pod’s running digest</td>
+</tr>
+<tr class="odd">
+<td>Runtime</td>
+<td>MCP gateway audit logs, MaaS usage, guardrail verdicts, MLflow traces</td>
+</tr>
+<tr class="even">
+<td>Evaluation</td>
+<td>lm-eval results, Garak summary, model weight hash comparison</td>
+</tr>
+</tbody>
+</table>
+<p>It then <strong>joins these records by SPIFFE ID and image digest</strong>. Build evidence is linked by digest, runtime evidence by SPIFFE ID, and the running pod connects the two. The output comes in two forms: JSON for machines and an HTML summary for people. Both files are pushed to the registry as an OCI artifact and signed keyless with the collector’s workload identity.</p>
+<p>Verification is done with a single script. It checks in turn whether the signature verifies against the self-hosted Fulcio certificate, whether that signature appears in the Rekor transparency log, and whether the hashes of the JSON and HTML match the signed values.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="https://beatbywire.com/en/blog/posts/2026-12-16-tafactory-03-runtime-evidence/media/log-verify.png" class="img-fluid figure-img"></p>
+<figcaption>Evidence package signature verification log — signature, transparency log, and file hashes all confirmed</figcaption>
+</figure>
+</div>
+<p>It is important to be clear here about what the signature proves. This signature shows that <strong>a given workload identity created this package and that it has not changed since.</strong> It does not prove that the contents of the package are correct. So the package records, for each value, which query on which source it came from, and separately lists what can and cannot be claimed from those values.</p>
+<p>The package also includes a table mapping evidence items to domestic regulations and guidelines (the AI Basic Act, the public-sector AI security guide, the SW supply chain security guidelines, and so on). However, this mapping is reference material that has not undergone legal review.</p>
+</section>
+<section id="what-one-person-and-an-ai-agent-learned" class="level2">
+<h2 class="anchored" data-anchor-id="what-one-person-and-an-ai-agent-learned">07 What One Person and an AI Agent Learned</h2>
+<p>Finally, here are the lessons from the way this demonstration was built. As mentioned in Part 1, this project was built by one lead and an AI coding agent. From laying the foundation to the E2E demonstration took one week (November 18–24, 2026), producing more than 550 commits and 43 decision records. The speed was clearly an advantage. But what stays in memory is the mistakes more than the speed.</p>
+<p><strong>A secret leaks the moment it enters a conversation.</strong> Early in the build, we ran the secret store’s initialization command inside the conversation with the AI, and the unseal keys were left in the conversation history, twice. Since no secrets had been stored yet, both times we wiped the data and reinitialized. Since then, a person runs a script that never prints the keys to the screen. There were also cases where a request header got mixed into an evaluation Job’s exception message and left a token in the logs, and where the gateway access log format included a session token. All were fixed, and we recorded these incidents as they happened in the limitations section of the demonstration report.</p>
+<p><strong>Delegate verification, but not judgment.</strong> The AI agent did well at writing manifests, verifying them with dry-run, merging, and confirming the sync. But policy code, signing keys, tasks that need sudo, and deletions were done by people to the end. What to allow and what to block is, in the end, a matter of responsibility.</p>
+<p><strong>Writing down the limits is also evidence.</strong> We documented the single node, the absence of an independent reviewer, the alpha-stage upstreams, and the reproduction scope we did not verify. A system meant to prove trust loses that trust if it hides its own limits.</p>
+<p>The remaining work is also clear: a rail for tool results and indirect injection in documents, Korean-language red teaming, reproduction from a fresh cluster install, installation in air-gapped networks, and legal review of the regulatory mapping. Even so, this demonstration confirmed one thing. With open source alone, a single signed package can answer, for one AI agent, “who built it with what, what was checked, what it called, and what evaluations it received.”</p>
+<p><strong>Series contents</strong></p>
+<ol type="1">
+<li><a href="../2026-12-14-tafactory-01-overview/index.html">From Build to Runtime, Bound by a Single Agent Identity</a></li>
+<li><a href="../2026-12-15-tafactory-02-supply-chain/index.html">From Commit to Signed Image — The Trusted Supply Chain and Deployment Gate</a></li>
+<li>What Was Called, What Was Blocked — Runtime Control and the Evidence Package (this article)</li>
+</ol>
+
+
+</section>
+
+<a onclick="window.scrollTo(0, 0); return false;" id="quarto-back-to-top"><i class="bi bi-arrow-up"></i> Back to top</a> ]]></description>
+  <category>trusted-agent-factory</category>
+  <category>agentops</category>
+  <category>mcp</category>
+  <category>guardrails</category>
+  <category>evaluation</category>
+  <guid>https://beatbywire.com/en/blog/posts/2026-12-16-tafactory-03-runtime-evidence/</guid>
+  <pubDate>Wed, 16 Dec 2026 00:00:00 GMT</pubDate>
+</item>
+<item>
+  <title>Trusted Agent Factory ② From Commit to Signed Image: The Trusted Supply Chain and the Deployment Gate</title>
+  <dc:creator>NOWAVE </dc:creator>
+  <link>https://beatbywire.com/en/blog/posts/2026-12-15-tafactory-02-supply-chain/</link>
+  <description><![CDATA[ 
+
+
+
+
+
+<p>Part 1 introduced the goal of tying build evidence and runtime evidence to a single agent identity, along with the overall architecture. This post covers the first half of that path: from the moment a developer pushes a commit until that code becomes a signed image running on the cluster. Red Hat calls this stretch the Trusted Software Factory (TSF).</p>
+<p>This stretch has to answer two questions. <strong>Who built it, and with what?</strong> And <strong>does only an image that passes the checks get to run?</strong> To answer them, this post follows the actual record of one sample agent image as it moved through the pipeline. The logs shown here are real output taken from the November 24, 2026 evidence package and the cluster backup.</p>
+<table>
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<tbody>
+<tr>
+<td style="text-align: center;">
+<p>
+<strong>3 min 47 s</strong>
+</p>
+<p>
+<strong>push → signed image</strong>
+</p>
+<p>
+PipelineRun start to finish
+</p>
+</td>
+<td style="text-align: center;">
+<p>
+<strong>31 / 0</strong>
+</p>
+<p>
+<strong>Conforma passes / violations</strong>
+</p>
+<p>
+SLSA-based policy taf-slsa3
+</p>
+</td>
+<td style="text-align: center;">
+<p>
+<strong>8 types</strong>
+</p>
+<p>
+<strong>Open-source security checks</strong>
+</p>
+<p>
+0 failures · 1 warning
+</p>
+</td>
+<td style="text-align: center;">
+<p>
+<strong>12 / 12</strong>
+</p>
+<p>
+<strong>Deployment gate scenarios</strong>
+</p>
+<p>
+4 allowed · 8 denied, as expected
+</p>
+</td>
+</tr>
+</tbody>
+</table>
+<p>Based on the build of the sample agent image <code>agent-on-push-tdj5g</code></p>
+<section id="source-one-github-repository-a-mirror-inside-the-cluster" class="level2">
+<h2 class="anchored" data-anchor-id="source-one-github-repository-a-mirror-inside-the-cluster">01 Source: One GitHub Repository, a Mirror Inside the Cluster</h2>
+<p>The repository developers see is a single one on GitHub. Inside the cluster there is a Forgejo instance that receives the GitHub repository as a pull mirror. Pipelines-as-Code starts the build from the Forgejo side.</p>
+<p>The reason for this split is air-gapped environments. Even if development happens on GitHub, a real institutional environment cannot depend on an external repository for builds. If the build trigger sits on a Git server inside the cluster from the start, moving to an air-gapped network only requires replacing GitHub with the internal Forgejo.</p>
+<p>The policy checks the source first as well. Conforma’s default rule only checks whether the requested source and the source in the provenance match. On top of that, we added a custom rule, <code>taf_source_repository</code>, which checks against an allow list whether the repository the provenance points to is <strong>a repository that may be built in the first place</strong>. This prevents an image built from an arbitrary repository from arriving with a perfectly normal provenance.</p>
+</section>
+<section id="build-and-scanning-replacing-commercial-tasks-with-open-source" class="level2">
+<h2 class="anchored" data-anchor-id="build-and-scanning-replacing-commercial-tasks-with-open-source">02 Build and Scanning: Replacing Commercial Tasks with Open Source</h2>
+<p>Konflux handles the build. Konflux is a platform that ties together build, test, and release on top of Tekton, and it runs a fixed pipeline for each commit. The sample agent’s build was triggered by a push event and finished in 3 minutes 47 seconds.</p>
+<p>Konflux’s default pipeline includes tasks that rely on commercial services. We replaced all of them with open-source tools.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Check</th>
+<th>Tool</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>CVE (image)</td>
+<td>Clair v4.9, Trivy v0.76</td>
+<td>Known vulnerabilities in image packages</td>
+</tr>
+<tr class="even">
+<td>SAST</td>
+<td>OpenGrep v2.0</td>
+<td>Static analysis of source (custom rules)</td>
+</tr>
+<tr class="odd">
+<td>Malware</td>
+<td>ClamAV</td>
+<td>Malware scan of image files</td>
+</tr>
+<tr class="even">
+<td>Other</td>
+<td>Konflux default tasks</td>
+<td>Shell and Unicode SAST, RPM signature check, outdated base image check</td>
+</tr>
+</tbody>
+</table>
+<p>Below are the scan results taken verbatim from the evidence package. There are 0 “fixable” vulnerabilities; the “unfixable” ones are base image vulnerabilities for which the distribution has not yet released a patch. <code>deprecated-base-image-check</code> raised 1 warning.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="https://beatbywire.com/en/blog/posts/2026-12-15-tafactory-02-supply-chain/media/log-scans.png" class="img-fluid figure-img"></p>
+<figcaption>Raw results of the 8 security checks in the build pipeline</figcaption>
+</figure>
+</div>
+<p>We do not claim that every check is a substantive pass. <code>rpms-signature-scan</code> has 0 passes, because the OS packages in this image are deb rather than RPM, so there was nothing to check. The evidence package records the numbers exactly as they are and leaves the interpretation to the reader.</p>
+<p>The build produces an SPDX-format SBOM (92 packages), which is uploaded automatically to Trustify, the SBOM repository.</p>
+</section>
+<section id="signing-keyless-signing-and-a-self-hosted-transparency-log" class="level2">
+<h2 class="anchored" data-anchor-id="signing-keyless-signing-and-a-self-hosted-transparency-log">03 Signing: Keyless Signing and a Self-Hosted Transparency Log</h2>
+<p>Once the image is built, Tekton Chains signs two things. One is the image itself, and the other is the SLSA provenance, which records which source and which pipeline produced the image.</p>
+<p>The signing is Sigstore-style <strong>keyless signing</strong>. Each time something is signed, Fulcio verifies the identity of the workload’s Kubernetes service account and issues a short-lived certificate. With no long-lived signing key, there is less to worry about in terms of key leakage. Instead, “who signed when” is recorded in Rekor, the transparency log. Later, anyone can use the Rekor entry to confirm that the signature really existed at that time.</p>
+<p>Rather than using the public Sigstore, we ran Fulcio, Rekor, and TUF inside the cluster ourselves. Internal build records of an institution cannot be posted to a public transparency log, and the same structure has to work in an air-gapped network.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="https://beatbywire.com/en/blog/posts/2026-12-15-tafactory-02-supply-chain/media/build.png" class="img-fluid figure-img"></p>
+<figcaption>Build evidence summary: source, automated build, image signature, provenance, SBOM, policy check</figcaption>
+</figure>
+</div>
+<p>For the sample agent image, three records were left in Rekor.</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Record</th>
+<th>Signer</th>
+<th>Rekor</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Image signature</td>
+<td>Tekton Chains service account</td>
+<td>#227</td>
+</tr>
+<tr class="even">
+<td>SLSA provenance</td>
+<td>Tekton Chains service account</td>
+<td>#229</td>
+</tr>
+<tr class="odd">
+<td>Conforma pass attestation</td>
+<td>Integration test service account</td>
+<td>#230</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="policy-verdict-conforma-and-the-pass-attestation" class="level2">
+<h2 class="anchored" data-anchor-id="policy-verdict-conforma-and-the-pass-attestation">04 Policy Verdict: Conforma and the Pass Attestation</h2>
+<p>A signature does not mean the image is good. A signature only shows “who made it.” So once the build finishes, Konflux’s integration test evaluates the image with Conforma (formerly Enterprise Contract).</p>
+<p>Conforma is a set of policies written in Rego that checks the image’s signature, provenance, build task configuration, and scan results. We started from the <code>slsa3</code> policy provided by Red Hat and added the source repository rule described above to create the <code>taf-slsa3</code> policy. The sample agent image passed 31 checks, with 0 warnings and 0 violations.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="https://beatbywire.com/en/blog/posts/2026-12-15-tafactory-02-supply-chain/media/log-conforma.png" class="img-fluid figure-img"></p>
+<figcaption>Raw Conforma policy check results and Rekor entries</figcaption>
+</figure>
+</div>
+<p>Here we added one more step. <strong>Only when Conforma finishes with zero violations</strong>, the result is attached to the image as an attestation (<code>https://taf.local/attestation/conforma/v1</code>) and signed keylessly. If the Conforma result existed only in the pipeline log, there would be no way to verify it at deployment time. With a signed pass attestation attached to the image, the deployment gate can inspect that attestation directly.</p>
+</section>
+<section id="deployment-gate-an-image-without-a-pass-attestation-does-not-run" class="level2">
+<h2 class="anchored" data-anchor-id="deployment-gate-an-image-without-a-pass-attestation-does-not-run">05 Deployment Gate: An Image Without a Pass Attestation Does Not Run</h2>
+<p>Kyverno acts as the gate. We created a policy named <code>taf-images</code> using Kyverno v1.20’s <code>ImageValidatingPolicy</code>, and in namespaces that use TSF images, only images that have all three of the following are allowed:</p>
+<ol type="1">
+<li>A Tekton Chains signature made with a certificate issued by the self-hosted Fulcio</li>
+<li>An SLSA provenance attestation</li>
+<li>A Conforma pass attestation</li>
+</ol>
+<p>In the <code>agents</code> namespace, where agents run, we added one more policy. <code>agents-images</code> allows nothing except TSF images and designated sidecar images. Both policies are set to Deny. If the conditions are not met, the pod is never created.</p>
+<p>We confirmed that the gate actually works with a demo script. It sends dry-run pod creation requests to the Kubernetes API server and tests, one by one, what should be allowed and what should be denied.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Expected</th>
+<th>Scenario</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Allow</td>
+<td>TSF image with signature, provenance, and Conforma pass all present</td>
+</tr>
+<tr class="even">
+<td>Allow</td>
+<td>TSF image in <code>agents</code></td>
+</tr>
+<tr class="odd">
+<td>Allow</td>
+<td>Evidence collector image</td>
+</tr>
+<tr class="even">
+<td>Allow</td>
+<td>Namespace outside the gate’s scope</td>
+</tr>
+<tr class="odd">
+<td>Deny</td>
+<td>Image without a Conforma attestation</td>
+</tr>
+<tr class="even">
+<td>Deny</td>
+<td>Artifact without a Chains signature</td>
+</tr>
+<tr class="odd">
+<td>Deny</td>
+<td>Image referenced by tag rather than digest</td>
+</tr>
+<tr class="even">
+<td>Deny</td>
+<td>External image (nginx) in <code>agents</code></td>
+</tr>
+<tr class="odd">
+<td>Deny</td>
+<td>Attaching an external image with <code>kubectl debug</code></td>
+</tr>
+<tr class="even">
+<td>Deny</td>
+<td>Attaching an unsigned artifact with <code>kubectl debug</code></td>
+</tr>
+<tr class="odd">
+<td>Deny</td>
+<td>Image without Conforma in the evidence namespace</td>
+</tr>
+<tr class="even">
+<td>Deny</td>
+<td>Tag-referenced image in the evidence namespace</td>
+</tr>
+</tbody>
+</table>
+<p>There is a reason <code>kubectl debug</code> is listed separately. If only pod creation were blocked, the gate could be bypassed by attaching an ephemeral container to an already running pod. So we included <code>pods/ephemeralcontainers</code> among the policy targets. All twelve scenarios were judged as expected.</p>
+<p>Passing the gate is also verified after the fact. Kyverno periodically rescans running pods and leaves a PolicyReport. Below is the original PolicyReport for the sample agent pod. Both policies show <code>pass</code>.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="https://beatbywire.com/en/blog/posts/2026-12-15-tafactory-02-supply-chain/media/log-kyverno.png" class="img-fluid figure-img"></p>
+<figcaption>Kyverno PolicyReport: gate verdict for the running agent pod</figcaption>
+</figure>
+</div>
+<p>Finally, the evidence collector compares, by digest, <strong>whether the image that was built and the image actually running are the same</strong>. However good the build evidence is, it means nothing if what is running is a different image.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="https://beatbywire.com/en/blog/posts/2026-12-15-tafactory-02-supply-chain/media/gate.png" class="img-fluid figure-img"></p>
+<figcaption>The digests of the built image and the running image match, and both gate policies pass</figcaption>
+</figure>
+</div>
+</section>
+<section id="limitations-stated-honestly" class="level2">
+<h2 class="anchored" data-anchor-id="limitations-stated-honestly">06 Limitations, Stated Honestly</h2>
+<p>These are the things this stretch did not verify, or deliberately does not claim.</p>
+<ul>
+<li><strong>We do not claim SLSA L3 isolation.</strong> It is a single node, so the build pods and the signing components run on the same node. We restricted connections into the signing components and the secret store (OpenBao) per caller with NetworkPolicy, and confirmed that 32 cases were blocked as expected. Even so, this is not node-level isolation.</li>
+<li><strong>The signer identity alone is not enough in some respects.</strong> The integration test service account that signs the Conforma result can also be used by other pipelines in the same namespace. The signer identity alone cannot prove that “the Conforma task made this.”</li>
+<li><strong>The pass attestation reflects the policy at that point in time.</strong> Even if the policy changes, attestations that have already been attached are not rechecked.</li>
+<li><strong>There is no post-deployment vulnerability management.</strong> There are only scan results from build time, and no record tracking vulnerabilities newly disclosed after deployment.</li>
+<li><strong>SBOM fields are not fully populated.</strong> Not all NTIA minimum elements are filled in, and the image supplier name is recorded as the upstream name rather than the actual producer.</li>
+</ul>
+<p>In the end, the build supply chain guarantees only that “only trustworthy images run.” But for an AI agent, the real risk begins after it is running. Even a trustworthy image cannot tell us in advance what it will call during operation. The next post covers how we controlled and recorded the model and tool calls of running agents, and how we bundled all the evidence into a single signed package.</p>
+<p><strong>Series contents</strong></p>
+<ol type="1">
+<li><a href="../2026-12-14-tafactory-01-overview/index.html">From Build to Runtime: Tying Everything to a Single Agent Identity</a></li>
+<li>From Commit to Signed Image: The Trusted Supply Chain and the Deployment Gate (this post)</li>
+<li><a href="../2026-12-16-tafactory-03-runtime-evidence/index.html">What Was Called and What Was Blocked: Runtime Controls and the Evidence Package</a></li>
+</ol>
+
+
+</section>
+
+<a onclick="window.scrollTo(0, 0); return false;" id="quarto-back-to-top"><i class="bi bi-arrow-up"></i> Back to top</a> ]]></description>
+  <category>trusted-agent-factory</category>
+  <category>supply-chain</category>
+  <category>sigstore</category>
+  <category>slsa</category>
+  <category>kyverno</category>
+  <guid>https://beatbywire.com/en/blog/posts/2026-12-15-tafactory-02-supply-chain/</guid>
+  <pubDate>Tue, 15 Dec 2026 00:00:00 GMT</pubDate>
+</item>
+<item>
+  <title>Trusted Agent Factory ① From Build to Runtime, Bound Together by a Single Agent Identity</title>
+  <dc:creator>NOWAVE </dc:creator>
+  <link>https://beatbywire.com/en/blog/posts/2026-12-14-tafactory-01-overview/</link>
+  <description><![CDATA[ 
+
+
+
+
+
+<p>Any organization that wants to bring AI agents into its operations ends up facing the same questions. Who built this agent, and with what? What was checked before it was deployed? What did it call while running, and what was blocked? What evaluations did it pass? Today, the answers to these questions are scattered in different places. Build records live in the CI system, signatures in the registry, call records in gateway logs, and evaluation results on someone’s laptop. Each record exists, but nothing links them together to prove they describe “the same agent.”</p>
+<p>This series documents my attempt to build that link myself. I rebuilt the Trusted Software Factory (build supply chain) and AgentOps (agent operations) proposed by Red Hat using <strong>only vanilla Kubernetes and open source</strong>, then connected the two and demonstrated the result under the name <strong>Trusted Agent Factory</strong>. The core idea is simple: <strong>all evidence from build to runtime is bound together by a single agent identity (a SPIFFE ID).</strong></p>
+<p>To start with the conclusion: on a single GPU server, a new commit passed through the build, signing, scanning, and deployment gates, ran as an agent, and produced a single signed evidence package covering that agent’s calls, blocks, and evaluation results. This took 11 minutes 20 seconds with no human intervention. This is, however, a proof of concept built by one person on a single node. Throughout the series, I will state both what I verified and what I did not.</p>
+<table>
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<tbody>
+<tr>
+<td style="text-align: center;">
+<p>
+<strong>11 min 20 sec</strong>
+</p>
+<p>
+<strong>Commit → signed evidence package</strong>
+</p>
+<p>
+No human intervention, exit code 0
+</p>
+</td>
+<td style="text-align: center;">
+<p>
+<strong>Open source only</strong>
+</p>
+<p>
+<strong>No OpenShift</strong>
+</p>
+<p>
+Upstream Kubernetes + CNCF
+</p>
+</td>
+<td style="text-align: center;">
+<p>
+<strong>43</strong>
+</p>
+<p>
+<strong>Architecture decision records (ADRs)</strong>
+</p>
+<p>
+Versions, workarounds, and limitations all documented
+</p>
+</td>
+<td style="text-align: center;">
+<p>
+<strong>1 person + AI</strong>
+</p>
+<p>
+<strong>Development setup</strong>
+</p>
+<p>
+One lead and Claude Code
+</p>
+</td>
+</tr>
+</tbody>
+</table>
+<p>H200 × 4 single node · kubeadm Kubernetes · demonstrated November 2026</p>
+<section id="why-bind-everything-to-one-identity" class="level2">
+<h2 class="anchored" data-anchor-id="why-bind-everything-to-one-identity">01 Why “Bind Everything to One Identity”</h2>
+<p>Standards for software supply chain security are already well established. SLSA provides provenance that proves how a build was carried out, and Sigstore provides keyless signing, with no keys to carry around, along with a public transparency log. The runtime side of AI agents is not there yet. Which models an agent called and how many times, and which tools it tried to use before being blocked, are recorded in logs whose format differs from one gateway to the next.</p>
+<p>Connecting the two worlds requires a key that both sides use. This demonstration used two keys.</p>
+<ul>
+<li><strong>Image digest</strong>: Build evidence is attached to the image digest (<code>sha256:...</code>). The deployment gate checks the signature and attestations for this digest, and confirms that the running pod has the same digest.</li>
+<li><strong>SPIFFE ID</strong>: A running agent receives a workload identity from SPIRE, such as <code>spiffe://taf.local/ns/agents/sa/sample-agent</code>. The model gateway, tool gateway, guardrails, and traces all record the caller by this identity.</li>
+</ul>
+<p>The evidence collector joins the build, deployment, runtime, and evaluation records on these two keys into a single package, and signs the package itself. This makes it possible to verify mechanically that “this agent” refers to the same subject in the build stage and the runtime stage.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="https://beatbywire.com/en/blog/posts/2026-12-14-tafactory-01-overview/media/summary.png" class="img-fluid figure-img"></p>
+<figcaption>Evidence package summary — build, policy checks, deployment gate, runtime, and evaluation are bound by the same agent identity</figcaption>
+</figure>
+</div>
+</section>
+<section id="the-overall-flow-from-tsf-to-the-evidence-package" class="level2">
+<h2 class="anchored" data-anchor-id="the-overall-flow-from-tsf-to-the-evidence-package">02 The Overall Flow: From TSF to the Evidence Package</h2>
+<p>The flow is divided into four stages.</p>
+<pre><code>소스(GitHub → Forgejo 미러) → 빌드(Konflux·Tekton) → 스캔(Trivy·Clair·OpenGrep·ClamAV)
+→ 서명(Sigstore) → 정책 검사(Conforma) → 배포 관문(Kyverno)
+→ 런타임(Kagenti·MaaS 게이트웨이·MCP 게이트웨이·가드레일) → 증적 패키지</code></pre>
+<ol type="1">
+<li><strong>Trusted Software Factory (build evidence)</strong>: When a commit arrives, Konflux builds it, open-source scanners check it, and Tekton Chains signs the image and its SLSA provenance. Conforma evaluates the results against SLSA-based policy and, if there are no violations, attaches a pass attestation.</li>
+<li><strong>Deployment gate</strong>: Kyverno allows deployment only for images that carry a signature, provenance, and the Conforma pass attestation.</li>
+<li><strong>Trusted AgentOps (runtime evidence)</strong>: An agent’s model calls must go through the MaaS gateway, and its tool calls through the MCP gateway. Guardrails judge inputs and outputs, and traces retain the SPIFFE ID attached by the platform. Red-teaming and benchmark evaluations also run through the same gateways.</li>
+<li><strong>Evidence package</strong>: The records above are bound by SPIFFE ID and image digest into JSON and HTML, uploaded to the registry as an OCI artifact, and signed keylessly.</li>
+</ol>
+<p>Part 2 covers stages 1 and 2 (the build supply chain and the deployment gate), and Part 3 covers stages 3 and 4 (runtime controls and the evidence package), both in detail with real logs.</p>
+</section>
+<section id="three-common-axes-identity-signing-and-policy" class="level2">
+<h2 class="anchored" data-anchor-id="three-common-axes-identity-signing-and-policy">03 Three Common Axes: Identity, Signing, and Policy</h2>
+<p>There are more than 30 components, but only three axes run through all of them.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Axis</th>
+<th>Components</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Identity</td>
+<td>SPIFFE/SPIRE, Keycloak</td>
+<td>Issue an SVID to each workload. Automatically register the agent’s Keycloak client by SPIFFE ID</td>
+</tr>
+<tr class="even">
+<td>Signing</td>
+<td>Sigstore (self-hosted Fulcio, Rekor, TUF), Cosign</td>
+<td>Keylessly sign images, provenance, policy results, and the evidence package, and record them in the transparency log</td>
+</tr>
+<tr class="odd">
+<td>Policy</td>
+<td>Conforma (Rego), Kyverno, Kuadrant AuthPolicy</td>
+<td>Build verdicts, deployment admission, and authorization of model and tool calls</td>
+</tr>
+</tbody>
+</table>
+<p>I made sure identity, signing, and policy do not operate in isolation from one another. For example, the signer of the build signature is the Kubernetes service account identity of Tekton Chains, the signer of the Conforma result is the integration test service account, and the signer of the evidence package is the evidence collector’s service account. Who signed which piece of evidence is always recorded as an identity.</p>
+</section>
+<section id="without-openshift-porting-to-vanilla-kubernetes" class="level2">
+<h2 class="anchored" data-anchor-id="without-openshift-porting-to-vanilla-kubernetes">04 Without OpenShift: Porting to Vanilla Kubernetes</h2>
+<p>Red Hat’s original architecture assumes OpenShift. This demonstration started from the principle of using neither OpenShift nor OKD. Organizations in Korea need a setup that is not tied to a particular distribution, and with air-gapped deployment in mind, the system has to be explainable using upstream components alone.</p>
+<p>So I replaced upstream components that depend on OpenShift-specific APIs with Kubernetes-native resources and installed them that way.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>OpenShift assumption</th>
+<th>What replaced it</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Route</td>
+<td>Gateway API (Istio implementation)</td>
+</tr>
+<tr class="even">
+<td>SCC</td>
+<td>Pod Security Admission</td>
+</tr>
+<tr class="odd">
+<td>OLM-based installation</td>
+<td>Helm charts and Kustomize, with rendered output committed to Git</td>
+</tr>
+<tr class="even">
+<td>ODH models-as-a-service</td>
+<td>The same structure built directly with an Istio Gateway + Kuadrant (AuthPolicy, TokenRateLimitPolicy)</td>
+</tr>
+<tr class="odd">
+<td>Commercial scanners (Snyk, etc.)</td>
+<td>Trivy, Clair, OpenGrep, ClamAV</td>
+</tr>
+</tbody>
+</table>
+<p>The environment is a single server with four NVIDIA H200 GPUs. I built a single-node cluster (Kubernetes v1.36) with kubeadm, using Cilium as the CNI, Istio as the service mesh, and Argo CD for GitOps. GPUs were allocated to fixed roles.</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>GPU</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>0–1</td>
+<td>Agent LLM <code>Qwen3.8-27B-FP8</code> (vLLM, tensor parallelism 2)</td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td>Guardrail classification model <code>Qwen3Guard-Gen-8B</code></td>
+</tr>
+<tr class="odd">
+<td>3</td>
+<td>LLM-judge evaluation model <code>gemma-4-31B-it</code></td>
+</tr>
+</tbody>
+</table>
+<p>Every component version is pinned to a fixed date, and charts and images are specified down to the sha256 digest. I did not use <code>latest</code> or <code>main</code> anywhere. If a system that produces evidence cannot say exactly what it is made of, its evidence is hard to trust.</p>
+</section>
+<section id="how-we-worked-one-person-and-an-ai-agent" class="level2">
+<h2 class="anchored" data-anchor-id="how-we-worked-one-person-and-an-ai-agent">05 How We Worked: One Person and an AI Agent</h2>
+<p>For this demonstration, one lead handled design, implementation, review, and operations together with an AI coding agent (Claude Code). To make the way we worked match the message of a trusted supply chain, I set a few rules.</p>
+<ul>
+<li><strong>The AI agent does not run on the server that holds the signing infrastructure.</strong> Claude Code runs only on a laptop (Mac), and the GPU server is treated purely as a work target. This keeps an agent with shell access from residing on a node that holds signing keys.</li>
+<li><strong>Cluster changes are made only through Git.</strong> Merging to <code>main</code> is deployment, and Argo CD reads <code>main</code> and applies it. Server-side preparation is also done only with committed scripts, and the commit hash is recorded in the execution log.</li>
+<li><strong>Humans handle sudo, keys, deletions, and policy.</strong> The lead runs any script that needs sudo, and humans manage signing keys and administrator credentials. Policy code (Rego, Kyverno, AuthPolicy) is merged only after the lead reviews it.</li>
+<li><strong>Code written by the AI also goes through the supply chain.</strong> The evidence collector, the sample agent, and even the evaluation and red-teaming images were built and signed by this repository’s own build supply chain. This is what is known as dogfooding.</li>
+<li><strong>Every decision is recorded.</strong> Version choices, workarounds for upstream bugs, and known limitations are documented in 43 ADRs.</li>
+</ul>
+<p>Using this approach, I went through six phases (Phase 0 to 5), from building the foundation to the end-to-end demonstration. Each phase had defined completion criteria, and I moved on to the next only after all of them were verified.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Phase</th>
+<th>Content</th>
+<th>Completion criteria</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Phase 0</td>
+<td>Foundation: Kubernetes, GPUs, certificates, identity, secret store</td>
+<td>4 GPUs visible from a pod, SVID issued to a test pod</td>
+</tr>
+<tr class="even">
+<td>Phase 1</td>
+<td>Build supply chain (TSF)</td>
+<td>A sample image flows automatically through build → signing → SBOM → scanning → Conforma pass</td>
+</tr>
+<tr class="odd">
+<td>Phase 2</td>
+<td>AgentOps</td>
+<td>Unauthorized tool and model calls and token limit overruns are blocked, traces carry the SPIFFE ID</td>
+</tr>
+<tr class="even">
+<td>Phase 3</td>
+<td>Deployment gate</td>
+<td>Signed images are deployed; images that are unsigned or fail policy are rejected</td>
+</tr>
+<tr class="odd">
+<td>Phase 4</td>
+<td>Evidence package</td>
+<td>One agent’s build, calls, and evaluation come out as a single package, and the signature verifies</td>
+</tr>
+<tr class="even">
+<td>Phase 5</td>
+<td>E2E demonstration</td>
+<td>Reproduced from commit to evidence package with no human intervention</td>
+</tr>
+</tbody>
+</table>
+<p>The biggest lesson from working with an AI agent is that <strong>setting boundaries</strong> matters more than speed. If you do not first decide what to delegate and what humans keep control of, the faster you build, the less trustworthy the results become. I summarize the mistakes I actually made and the lessons from them at the end of Part 3.</p>
+</section>
+<section id="what-was-verified-and-what-was-not" class="level2">
+<h2 class="anchored" data-anchor-id="what-was-verified-and-what-was-not">06 What Was Verified and What Was Not</h2>
+<p>The result of the demonstration comes down to one line: <strong>on the installed platform, a new commit flowed all the way to a signed evidence package with no human intervention.</strong> There were two successful runs of this kind (26 min 38 sec and 11 min 20 sec).</p>
+<p>There are also limitations that deserve equal weight.</p>
+<ul>
+<li><strong>It is a single node.</strong> Build pods and signing components run on the same node. I used NetworkPolicy to restrict connections into the signing components and the secret store, but I do not claim SLSA L3 build isolation.</li>
+<li><strong>There is no independent reviewer.</strong> Policy code was self-reviewed by the lead, and all other changes were written and verified by the AI agent before being merged.</li>
+<li><strong>The reproduction scope is narrow.</strong> I did not verify reproduction from a freshly installed cluster, air-gapped installation, or behavior after a restart of the signing components.</li>
+<li><strong>The upstream projects are alpha.</strong> Konflux, Kagenti, and MCP Gateway are all at the <code>v1alpha1</code> stage.</li>
+<li><strong>The regulatory mapping has not had legal review.</strong> I mapped the evidence items to Korean regulatory requirements, but it has not been reviewed by legal counsel.</li>
+</ul>
+<p>In the next part, I follow, through real logs, how a single commit becomes a signed image, passes the gates, and runs.</p>
+<p><strong>Series contents</strong></p>
+<ol type="1">
+<li>From Build to Runtime, Bound Together by a Single Agent Identity (this post)</li>
+<li><a href="../2026-12-15-tafactory-02-supply-chain/index.html">From Commit to Signed Image: The Trusted Supply Chain and the Deployment Gate</a></li>
+<li><a href="../2026-12-16-tafactory-03-runtime-evidence/index.html">What Was Called and What Was Blocked: Runtime Controls and the Evidence Package</a></li>
+</ol>
+
+
+</section>
+
+<a onclick="window.scrollTo(0, 0); return false;" id="quarto-back-to-top"><i class="bi bi-arrow-up"></i> Back to top</a> ]]></description>
+  <category>trusted-agent-factory</category>
+  <category>kubernetes</category>
+  <category>supply-chain</category>
+  <category>agentops</category>
+  <guid>https://beatbywire.com/en/blog/posts/2026-12-14-tafactory-01-overview/</guid>
+  <pubDate>Mon, 14 Dec 2026 00:00:00 GMT</pubDate>
+</item>
 <item>
   <title>Hvme, a Fast Analysis Framework That Combines a Causal Engine and a Language Model</title>
   <dc:creator>NOWAVE </dc:creator>

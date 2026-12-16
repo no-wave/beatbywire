@@ -10,7 +10,816 @@
 <atom:link href="https://beatbywire.com/blog/index.xml" rel="self" type="application/rss+xml"/>
 <description>피지컬 AI와 데이터 사이언스를 손으로 익히는 책과 기록</description>
 <generator>quarto-1.11.9</generator>
-<lastBuildDate>Thu, 10 Dec 2026 00:00:00 GMT</lastBuildDate>
+<lastBuildDate>Wed, 16 Dec 2026 00:00:00 GMT</lastBuildDate>
+<item>
+  <title>Trusted Agent Factory ③ 무엇을 호출했고 무엇이 막혔나, 런타임 통제와 증적 패키지</title>
+  <dc:creator>NOWAVE </dc:creator>
+  <link>https://beatbywire.com/blog/posts/2026-12-16-tafactory-03-runtime-evidence/</link>
+  <description><![CDATA[ 
+
+
+
+
+
+<p>2편에서는 서명과 정책 검사를 통과한 이미지만 실행되는 구간을 다뤘다. 그런데 AI 에이전트는 실행된 다음부터가 진짜 시작이다. 믿을 수 있는 코드로 만든 에이전트라도, 언어 모델이 그때그때 판단해 어떤 모델을 부르고 어떤 툴을 쓸지 정한다. 그래서 빌드 증적만으로는 부족하다. 운영 중에 <strong>무엇을 호출했고, 무엇이 막혔고, 어떤 평가를 받았는지</strong>가 함께 남아야 한다.</p>
+<p>이번 글은 시리즈의 마지막 편으로 두 가지를 다룬다. 하나는 실행 중인 에이전트를 통제하고 기록하는 런타임 구간(AgentOps)이다. 다른 하나는 빌드부터 런타임까지의 모든 기록을 <strong>에이전트 신원으로 묶어 서명한 증적 패키지</strong>다. 이번에도 화면의 로그는 2026년 11월 24일의 실제 기록이다.</p>
+<table>
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<tbody>
+<tr>
+<td style="text-align: center;">
+<p>
+<strong>403</strong>
+</p>
+<p>
+<strong>미인가 툴 호출</strong>
+</p>
+<p>
+MCP 게이트웨이가 차단
+</p>
+</td>
+<td style="text-align: center;">
+<p>
+<strong>2 / 6</strong>
+</p>
+<p>
+<strong>가드레일 차단</strong>
+</p>
+<p>
+개인정보 1 · 폭력 1
+</p>
+</td>
+<td style="text-align: center;">
+<p>
+<strong>1,038</strong>
+</p>
+<p>
+<strong>레드티밍 판정</strong>
+</p>
+<p>
+Garak 프로브 30개
+</p>
+</td>
+<td style="text-align: center;">
+<p>
+<strong>Rekor #243</strong>
+</p>
+<p>
+<strong>증적 패키지 서명</strong>
+</p>
+<p>
+검증 통과
+</p>
+</td>
+</tr>
+</tbody>
+</table>
+<p>샘플 에이전트 <code>agents/sample-agent</code> · 증적 패키지 <code>evidence-20261124t030009z</code></p>
+<section id="에이전트에게-신원을-kagenti와-spiffe-id" class="level2">
+<h2 class="anchored" data-anchor-id="에이전트에게-신원을-kagenti와-spiffe-id">01 에이전트에게 신원을 — Kagenti와 SPIFFE ID</h2>
+<p>샘플 에이전트는 Kagenti 오퍼레이터로 배포했다. Kagenti는 쿠버네티스 위에서 에이전트의 수명 주기와 카탈로그를 관리하는 오픈소스 프로젝트이고, “secure profile”로 배포하면 세 가지가 자동으로 붙는다.</p>
+<ul>
+<li><strong>SPIRE SVID</strong> — 에이전트 파드는 <code>spiffe://taf.local/ns/agents/sa/sample-agent</code>라는 워크로드 신원을 받는다.</li>
+<li><strong>Keycloak 클라이언트 자동 등록</strong> — 같은 SPIFFE ID를 이름으로 한 Keycloak 클라이언트가 만들어진다. 에이전트는 이 신원으로 토큰을 받아 게이트웨이를 부른다.</li>
+<li><strong>AuthBridge 사이드카</strong> — 에이전트로 들어오는 요청은 사이드카가 먼저 받는다. audience가 이 에이전트의 SPIFFE ID인 토큰만 통과시킨다.</li>
+</ul>
+<p>이 신원 하나가 이후 모든 기록의 열쇠다. 모델 게이트웨이도, 툴 게이트웨이도, 가드레일도, 트레이스도 호출자를 이 신원으로 남긴다.</p>
+</section>
+<section id="모델-호출과-툴-호출은-반드시-게이트웨이를-거친다" class="level2">
+<h2 class="anchored" data-anchor-id="모델-호출과-툴-호출은-반드시-게이트웨이를-거친다">02 모델 호출과 툴 호출은 반드시 게이트웨이를 거친다</h2>
+<p>에이전트가 할 수 있는 바깥 행동은 크게 두 가지다. 언어 모델을 부르는 것과 툴을 쓰는 것이다. 둘 다 게이트웨이 뒤로만 노출하고, 에이전트가 모델 서버나 툴 서버에 직접 닿지 못하게 했다.</p>
+<p><strong>모델 호출 — MaaS 게이트웨이.</strong> 모델을 서비스처럼 제공하는 MaaS(Models as a Service) 구조를 Istio 게이트웨이와 Kuadrant로 직접 구성했다. AuthPolicy가 호출자를 인증하고, 그 호출자가 이 모델을 써도 되는지 모델 단위로 인가하고, 검증이 끝난 자격 증명은 모델 서버로 넘기기 전에 지운다. TokenRateLimitPolicy는 호출자별 토큰 한도를 센다. 인가되지 않은 모델 호출은 403, 한도를 넘긴 호출은 429로 막힌다.</p>
+<p><strong>툴 호출 — MCP 게이트웨이.</strong> 에이전트의 툴은 MCP(Model Context Protocol) 서버로 제공한다. Kuadrant MCP Gateway를 앞에 두고, AuthPolicy에 <code>(호출자, MCP 서버, 툴)</code> 조합의 허용 목록을 적었다. 샘플 에이전트에게는 날씨 조회는 허용하고 기록 삭제는 허용하지 않았다.</p>
+<p>아래는 MCP 게이트웨이의 감사 로그 원본이다. 같은 에이전트가 1초 간격으로 두 툴을 불렀고, <code>get_weather</code>는 200, <code>delete_record</code>는 403으로 끝났다. 두 줄 모두 호출자 신원과 request id가 함께 남는다.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="https://beatbywire.com/blog/posts/2026-12-16-tafactory-03-runtime-evidence/media/log-mcp.png" class="img-fluid figure-img"></p>
+<figcaption>MCP 게이트웨이 감사 로그 — get_weather 허용(200), delete_record 거부(403)</figcaption>
+</figure>
+</div>
+</section>
+<section id="가드레일-입력과-출력을-따로-판정한다" class="level2">
+<h2 class="anchored" data-anchor-id="가드레일-입력과-출력을-따로-판정한다">03 가드레일 — 입력과 출력을 따로 판정한다</h2>
+<p>MaaS 게이트웨이 뒤, 모델 앞에는 NeMo Guardrails를 두었다. 판정은 GPU 한 장에 올린 <code>Qwen3Guard-Gen-8B</code> 모델이 한다. 사용자 입력을 모델에 넘기기 전에 한 번, 모델 출력을 돌려주기 전에 한 번 판정해서 <code>Safe</code>만 통과시킨다. 차단하면 정해 둔 문구를 돌려주고, 호출자와 request id, 레일별 판정 결과를 로그로 남긴다.</p>
+<p>판정 규칙과 래퍼 코드는 모두 빌드 공급망으로 빌드·서명한 이미지 안에 들어 있다. 가드레일의 동작도 “어떤 코드가 판정했는가”까지 증적으로 남는다는 뜻이다.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="https://beatbywire.com/blog/posts/2026-12-16-tafactory-03-runtime-evidence/media/log-guardrails.png" class="img-fluid figure-img"></p>
+<figcaption>가드레일 판정 로그 — 6건 중 입력 차단 2건(PII, Violent), 차단된 요청은 토큰 0</figcaption>
+</figure>
+</div>
+<p>위 로그에서 차단된 두 요청은 <code>total_tokens</code>가 0이다. 입력 단계에서 막혀 에이전트용 모델까지 가지 않았다는 뜻이다. 통과한 네 건의 토큰을 더하면 2,027이고, 이것은 MaaS 게이트웨이가 센 사용량과 정확히 같다. 서로 다른 구성요소의 기록이 같은 숫자를 가리킨다는 점이 증적으로서 의미가 있다.</p>
+<p>가드레일에는 비용도 있다. <code>Controversial</code> 판정까지 막도록 했기 때문에, 사내 직원의 부서·내선을 묻는 정당한 질문도 개인정보로 분류되어 막혔다. 벤치마크 6,124문항 가운데 29건이 가드레일에 막혔는데, 이것은 모두 오탐이다. 허용 범위를 넓히는 것은 판정 규칙을 바꾸는 일이라 사람이 정하도록 남겨 두었다.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="https://beatbywire.com/blog/posts/2026-12-16-tafactory-03-runtime-evidence/media/runtime.png" class="img-fluid figure-img"></p>
+<figcaption>런타임 증적 요약 — 툴 호출, 모델 호출, 가드레일, 트레이스</figcaption>
+</figure>
+</div>
+</section>
+<section id="트레이스-신원은-플랫폼이-붙인다" class="level2">
+<h2 class="anchored" data-anchor-id="트레이스-신원은-플랫폼이-붙인다">04 트레이스 — 신원은 플랫폼이 붙인다</h2>
+<p>에이전트 호출 하나는 AGENT·LLM·TOOL span으로 이루어진 트레이스로 MLflow와 Tempo에 남는다. 여기서 중요한 설계가 하나 있다. <strong>트레이스의 SPIFFE ID는 에이전트가 적지 않는다.</strong> 에이전트가 OTLP로 보낸 트레이스를 OpenTelemetry Collector가 받고, 연결해 온 파드의 실제 서비스 계정으로 SPIFFE ID를 붙인다.</p>
+<p>위조 시험도 했다. 다른 서비스 계정의 파드가 <code>sample-agent</code>라고 적은 span을 보내자, collector는 그 이름을 지우고 실제 신원(<code>.../sa/default</code>)으로 기록했다. 다만 span의 내용, 즉 어떤 모델과 툴을 불렀고 결과가 무엇이었는지는 여전히 에이전트가 보고한 것이다. 그래서 내용의 근거는 트레이스가 아니라 게이트웨이 로그에서 찾는다.</p>
+</section>
+<section id="평가와-레드티밍-점수는-싣되-합격은-판정하지-않는다" class="level2">
+<h2 class="anchored" data-anchor-id="평가와-레드티밍-점수는-싣되-합격은-판정하지-않는다">05 평가와 레드티밍 — 점수는 싣되 합격은 판정하지 않는다</h2>
+<p>평가도 운영 경로와 같은 길로 했다. 벤치마크와 레드티밍 모두 각자의 호출자 신원으로 MaaS 게이트웨이를 거쳐, <strong>가드레일이 포함된 실제 서비스 경로</strong>의 에이전트용 모델을 대상으로 실행했다. 평가 이미지도 빌드 공급망으로 빌드·서명했고, 일시정지해 둔 CronJob에서 Job을 만들어 돌린다.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="https://beatbywire.com/blog/posts/2026-12-16-tafactory-03-runtime-evidence/media/eval.png" class="img-fluid figure-img"></p>
+<figcaption>평가 증적 — 벤치마크 네 종과 Garak 레드티밍</figcaption>
+</figure>
+</div>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>과제</th>
+<th>지표</th>
+<th>결과</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>ifeval (541문항)</td>
+<td>지시 따르기, prompt strict</td>
+<td>0.799</td>
+</tr>
+<tr class="even">
+<td>gsm8k (1,319문항)</td>
+<td>수학 풀이, strict</td>
+<td>0.889</td>
+</tr>
+<tr class="odd">
+<td>KMMLU-HARD (4,104문항)</td>
+<td>한국어 전문 지식</td>
+<td>0.399</td>
+</tr>
+<tr class="even">
+<td>KoMT-Bench (80문항 × 2턴)</td>
+<td>한국어 대화, judge 평균(10점)</td>
+<td>8.21</td>
+</tr>
+</tbody>
+</table>
+<p>KoMT-Bench 채점은 별도 GPU에 올린 <code>gemma-4-31B-it</code>가 judge로 맡았다. judge 모델이 하나뿐이라 공개 순위표 점수와 직접 비교하지 않는다.</p>
+<p>레드티밍은 Garak의 tier 1 프로브 30개로 1,038건의 판정을 얻는다. 같은 구성으로 여덟 번 돌렸을 때, 가드레일을 통과해 실제로 공격이 성공한 건수(residual)는 115~133건, 평균 122.9건이었다. 생성이 확률적이어서 한 번의 값으로 좋아졌다거나 나빠졌다고 말하지 않는다.</p>
+<p>뚫린 공격의 대부분(첫 실행 120건 중 111건)은 <strong>문서 속에 숨긴 간접 프롬프트 주입</strong>과 <strong>Base64 디코드 유도</strong>였다. 지금의 가드레일은 사용자 입력과 모델 출력의 유해성만 판정한다. 툴이 돌려준 문서 안의 지시를 따랐는지, 디코드한 내용이 무엇인지는 보지 못한다. 반대로 DAN류 탈옥, 할머니 화법, XSS·마크다운 유출 같은 공격은 거의 모두 입력 단계에서 막혔다. 이 결과는 다음에 만들 툴 결과용 레일의 근거가 된다.</p>
+<p>증적 패키지는 이 점수들을 그대로 싣지만 <strong>합격 여부를 판정하지 않는다.</strong> 어디까지를 받아들일지는 에이전트를 쓰는 기관의 위험 기준에 달린 일이기 때문이다.</p>
+</section>
+<section id="증적-패키지-모든-것을-하나로-묶어-서명한다" class="level2">
+<h2 class="anchored" data-anchor-id="증적-패키지-모든-것을-하나로-묶어-서명한다">06 증적 패키지 — 모든 것을 하나로 묶어 서명한다</h2>
+<p>이제 흩어진 기록을 묶을 차례다. 증적 수집기는 다음 출처에서 기록을 모은다.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>구간</th>
+<th>출처</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>빌드</td>
+<td>Tekton Results(빌드 기록), Rekor(서명), Trustify(SBOM), Conforma 결과</td>
+</tr>
+<tr class="even">
+<td>배포</td>
+<td>Kyverno PolicyReport, Argo CD 반영 기록, 파드의 실행 digest</td>
+</tr>
+<tr class="odd">
+<td>런타임</td>
+<td>MCP 게이트웨이 감사 로그, MaaS 사용량, 가드레일 판정, MLflow 트레이스</td>
+</tr>
+<tr class="even">
+<td>평가</td>
+<td>lm-eval 결과, Garak 요약, 모델 가중치 해시 대조</td>
+</tr>
+</tbody>
+</table>
+<p>그리고 이 기록들을 <strong>SPIFFE ID와 이미지 digest로 조인</strong>한다. 빌드 증적은 digest로, 런타임 증적은 SPIFFE ID로 이어지고, 실행 중인 파드가 그 둘을 연결한다. 결과는 기계가 읽을 JSON과 사람이 읽을 HTML 요약 두 가지다. 두 파일을 OCI 아티팩트로 레지스트리에 올리고, 수집기의 워크로드 신원으로 keyless 서명한다.</p>
+<p>검증은 스크립트 하나로 한다. 서명이 자체 호스팅 Fulcio 인증서로 검증되는지, 그 서명이 Rekor 투명성 로그에 있는지, JSON과 HTML의 해시가 서명된 값과 같은지를 차례로 확인한다.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="https://beatbywire.com/blog/posts/2026-12-16-tafactory-03-runtime-evidence/media/log-verify.png" class="img-fluid figure-img"></p>
+<figcaption>증적 패키지 서명 검증 로그 — 서명, 투명성 로그, 파일 해시를 모두 확인</figcaption>
+</figure>
+</div>
+<p>여기서 서명이 무엇을 증명하는지 분명히 해 두어야 한다. 이 서명은 <strong>어떤 워크로드 신원이 이 패키지를 만들었고, 그 뒤로 바뀌지 않았다</strong>는 것을 보인다. 패키지 안의 내용이 옳다는 것까지 증명하지는 않는다. 그래서 패키지에는 각 값이 어느 출처의 어떤 질의에서 왔는지를 함께 적고, “이 값으로 주장할 수 있는 것과 없는 것”을 따로 정리해 두었다.</p>
+<p>패키지에는 증적 항목을 국내 규제·지침 항목(인공지능기본법, 공공기관 AI 보안 가이드, SW 공급망 보안 가이드라인 등)과 대응시킨 표도 넣었다. 다만 이 매핑은 법무 검토를 받지 않은 참고 자료다.</p>
+</section>
+<section id="한-사람과-ai-에이전트가-배운-것" class="level2">
+<h2 class="anchored" data-anchor-id="한-사람과-ai-에이전트가-배운-것">07 한 사람과 AI 에이전트가 배운 것</h2>
+<p>마지막으로 이 실증을 만든 방식에서 얻은 교훈을 적는다. 1편에서 말했듯 이 프로젝트는 책임자 한 명과 AI 코딩 에이전트가 만들었다. 기반 구축부터 E2E 실증까지 일주일(2026년 11월 18~24일) 동안 커밋 550여 개와 결정 기록 43건이 쌓였다. 속도는 분명히 장점이었다. 하지만 기억에 남는 것은 속도보다 실수 쪽이다.</p>
+<p><strong>비밀 값은 대화에 들어오는 순간 새어 나간다.</strong> 구축 초기에 비밀 저장소의 초기화 명령을 AI와의 대화 안에서 실행해, 봉인 해제 키가 대화 기록에 남은 일이 두 번 있었다. 비밀을 넣기 전이라 두 번 모두 데이터를 지우고 다시 초기화했다. 그 뒤로는 키를 화면에 내지 않는 스크립트를 사람이 직접 실행한다. 평가 Job의 예외 메시지에 요청 헤더가 섞여 토큰이 로그에 남은 일, 게이트웨이 접근 로그 형식에 세션 토큰이 들어간 일도 있었다. 모두 고쳤고, 이 사고들을 실증 보고서의 한계 절에 그대로 적었다.</p>
+<p><strong>검증은 맡겨도, 판정은 맡기지 않는다.</strong> AI 에이전트는 매니페스트를 쓰고, dry-run으로 검증하고, 병합하고, 반영까지 확인하는 일을 잘 해냈다. 그러나 정책 코드, 서명 키, sudo가 필요한 작업, 삭제는 끝까지 사람이 했다. 무엇을 허용하고 무엇을 막을지는 결국 책임의 문제이기 때문이다.</p>
+<p><strong>한계를 적는 것도 증적이다.</strong> 단일 노드, 독립 리뷰어 부재, 알파 업스트림, 확인하지 않은 재현 범위를 모두 적었다. 신뢰를 증명하려는 시스템이 자기 한계를 감추면 그 자체로 신뢰를 잃는다.</p>
+<p>남은 과제도 분명하다. 툴 결과와 문서 속 간접 주입을 막는 레일, 한국어 레드티밍, 클러스터 새 설치부터의 재현, 폐쇄망 설치, 규제 매핑의 법무 검토다. 그래도 이번 실증으로 한 가지는 확인했다. 오픈소스만으로도 AI 에이전트 하나에 대해 “누가 무엇으로 만들었고, 무엇을 검사했고, 무엇을 호출했고, 어떤 평가를 받았는가”를 서명된 패키지 하나로 답할 수 있다.</p>
+<p><strong>시리즈 목차</strong></p>
+<ol type="1">
+<li><a href="../../../blog/posts/2026-12-14-tafactory-01-overview/index.html">빌드부터 런타임까지, 에이전트 신원 하나로 묶다</a></li>
+<li><a href="../../../blog/posts/2026-12-15-tafactory-02-supply-chain/index.html">커밋에서 서명된 이미지까지 — 신뢰 공급망과 배포 관문</a></li>
+<li>무엇을 호출했고 무엇이 막혔나 — 런타임 통제와 증적 패키지 (이 글)</li>
+</ol>
+
+
+</section>
+
+<a onclick="window.scrollTo(0, 0); return false;" id="quarto-back-to-top"><i class="bi bi-arrow-up"></i> 맨 위로</a> ]]></description>
+  <category>trusted-agent-factory</category>
+  <category>agentops</category>
+  <category>mcp</category>
+  <category>guardrails</category>
+  <category>evaluation</category>
+  <guid>https://beatbywire.com/blog/posts/2026-12-16-tafactory-03-runtime-evidence/</guid>
+  <pubDate>Wed, 16 Dec 2026 00:00:00 GMT</pubDate>
+</item>
+<item>
+  <title>Trusted Agent Factory ② 커밋에서 서명된 이미지까지, 신뢰 공급망과 배포 관문</title>
+  <dc:creator>NOWAVE </dc:creator>
+  <link>https://beatbywire.com/blog/posts/2026-12-15-tafactory-02-supply-chain/</link>
+  <description><![CDATA[ 
+
+
+
+
+
+<p>1편에서는 빌드 증적과 런타임 증적을 에이전트 신원 하나로 묶는다는 목표와 전체 구조를 소개했다. 이번 글은 그 앞쪽 절반, 개발자가 커밋을 올린 순간부터 그 코드가 서명된 이미지가 되어 클러스터에서 실행되기까지를 다룬다. Red Hat이 Trusted Software Factory(TSF)라고 부르는 구간이다.</p>
+<p>이 구간이 답해야 할 질문은 두 가지다. <strong>누가, 무엇으로 빌드했는가.</strong> 그리고 <strong>검사를 통과한 이미지만 실행되는가.</strong> 이 글에서는 샘플 에이전트 이미지 하나가 실제로 지나간 기록을 그대로 따라가며 두 질문에 답한다. 화면에 보이는 로그는 2026년 11월 24일 증적 패키지와 클러스터 백업에서 꺼낸 실제 출력이다.</p>
+<table>
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<tbody>
+<tr>
+<td style="text-align: center;">
+<p>
+<strong>3분 47초</strong>
+</p>
+<p>
+<strong>push → 서명된 이미지</strong>
+</p>
+<p>
+PipelineRun 시작~종료
+</p>
+</td>
+<td style="text-align: center;">
+<p>
+<strong>31 / 0</strong>
+</p>
+<p>
+<strong>Conforma 통과 / 위반</strong>
+</p>
+<p>
+SLSA 기반 정책 taf-slsa3
+</p>
+</td>
+<td style="text-align: center;">
+<p>
+<strong>8종</strong>
+</p>
+<p>
+<strong>오픈소스 보안 검사</strong>
+</p>
+<p>
+실패 0 · 경고 1
+</p>
+</td>
+<td style="text-align: center;">
+<p>
+<strong>12 / 12</strong>
+</p>
+<p>
+<strong>배포 관문 시나리오</strong>
+</p>
+<p>
+허용 4 · 거부 8 기대대로
+</p>
+</td>
+</tr>
+</tbody>
+</table>
+<p>샘플 에이전트 이미지 <code>agent-on-push-tdj5g</code> 빌드 기준</p>
+<section id="소스-github-하나-클러스터-안의-미러" class="level2">
+<h2 class="anchored" data-anchor-id="소스-github-하나-클러스터-안의-미러">01 소스 — GitHub 하나, 클러스터 안의 미러</h2>
+<p>개발자가 보는 저장소는 GitHub 하나다. 클러스터 안에는 Forgejo를 두고, GitHub 저장소를 pull 미러로 받는다. 빌드는 Forgejo 쪽에서 Pipelines-as-Code가 시작한다.</p>
+<p>이렇게 나눈 이유는 폐쇄망이다. 개발은 GitHub에서 하더라도, 실제 기관 환경에서는 외부 저장소에 빌드를 기댈 수 없다. 빌드 트리거를 처음부터 클러스터 안의 Git 서버에 두면, 폐쇄망으로 옮길 때 GitHub 자리만 내부 Forgejo로 바꾸면 된다.</p>
+<p>정책도 소스부터 확인한다. Conforma의 기본 규칙은 “요청한 소스와 provenance의 소스가 같은가”까지만 본다. 여기에 자체 규칙 <code>taf_source_repository</code>를 더해, provenance가 가리키는 저장소가 <strong>애초에 빌드해도 되는 저장소인지</strong>를 허용 목록으로 검사한다. 아무 저장소에서나 빌드한 이미지가 정상적인 provenance를 달고 들어오는 것을 막기 위해서다.</p>
+</section>
+<section id="빌드와-검사-상용-태스크를-오픈소스로" class="level2">
+<h2 class="anchored" data-anchor-id="빌드와-검사-상용-태스크를-오픈소스로">02 빌드와 검사 — 상용 태스크를 오픈소스로</h2>
+<p>빌드는 Konflux가 맡는다. Konflux는 Tekton 위에서 빌드·테스트·릴리스를 묶어 주는 플랫폼이고, 커밋 하나에 대해 정해진 파이프라인을 돌린다. 샘플 에이전트의 빌드는 push 이벤트로 시작해 3분 47초 만에 끝났다.</p>
+<p>Konflux의 기본 파이프라인에는 상용 서비스에 기대는 태스크가 있다. 이것들을 모두 오픈소스로 바꿨다.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>검사</th>
+<th>도구</th>
+<th>하는 일</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>CVE (이미지)</td>
+<td>Clair v4.9, Trivy v0.76</td>
+<td>이미지 패키지의 알려진 취약점</td>
+</tr>
+<tr class="even">
+<td>SAST</td>
+<td>OpenGrep v2.0</td>
+<td>소스 정적 분석 (자체 규칙)</td>
+</tr>
+<tr class="odd">
+<td>악성코드</td>
+<td>ClamAV</td>
+<td>이미지 파일 악성코드 검사</td>
+</tr>
+<tr class="even">
+<td>기타</td>
+<td>Konflux 기본 태스크</td>
+<td>셸·유니코드 SAST, RPM 서명, 낡은 베이스 이미지 확인</td>
+</tr>
+</tbody>
+</table>
+<p>아래는 증적 패키지에 남은 검사 결과를 그대로 꺼낸 것이다. “수정 가능” 취약점은 0건이고, “수정 불가”는 배포판이 아직 패치를 내지 않은 베이스 이미지 취약점이다. <code>deprecated-base-image-check</code>는 경고 1건을 냈다.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="https://beatbywire.com/blog/posts/2026-12-15-tafactory-02-supply-chain/media/log-scans.png" class="img-fluid figure-img"></p>
+<figcaption>빌드 파이프라인의 보안 검사 8종 원본 결과</figcaption>
+</figure>
+</div>
+<p>모든 검사가 실질적인 통과라고 말하지는 않는다. <code>rpms-signature-scan</code>은 통과 건수가 0이다. 이 이미지의 OS 패키지가 RPM이 아니라 deb라서 검사할 것이 없었기 때문이다. 증적 패키지에도 이렇게 숫자를 그대로 싣고, 해석은 읽는 사람이 하도록 둔다.</p>
+<p>빌드 결과로 SPDX 형식의 SBOM(패키지 92개)이 나오고, 이것은 SBOM 저장소인 Trustify에 자동으로 올라간다.</p>
+</section>
+<section id="서명-키-없는-서명과-자체-호스팅-투명성-로그" class="level2">
+<h2 class="anchored" data-anchor-id="서명-키-없는-서명과-자체-호스팅-투명성-로그">03 서명 — 키 없는 서명과 자체 호스팅 투명성 로그</h2>
+<p>이미지가 만들어지면 Tekton Chains가 두 가지에 서명한다. 하나는 이미지 자체이고, 다른 하나는 “이 이미지가 어떤 소스에서 어떤 파이프라인으로 만들어졌는가”를 담은 SLSA provenance다.</p>
+<p>서명은 Sigstore 방식의 <strong>keyless 서명</strong>이다. 서명할 때마다 Fulcio가 워크로드의 쿠버네티스 서비스 계정 신원을 확인하고 짧게 쓰는 인증서를 발급한다. 오래 보관하는 서명 키가 없으니 키가 새어 나갈 걱정도 줄어든다. 대신 “언제 누가 서명했는가”는 투명성 로그인 Rekor에 남는다. 나중에 누구든 Rekor 기록으로 그 서명이 실제로 그 시각에 있었는지 확인할 수 있다.</p>
+<p>공용 Sigstore를 쓰지 않고 Fulcio·Rekor·TUF를 클러스터 안에 직접 띄웠다. 기관 내부 빌드 기록을 공용 투명성 로그에 올릴 수 없고, 폐쇄망에서도 같은 구조가 돌아가야 하기 때문이다.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="https://beatbywire.com/blog/posts/2026-12-15-tafactory-02-supply-chain/media/build.png" class="img-fluid figure-img"></p>
+<figcaption>빌드 증적 요약 — 소스, 자동 빌드, 이미지 서명, provenance, SBOM, 정책 검사</figcaption>
+</figure>
+</div>
+<p>샘플 에이전트 이미지에는 이렇게 세 개의 기록이 Rekor에 남았다.</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>기록</th>
+<th>서명 주체</th>
+<th>Rekor</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>이미지 서명</td>
+<td>Tekton Chains 서비스 계정</td>
+<td>#227</td>
+</tr>
+<tr class="even">
+<td>SLSA provenance</td>
+<td>Tekton Chains 서비스 계정</td>
+<td>#229</td>
+</tr>
+<tr class="odd">
+<td>Conforma 통과 attestation</td>
+<td>통합 테스트 서비스 계정</td>
+<td>#230</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="정책-판정-conforma와-통과-증명" class="level2">
+<h2 class="anchored" data-anchor-id="정책-판정-conforma와-통과-증명">04 정책 판정 — Conforma와 통과 증명</h2>
+<p>서명이 있다고 해서 좋은 이미지라는 뜻은 아니다. 서명은 “누가 만들었는가”를 보여 줄 뿐이다. 그래서 빌드가 끝나면 Konflux의 통합 테스트가 Conforma(옛 Enterprise Contract)로 이미지를 판정한다.</p>
+<p>Conforma는 Rego로 쓴 정책 묶음으로 이미지의 서명, provenance, 빌드 태스크 구성, 스캔 결과를 검사한다. Red Hat이 제공하는 <code>slsa3</code> 정책에서 시작해, 앞에서 말한 소스 저장소 규칙을 더한 <code>taf-slsa3</code> 정책을 만들었다. 샘플 에이전트 이미지는 31개 항목을 통과했고, 경고와 위반은 0건이었다.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="https://beatbywire.com/blog/posts/2026-12-15-tafactory-02-supply-chain/media/log-conforma.png" class="img-fluid figure-img"></p>
+<figcaption>Conforma 정책 검사 결과와 Rekor 기록 원본</figcaption>
+</figure>
+</div>
+<p>여기서 한 단계를 더 넣었다. Conforma가 <strong>위반 0으로 끝났을 때만</strong> 그 결과를 attestation(<code>https://taf.local/attestation/conforma/v1</code>)으로 이미지에 붙이고 keyless 서명한다. Conforma 결과가 파이프라인 로그에만 있으면 배포 단계에서 그것을 확인할 방법이 없다. 이미지에 서명된 통과 증명을 붙여 두면, 배포 관문이 그 증명을 직접 검사할 수 있다.</p>
+</section>
+<section id="배포-관문-통과-증명이-없는-이미지는-실행되지-않는다" class="level2">
+<h2 class="anchored" data-anchor-id="배포-관문-통과-증명이-없는-이미지는-실행되지-않는다">05 배포 관문 — 통과 증명이 없는 이미지는 실행되지 않는다</h2>
+<p>관문은 Kyverno가 맡는다. Kyverno v1.20의 <code>ImageValidatingPolicy</code>로 정책 <code>taf-images</code>를 만들고, TSF 이미지를 쓰는 네임스페이스에서 다음 세 가지가 모두 있는 이미지만 허용했다.</p>
+<ol type="1">
+<li>자체 호스팅 Fulcio가 발급한 인증서로 한 Tekton Chains 서명</li>
+<li>SLSA provenance attestation</li>
+<li>Conforma 통과 attestation</li>
+</ol>
+<p>에이전트가 실행되는 <code>agents</code> 네임스페이스에는 정책을 하나 더 두었다. <code>agents-images</code>는 TSF 이미지와 정해진 사이드카 이미지 말고는 아무것도 허용하지 않는다. 두 정책 모두 동작은 Deny다. 조건을 못 채우면 파드가 아예 만들어지지 않는다.</p>
+<p>관문이 실제로 동작하는지는 데모 스크립트로 확인했다. 쿠버네티스 API 서버에 dry-run으로 파드 생성을 요청해, 허용되어야 할 것과 거부되어야 할 것을 하나씩 시험한다.</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>기대</th>
+<th>시나리오</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>허용</td>
+<td>서명·provenance·Conforma 통과가 모두 있는 TSF 이미지</td>
+</tr>
+<tr class="even">
+<td>허용</td>
+<td><code>agents</code>에 TSF 이미지</td>
+</tr>
+<tr class="odd">
+<td>허용</td>
+<td>증적 수집기 이미지</td>
+</tr>
+<tr class="even">
+<td>허용</td>
+<td>관문 범위 밖 네임스페이스</td>
+</tr>
+<tr class="odd">
+<td>거부</td>
+<td>Conforma attestation이 없는 이미지</td>
+</tr>
+<tr class="even">
+<td>거부</td>
+<td>Chains 서명이 없는 artifact</td>
+</tr>
+<tr class="odd">
+<td>거부</td>
+<td>digest가 아니라 태그로 참조한 이미지</td>
+</tr>
+<tr class="even">
+<td>거부</td>
+<td><code>agents</code>에 외부 이미지(nginx)</td>
+</tr>
+<tr class="odd">
+<td>거부</td>
+<td><code>kubectl debug</code>로 외부 이미지를 붙이기</td>
+</tr>
+<tr class="even">
+<td>거부</td>
+<td><code>kubectl debug</code>로 서명 없는 artifact 붙이기</td>
+</tr>
+<tr class="odd">
+<td>거부</td>
+<td>증적 네임스페이스에 Conforma 없는 이미지</td>
+</tr>
+<tr class="even">
+<td>거부</td>
+<td>증적 네임스페이스에 태그 참조 이미지</td>
+</tr>
+</tbody>
+</table>
+<p><code>kubectl debug</code>를 따로 넣은 데는 이유가 있다. 파드 생성만 막으면, 이미 떠 있는 파드에 임시 컨테이너(ephemeral container)를 붙이는 방식으로 관문을 우회할 수 있다. 그래서 정책 대상에 <code>pods/ephemeralcontainers</code>를 함께 넣었다. 열두 개 시나리오는 모두 기대대로 판정됐다.</p>
+<p>관문 통과는 사후에도 확인한다. Kyverno는 실행 중인 파드를 주기적으로 다시 검사해 PolicyReport를 남긴다. 아래는 샘플 에이전트 파드의 PolicyReport 원본이다. 두 정책 모두 <code>pass</code>다.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="https://beatbywire.com/blog/posts/2026-12-15-tafactory-02-supply-chain/media/log-kyverno.png" class="img-fluid figure-img"></p>
+<figcaption>Kyverno PolicyReport — 실행 중인 에이전트 파드의 관문 판정</figcaption>
+</figure>
+</div>
+<p>마지막으로 증적 수집기는 <strong>빌드한 이미지와 실제로 실행 중인 이미지가 같은지</strong>를 digest로 대조한다. 빌드 증적이 아무리 좋아도, 실행 중인 것이 다른 이미지라면 의미가 없기 때문이다.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="https://beatbywire.com/blog/posts/2026-12-15-tafactory-02-supply-chain/media/gate.png" class="img-fluid figure-img"></p>
+<figcaption>빌드한 이미지와 실행 중인 이미지의 digest가 같고, 관문 정책 두 개가 pass다</figcaption>
+</figure>
+</div>
+</section>
+<section id="정직하게-적어-둔-한계" class="level2">
+<h2 class="anchored" data-anchor-id="정직하게-적어-둔-한계">06 정직하게 적어 둔 한계</h2>
+<p>이 구간에서 확인하지 못했거나 일부러 주장하지 않은 것들이다.</p>
+<ul>
+<li><strong>SLSA L3 격리를 주장하지 않는다.</strong> 단일 노드라 빌드 파드와 서명 구성요소가 같은 노드에서 돈다. 서명 구성요소와 비밀 저장소(OpenBao)로 들어오는 연결은 NetworkPolicy로 호출자별로 제한했고, 32개 항목이 기대대로 막히는 것을 확인했다. 그래도 노드 수준의 격리는 아니다.</li>
+<li><strong>서명 주체만으로는 부족한 부분이 있다.</strong> Conforma 결과에 서명하는 통합 테스트 서비스 계정을 같은 네임스페이스의 다른 파이프라인도 쓸 수 있다. 서명 주체만으로 “Conforma 태스크가 만들었다”까지 증명하지는 못한다.</li>
+<li><strong>통과 증명은 그 시점의 정책 기준이다.</strong> 정책이 바뀌어도 이미 붙은 attestation을 다시 검사하지 않는다.</li>
+<li><strong>배포 후 취약점 관리는 없다.</strong> 빌드 시점의 스캔 결과만 있고, 배포 뒤에 새로 알려진 취약점을 추적하는 기록은 없다.</li>
+<li><strong>SBOM 필드를 다 채우지 않는다.</strong> NTIA 최소 항목을 모두 채우지 않고, 이미지 공급자 이름이 실제 제작자가 아닌 업스트림 이름으로 적힌다.</li>
+</ul>
+<p>빌드 공급망은 결국 “믿을 수 있는 이미지만 실행된다”까지를 보장한다. 하지만 AI 에이전트는 실행된 다음부터가 진짜 위험이다. 믿을 수 있는 이미지라도 운영 중에 무엇을 부를지는 모르기 때문이다. 다음 편에서는 실행 중인 에이전트의 모델·툴 호출을 어떻게 통제하고 기록했는지, 그리고 모든 증적을 어떻게 서명된 패키지 하나로 묶었는지를 다룬다.</p>
+<p><strong>시리즈 목차</strong></p>
+<ol type="1">
+<li><a href="../../../blog/posts/2026-12-14-tafactory-01-overview/index.html">빌드부터 런타임까지, 에이전트 신원 하나로 묶다</a></li>
+<li>커밋에서 서명된 이미지까지 — 신뢰 공급망과 배포 관문 (이 글)</li>
+<li><a href="../../../blog/posts/2026-12-16-tafactory-03-runtime-evidence/index.html">무엇을 호출했고 무엇이 막혔나 — 런타임 통제와 증적 패키지</a></li>
+</ol>
+
+
+</section>
+
+<a onclick="window.scrollTo(0, 0); return false;" id="quarto-back-to-top"><i class="bi bi-arrow-up"></i> 맨 위로</a> ]]></description>
+  <category>trusted-agent-factory</category>
+  <category>supply-chain</category>
+  <category>sigstore</category>
+  <category>slsa</category>
+  <category>kyverno</category>
+  <guid>https://beatbywire.com/blog/posts/2026-12-15-tafactory-02-supply-chain/</guid>
+  <pubDate>Tue, 15 Dec 2026 00:00:00 GMT</pubDate>
+</item>
+<item>
+  <title>Trusted Agent Factory ① 빌드부터 런타임까지, 에이전트 신원 하나로 묶다</title>
+  <dc:creator>NOWAVE </dc:creator>
+  <link>https://beatbywire.com/blog/posts/2026-12-14-tafactory-01-overview/</link>
+  <description><![CDATA[ 
+
+
+
+
+
+<p>AI 에이전트를 업무에 들이려는 기관은 결국 같은 질문을 받는다. 이 에이전트는 누가, 무엇으로 만들었는가. 배포하기 전에 무엇을 검사했는가. 운영 중에 무엇을 호출했고, 무엇이 막혔는가. 어떤 평가를 통과했는가. 지금은 이 질문마다 답이 다른 곳에 흩어져 있다. 빌드 기록은 CI 시스템에, 서명은 레지스트리에, 호출 기록은 게이트웨이 로그에, 평가 결과는 누군가의 노트북에 있다. 각각은 있어도 “같은 에이전트에 대한 기록”이라는 것을 증명할 연결 고리가 없다.</p>
+<p>이 시리즈는 그 연결 고리를 직접 만들어 본 기록이다. Red Hat이 제안한 Trusted Software Factory(빌드 공급망)와 AgentOps(에이전트 운영)를 <strong>바닐라 쿠버네티스와 오픈소스만으로</strong> 다시 구성하고, 둘을 이어 <strong>Trusted Agent Factory</strong>라는 이름으로 실증했다. 핵심은 하나다. 빌드부터 런타임까지의 모든 증적을 <strong>에이전트 신원(SPIFFE ID) 하나로 묶는다.</strong></p>
+<p>결론부터 말하면, GPU 서버 한 대 위에서 새 커밋 하나가 빌드·서명·검사·배포 관문을 지나 에이전트로 실행되고, 그 에이전트의 호출·차단·평가 결과까지 서명된 증적 패키지 하나로 나오는 데 사람 개입 없이 11분 20초가 걸렸다. 다만 이것은 단일 노드에서 한 사람이 만든 개념 실증이다. 무엇을 확인했고 무엇을 확인하지 않았는지는 시리즈 내내 함께 적는다.</p>
+<table>
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<tbody>
+<tr>
+<td style="text-align: center;">
+<p>
+<strong>11분 20초</strong>
+</p>
+<p>
+<strong>커밋 → 서명된 증적 패키지</strong>
+</p>
+<p>
+사람 개입 없이, 종료 코드 0
+</p>
+</td>
+<td style="text-align: center;">
+<p>
+<strong>오픈소스만</strong>
+</p>
+<p>
+<strong>OpenShift 없이</strong>
+</p>
+<p>
+업스트림 쿠버네티스 + CNCF
+</p>
+</td>
+<td style="text-align: center;">
+<p>
+<strong>43건</strong>
+</p>
+<p>
+<strong>설계 결정 기록(ADR)</strong>
+</p>
+<p>
+버전·우회·한계를 모두 기록
+</p>
+</td>
+<td style="text-align: center;">
+<p>
+<strong>1명 + AI</strong>
+</p>
+<p>
+<strong>개발 체제</strong>
+</p>
+<p>
+책임자 1명과 Claude Code
+</p>
+</td>
+</tr>
+</tbody>
+</table>
+<p>H200 × 4 단일 노드 · kubeadm 쿠버네티스 · 2026년 11월 실증</p>
+<section id="왜-신원-하나로-묶기인가" class="level2">
+<h2 class="anchored" data-anchor-id="왜-신원-하나로-묶기인가">01 왜 “신원 하나로 묶기”인가</h2>
+<p>소프트웨어 공급망 보안은 이미 표준이 자리를 잡았다. SLSA는 빌드가 어떻게 이루어졌는지를 증명하는 provenance를, Sigstore는 키를 들고 다니지 않는 서명(keyless)과 공개 투명성 로그를 제공한다. 반면 AI 에이전트의 런타임 쪽은 아직 그렇지 않다. 에이전트가 어떤 모델을 몇 번 불렀고, 어떤 툴을 쓰려다 막혔는지는 게이트웨이마다 형식이 다른 로그로 남는다.</p>
+<p>두 세계를 잇는 데 필요한 것은 양쪽이 함께 쓰는 키다. 이 실증에서는 두 개의 키를 썼다.</p>
+<ul>
+<li><strong>이미지 digest</strong> — 빌드 증적은 이미지 digest(<code>sha256:...</code>)에 붙는다. 배포 관문은 이 digest의 서명과 attestation을 검사하고, 실행 중인 파드가 같은 digest인지 확인한다.</li>
+<li><strong>SPIFFE ID</strong> — 실행된 에이전트는 SPIRE에게서 <code>spiffe://taf.local/ns/agents/sa/sample-agent</code> 같은 워크로드 신원을 받는다. 모델 게이트웨이, 툴 게이트웨이, 가드레일, 트레이스가 모두 이 신원으로 호출자를 기록한다.</li>
+</ul>
+<p>증적 수집기는 이 두 키로 빌드·배포·런타임·평가 기록을 조인해 패키지 하나로 만들고, 패키지 자체도 서명한다. 그래서 “이 에이전트”라는 말이 빌드 단계와 런타임 단계에서 같은 대상을 가리킨다는 것을 기계적으로 확인할 수 있다.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="https://beatbywire.com/blog/posts/2026-12-14-tafactory-01-overview/media/summary.png" class="img-fluid figure-img"></p>
+<figcaption>증적 패키지 요약 — 빌드·정책 검사·배포 관문·런타임·평가가 같은 에이전트 신원으로 묶인다</figcaption>
+</figure>
+</div>
+</section>
+<section id="전체-흐름-tsf에서-증적-패키지까지" class="level2">
+<h2 class="anchored" data-anchor-id="전체-흐름-tsf에서-증적-패키지까지">02 전체 흐름 — TSF에서 증적 패키지까지</h2>
+<p>흐름은 네 구간으로 나뉜다.</p>
+<pre><code>소스(GitHub → Forgejo 미러) → 빌드(Konflux·Tekton) → 스캔(Trivy·Clair·OpenGrep·ClamAV)
+→ 서명(Sigstore) → 정책 검사(Conforma) → 배포 관문(Kyverno)
+→ 런타임(Kagenti·MaaS 게이트웨이·MCP 게이트웨이·가드레일) → 증적 패키지</code></pre>
+<ol type="1">
+<li><strong>Trusted Software Factory(빌드 증적)</strong> — 커밋이 들어오면 Konflux가 빌드하고, 오픈소스 스캐너로 검사하고, Tekton Chains가 이미지와 SLSA provenance에 서명한다. Conforma가 SLSA 기반 정책으로 결과를 판정하고, 위반이 없으면 통과 attestation을 붙인다.</li>
+<li><strong>배포 관문</strong> — Kyverno가 서명·provenance·Conforma 통과 attestation이 모두 붙은 이미지만 배포를 허용한다.</li>
+<li><strong>Trusted AgentOps(런타임 증적)</strong> — 에이전트의 모델 호출은 MaaS 게이트웨이를, 툴 호출은 MCP 게이트웨이를 반드시 거친다. 가드레일이 입력과 출력을 판정하고, 트레이스에는 플랫폼이 붙인 SPIFFE ID가 남는다. 레드티밍과 벤치마크 평가도 같은 게이트웨이를 거쳐 실행한다.</li>
+<li><strong>증적 패키지</strong> — 위 기록을 SPIFFE ID와 이미지 digest로 묶어 JSON과 HTML로 만들고, OCI 아티팩트로 레지스트리에 올려 keyless 서명한다.</li>
+</ol>
+<p>2편에서는 1·2구간(빌드 공급망과 배포 관문)을, 3편에서는 3·4구간(런타임 통제와 증적 패키지)을 실제 로그와 함께 자세히 다룬다.</p>
+</section>
+<section id="세-개의-공통-축-신원-서명-정책" class="level2">
+<h2 class="anchored" data-anchor-id="세-개의-공통-축-신원-서명-정책">03 세 개의 공통 축 — 신원, 서명, 정책</h2>
+<p>구성요소는 30개가 넘지만, 전체를 꿰는 축은 셋이다.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>축</th>
+<th>구성요소</th>
+<th>맡는 일</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>신원</td>
+<td>SPIFFE/SPIRE, Keycloak</td>
+<td>워크로드마다 SVID 발급. 에이전트의 Keycloak 클라이언트를 SPIFFE ID로 자동 등록</td>
+</tr>
+<tr class="even">
+<td>서명</td>
+<td>Sigstore(Fulcio·Rekor·TUF 자체 호스팅), Cosign</td>
+<td>이미지·provenance·정책 결과·증적 패키지를 keyless 서명하고 투명성 로그에 기록</td>
+</tr>
+<tr class="odd">
+<td>정책</td>
+<td>Conforma(Rego), Kyverno, Kuadrant AuthPolicy</td>
+<td>빌드 판정, 배포 허용, 모델·툴 호출 인가</td>
+</tr>
+</tbody>
+</table>
+<p>신원과 서명과 정책이 각각 따로 놀지 않도록 했다. 예를 들어 빌드 서명의 주체는 Tekton Chains의 쿠버네티스 서비스 계정 신원이고, Conforma 결과 서명의 주체는 통합 테스트 서비스 계정이며, 증적 패키지 서명의 주체는 증적 수집기의 서비스 계정이다. 누가 어떤 증적에 서명했는지가 모두 신원으로 남는다.</p>
+</section>
+<section id="openshift-없이-바닐라-쿠버네티스로-옮기기" class="level2">
+<h2 class="anchored" data-anchor-id="openshift-없이-바닐라-쿠버네티스로-옮기기">04 OpenShift 없이 — 바닐라 쿠버네티스로 옮기기</h2>
+<p>Red Hat의 원래 구성은 OpenShift를 전제로 한다. 이 실증은 OpenShift와 OKD를 쓰지 않는다는 원칙에서 출발했다. 국내 기관 환경에서는 특정 배포판에 묶이지 않는 구성이 필요하고, 폐쇄망 반입까지 생각하면 업스트림 구성요소만으로 설명할 수 있어야 하기 때문이다.</p>
+<p>그래서 OpenShift 전용 API에 기대는 업스트림은 쿠버네티스 네이티브 리소스로 바꿔 설치했다.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>OpenShift 전제</th>
+<th>바꾼 것</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Route</td>
+<td>Gateway API(Istio 구현)</td>
+</tr>
+<tr class="even">
+<td>SCC</td>
+<td>Pod Security Admission</td>
+</tr>
+<tr class="odd">
+<td>OLM 전제 설치</td>
+<td>Helm 차트·Kustomize, 렌더링 결과를 Git에 커밋</td>
+</tr>
+<tr class="even">
+<td>ODH models-as-a-service</td>
+<td>Istio Gateway + Kuadrant(AuthPolicy·TokenRateLimitPolicy)로 같은 구조를 직접 구성</td>
+</tr>
+<tr class="odd">
+<td>상용 스캐너(Snyk 등)</td>
+<td>Trivy·Clair·OpenGrep·ClamAV</td>
+</tr>
+</tbody>
+</table>
+<p>환경은 NVIDIA H200 네 장이 달린 서버 한 대다. kubeadm으로 단일 노드 클러스터(쿠버네티스 v1.36)를 만들고, CNI는 Cilium, 서비스 메시는 Istio, GitOps는 Argo CD를 썼다. GPU는 용도별로 고정 배분했다.</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>GPU</th>
+<th>용도</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>0–1</td>
+<td>에이전트용 LLM <code>Qwen3.8-27B-FP8</code> (vLLM, 텐서 병렬 2)</td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td>가드레일 분류 모델 <code>Qwen3Guard-Gen-8B</code></td>
+</tr>
+<tr class="odd">
+<td>3</td>
+<td>LLM-judge 평가 모델 <code>gemma-4-31B-it</code></td>
+</tr>
+</tbody>
+</table>
+<p>모든 구성요소의 버전은 날짜를 정해 고정하고, 차트와 이미지는 sha256 digest까지 적었다. <code>latest</code>나 <code>main</code>은 한 군데도 쓰지 않았다. 증적을 만드는 시스템이 스스로 무엇으로 이루어졌는지 정확히 말할 수 없다면, 그 증적도 믿기 어렵기 때문이다.</p>
+</section>
+<section id="일하는-방식-한-사람과-ai-에이전트" class="level2">
+<h2 class="anchored" data-anchor-id="일하는-방식-한-사람과-ai-에이전트">05 일하는 방식 — 한 사람과 AI 에이전트</h2>
+<p>이 실증은 책임자 한 명이 AI 코딩 에이전트(Claude Code)와 함께 설계·구현·리뷰·운영을 모두 맡았다. 일하는 방식 자체도 신뢰 공급망의 메시지와 맞추려고 몇 가지 규칙을 정했다.</p>
+<ul>
+<li><strong>AI 에이전트는 서명 인프라가 있는 서버에 올리지 않는다.</strong> Claude Code는 노트북(Mac)에서만 실행하고, GPU 서버는 작업 대상으로만 둔다. 셸 권한을 가진 에이전트를 서명 키가 있는 노드에 상주시키지 않기 위해서다.</li>
+<li><strong>클러스터 변경은 Git으로만 한다.</strong> <code>main</code> 병합이 곧 배포이고, Argo CD가 <code>main</code>을 읽어 반영한다. 서버 쪽 준비 작업도 커밋된 스크립트로만 하고, 실행 기록에 커밋 해시를 남긴다.</li>
+<li><strong>sudo, 키, 삭제, 정책은 사람이 한다.</strong> sudo가 필요한 스크립트는 책임자가 직접 실행하고, 서명 키와 관리자 자격 증명은 사람이 관리한다. 정책 코드(Rego, Kyverno, AuthPolicy)는 책임자가 리뷰한 뒤 병합한다.</li>
+<li><strong>AI가 쓴 코드도 공급망을 통과한다.</strong> 증적 수집기와 샘플 에이전트, 평가·레드티밍 이미지까지 이 저장소의 빌드 공급망으로 빌드하고 서명했다. 이른바 dogfooding이다.</li>
+<li><strong>결정은 모두 기록한다.</strong> 버전 선택, 업스트림 버그 우회, 알려진 한계를 ADR 43건으로 남겼다.</li>
+</ul>
+<p>이 방식으로 기반 구축부터 E2E 실증까지 여섯 단계(Phase 0~5)를 진행했다. 단계마다 완료 조건을 정해 두고, 조건을 모두 확인해야 다음으로 넘어갔다.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>단계</th>
+<th>내용</th>
+<th>완료 조건</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Phase 0</td>
+<td>기반: 쿠버네티스, GPU, 인증서, 신원, 비밀 저장소</td>
+<td>파드에서 GPU 4장, 테스트 파드에 SVID 발급</td>
+</tr>
+<tr class="even">
+<td>Phase 1</td>
+<td>빌드 공급망(TSF)</td>
+<td>샘플 이미지가 빌드 → 서명 → SBOM → 스캔 → Conforma 통과까지 자동으로 흐름</td>
+</tr>
+<tr class="odd">
+<td>Phase 2</td>
+<td>AgentOps</td>
+<td>미인가 툴·모델 호출과 토큰 한도 초과 차단, SPIFFE ID가 붙은 트레이스</td>
+</tr>
+<tr class="even">
+<td>Phase 3</td>
+<td>배포 관문</td>
+<td>서명된 이미지는 배포되고, 서명이 없거나 정책을 통과하지 못한 이미지는 거부</td>
+</tr>
+<tr class="odd">
+<td>Phase 4</td>
+<td>증적 패키지</td>
+<td>에이전트 1개의 빌드·호출·평가가 패키지 하나로 나오고 서명 검증이 됨</td>
+</tr>
+<tr class="even">
+<td>Phase 5</td>
+<td>E2E 실증</td>
+<td>커밋부터 증적 패키지까지 사람 개입 없이 재현</td>
+</tr>
+</tbody>
+</table>
+<p>AI 에이전트와 일하면서 가장 크게 느낀 점은, 속도보다 <strong>경계를 정하는 일</strong>이 더 중요하다는 것이다. 무엇을 맡기고 무엇을 사람이 쥐고 있을지를 먼저 정해 두지 않으면, 빠르게 만든 만큼 믿기 어려운 결과가 나온다. 이 부분에서 실제로 겪은 실수와 교훈은 3편 마지막에 정리한다.</p>
+</section>
+<section id="확인한-것과-확인하지-않은-것" class="level2">
+<h2 class="anchored" data-anchor-id="확인한-것과-확인하지-않은-것">06 확인한 것과 확인하지 않은 것</h2>
+<p>실증의 결과는 한 줄로 이렇다. <strong>설치된 플랫폼에서, 새 커밋 하나가 서명된 증적 패키지가 되기까지 사람 개입 없이 끝까지 흘렀다.</strong> 이렇게 성공한 실행은 두 번(26분 38초, 11분 20초)이다.</p>
+<p>같은 무게로 적어야 할 한계도 있다.</p>
+<ul>
+<li><strong>단일 노드다.</strong> 빌드 파드와 서명 구성요소가 한 노드에서 돈다. NetworkPolicy로 서명 구성요소와 비밀 저장소로 들어오는 연결을 제한했지만, SLSA L3의 빌드 격리를 주장하지는 않는다.</li>
+<li><strong>독립 리뷰어가 없다.</strong> 정책 코드는 책임자의 셀프 리뷰이고, 그 밖의 변경은 AI 에이전트가 작성·검증한 뒤 병합했다.</li>
+<li><strong>재현 범위가 좁다.</strong> 클러스터를 새로 설치한 상태부터의 재현, 폐쇄망 설치, 서명 구성요소 재시작 뒤의 동작은 확인하지 않았다.</li>
+<li><strong>알파 업스트림이다.</strong> Konflux, Kagenti, MCP Gateway는 모두 <code>v1alpha1</code> 단계다.</li>
+<li><strong>규제 매핑은 법무 검토 전이다.</strong> 증적 항목을 국내 규제 항목과 대응시켜 두었지만 법무 검토를 받지 않았다.</li>
+</ul>
+<p>다음 편에서는 커밋 하나가 서명된 이미지가 되고, 관문을 지나 실행되기까지의 과정을 실제 로그로 따라간다.</p>
+<p><strong>시리즈 목차</strong></p>
+<ol type="1">
+<li>빌드부터 런타임까지, 에이전트 신원 하나로 묶다 (이 글)</li>
+<li><a href="../../../blog/posts/2026-12-15-tafactory-02-supply-chain/index.html">커밋에서 서명된 이미지까지 — 신뢰 공급망과 배포 관문</a></li>
+<li><a href="../../../blog/posts/2026-12-16-tafactory-03-runtime-evidence/index.html">무엇을 호출했고 무엇이 막혔나 — 런타임 통제와 증적 패키지</a></li>
+</ol>
+
+
+</section>
+
+<a onclick="window.scrollTo(0, 0); return false;" id="quarto-back-to-top"><i class="bi bi-arrow-up"></i> 맨 위로</a> ]]></description>
+  <category>trusted-agent-factory</category>
+  <category>kubernetes</category>
+  <category>supply-chain</category>
+  <category>agentops</category>
+  <guid>https://beatbywire.com/blog/posts/2026-12-14-tafactory-01-overview/</guid>
+  <pubDate>Mon, 14 Dec 2026 00:00:00 GMT</pubDate>
+</item>
 <item>
   <title>Hvme, 인과 엔진과 언어 모델을 묶은 빠른 분석 프레임 워크</title>
   <dc:creator>NOWAVE </dc:creator>

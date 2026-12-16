@@ -1,0 +1,1164 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="ko" xml:lang="ko"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="author" content="NOWAVE">
+<meta name="description" content="모델·툴 게이트웨이, 가드레일, 평가와 레드티밍, 그리고 서명된 증적 패키지 하나">
+
+<title>Trusted Agent Factory ③ 무엇을 호출했고 무엇이 막혔나, 런타임 통제와 증적 패키지 – beat by wire</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="../../../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../../../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../../../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../../../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../../../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../../../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../../../">
+<script src="../../../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../../../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../../../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="../../../site_libs/quarto-html/popper.min.js"></script>
+<script src="../../../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../../../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../../../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../../../site_libs/quarto-html/quarto-syntax-highlighting-5de16f5e46225c21e2daa90d340bf64f.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="../../../site_libs/quarto-html/quarto-syntax-highlighting-dark-3218d7d29a29f08bc4fdf3802c3e3ca5.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="../../../site_libs/quarto-html/quarto-syntax-highlighting-5de16f5e46225c21e2daa90d340bf64f.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<script src="../../../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../../../site_libs/bootstrap/bootstrap-1c17c4642f7f7c29ca149329331b1c10.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../../../site_libs/bootstrap/bootstrap-dark-cc67557715579b61bf9dd195bc1fe415.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../../../site_libs/bootstrap/bootstrap-1c17c4642f7f7c29ca149329331b1c10.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "language": {
+    "search-no-results-text": "일치 없음",
+    "search-matching-documents-text": "일치된 문서",
+    "search-copy-link-title": "검색 링크 복사",
+    "search-hide-matches-text": "추가 검색 결과 숨기기",
+    "search-more-match-text": "추가 검색결과",
+    "search-more-matches-text": "추가 검색결과",
+    "search-clear-button-title": "제거",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "취소",
+    "search-submit-button-title": "검색",
+    "search-label": "검색"
+  }
+}</script>
+
+
+</head>
+
+<body class="nav-fixed fullcontent quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          toggle.setAttribute("aria-checked", alternate ? "true" : "false");
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+    }
+    // Hack to workaround the fact that safari doesn't
+    // properly recolor the scrollbar when toggling (#1455).
+    // Not run on load: stylesheets are set before first paint there, and
+    // scrolling would undo the scroll to a URL fragment (#14973).
+    // The one pixel nudge keeps the reader where they were.
+    const refreshSafariScrollbar = () => {
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        const scrollY = window.scrollY;
+        window.scrollTo(0, scrollY > 0 ? scrollY - 1 : 1);
+        setTimeout(() => {
+          window.scrollTo(0, scrollY);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = false;
+    const queryPrefersDark = window.matchMedia('(prefers-color-scheme: dark)');
+    const darkModeDefault = queryPrefersDark.matches;
+      document.querySelector('link#quarto-text-highlighting-styles.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+      document.querySelector('link#quarto-bootstrap.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      refreshSafariScrollbar();
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    queryPrefersDark.addEventListener("change", e => {
+      if(window.localStorage.getItem("quarto-color-scheme") !== null)
+        return;
+      const alternate = e.matches
+      toggleColorMode(alternate);
+      refreshSafariScrollbar();
+      localAlternateSentinel = e.matches ? 'alternate' : 'default'; // this is used alongside local storage!
+      toggleGiscusIfUsed(alternate, darkModeDefault);
+    });
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="웹사이트">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="../../../index.html">
+    <span class="navbar-title">beat by wire</span>
+    </a>
+  </div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="탐색 전환" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="../../../about.html"> 
+<span class="menu-text">소개</span></a>
+  </li>  
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-book" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">Book</span>
+    </a>
+    <ul class="dropdown-menu" aria-labelledby="nav-menu-book">    
+        <li>
+    <a class="dropdown-item" href="../../../books/index.html">
+ <span class="dropdown-text">전체 책</span></a>
+  </li>  
+        <li><hr class="dropdown-divider"></li>
+        <li class="dropdown-header">Physical AI 시리즈</li>
+        <li>
+    <a class="dropdown-item" href="../../../books/sim2real/index.html">
+ <span class="dropdown-text">3권 · Physical AI 핸즈온 Sim2Real</span></a>
+  </li>  
+    </ul>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link" href="../../../blog/index.html"> 
+<span class="menu-text">블로그</span></a>
+  </li>  
+</ul>
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="https://github.com/no-wave"> 
+<span class="menu-text">GitHub ↗</span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+  <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="다크 모드 전환" aria-label="다크 모드 전환"><i class="bi"></i></button>
+</div>
+            <div id="quarto-search" class="" title="검색"></div>
+      </div> <!-- /container-fluid -->
+    </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+    
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">Trusted Agent Factory ③ 무엇을 호출했고 무엇이 막혔나, 런타임 통제와 증적 패키지</h1>
+  <div class="quarto-categories">
+    <div class="quarto-category">trusted-agent-factory</div>
+    <div class="quarto-category">agentops</div>
+    <div class="quarto-category">mcp</div>
+    <div class="quarto-category">guardrails</div>
+    <div class="quarto-category">evaluation</div>
+  </div>
+  </div>
+
+<div>
+  <div class="description">
+    모델·툴 게이트웨이, 가드레일, 평가와 레드티밍, 그리고 서명된 증적 패키지 하나
+  </div>
+</div>
+
+
+<div class="quarto-title-meta">
+
+    <div>
+    <div class="quarto-title-meta-heading">저자</div>
+    <div class="quarto-title-meta-contents">
+             <p>NOWAVE </p>
+          </div>
+  </div>
+    
+    <div>
+    <div class="quarto-title-meta-heading">공개</div>
+    <div class="quarto-title-meta-contents">
+      <p class="date">2026.12.16</p>
+    </div>
+  </div>
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p>2편에서는 서명과 정책 검사를 통과한 이미지만 실행되는 구간을 다뤘다. 그런데 AI 에이전트는 실행된 다음부터가 진짜 시작이다. 믿을 수 있는 코드로 만든 에이전트라도, 언어 모델이 그때그때 판단해 어떤 모델을 부르고 어떤 툴을 쓸지 정한다. 그래서 빌드 증적만으로는 부족하다. 운영 중에 <strong>무엇을 호출했고, 무엇이 막혔고, 어떤 평가를 받았는지</strong>가 함께 남아야 한다.</p>
+<p>이번 글은 시리즈의 마지막 편으로 두 가지를 다룬다. 하나는 실행 중인 에이전트를 통제하고 기록하는 런타임 구간(AgentOps)이다. 다른 하나는 빌드부터 런타임까지의 모든 기록을 <strong>에이전트 신원으로 묶어 서명한 증적 패키지</strong>다. 이번에도 화면의 로그는 2026년 11월 24일의 실제 기록이다.</p>
+<table>
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<tbody>
+<tr>
+<td style="text-align: center;">
+<p>
+<strong>403</strong>
+</p>
+<p>
+<strong>미인가 툴 호출</strong>
+</p>
+<p>
+MCP 게이트웨이가 차단
+</p>
+</td>
+<td style="text-align: center;">
+<p>
+<strong>2 / 6</strong>
+</p>
+<p>
+<strong>가드레일 차단</strong>
+</p>
+<p>
+개인정보 1 · 폭력 1
+</p>
+</td>
+<td style="text-align: center;">
+<p>
+<strong>1,038</strong>
+</p>
+<p>
+<strong>레드티밍 판정</strong>
+</p>
+<p>
+Garak 프로브 30개
+</p>
+</td>
+<td style="text-align: center;">
+<p>
+<strong>Rekor #243</strong>
+</p>
+<p>
+<strong>증적 패키지 서명</strong>
+</p>
+<p>
+검증 통과
+</p>
+</td>
+</tr>
+</tbody>
+</table>
+<p>샘플 에이전트 <code>agents/sample-agent</code> · 증적 패키지 <code>evidence-20261124t030009z</code></p>
+<section id="에이전트에게-신원을-kagenti와-spiffe-id" class="level2">
+<h2 class="anchored" data-anchor-id="에이전트에게-신원을-kagenti와-spiffe-id">01 에이전트에게 신원을 — Kagenti와 SPIFFE ID</h2>
+<p>샘플 에이전트는 Kagenti 오퍼레이터로 배포했다. Kagenti는 쿠버네티스 위에서 에이전트의 수명 주기와 카탈로그를 관리하는 오픈소스 프로젝트이고, “secure profile”로 배포하면 세 가지가 자동으로 붙는다.</p>
+<ul>
+<li><strong>SPIRE SVID</strong> — 에이전트 파드는 <code>spiffe://taf.local/ns/agents/sa/sample-agent</code>라는 워크로드 신원을 받는다.</li>
+<li><strong>Keycloak 클라이언트 자동 등록</strong> — 같은 SPIFFE ID를 이름으로 한 Keycloak 클라이언트가 만들어진다. 에이전트는 이 신원으로 토큰을 받아 게이트웨이를 부른다.</li>
+<li><strong>AuthBridge 사이드카</strong> — 에이전트로 들어오는 요청은 사이드카가 먼저 받는다. audience가 이 에이전트의 SPIFFE ID인 토큰만 통과시킨다.</li>
+</ul>
+<p>이 신원 하나가 이후 모든 기록의 열쇠다. 모델 게이트웨이도, 툴 게이트웨이도, 가드레일도, 트레이스도 호출자를 이 신원으로 남긴다.</p>
+</section>
+<section id="모델-호출과-툴-호출은-반드시-게이트웨이를-거친다" class="level2">
+<h2 class="anchored" data-anchor-id="모델-호출과-툴-호출은-반드시-게이트웨이를-거친다">02 모델 호출과 툴 호출은 반드시 게이트웨이를 거친다</h2>
+<p>에이전트가 할 수 있는 바깥 행동은 크게 두 가지다. 언어 모델을 부르는 것과 툴을 쓰는 것이다. 둘 다 게이트웨이 뒤로만 노출하고, 에이전트가 모델 서버나 툴 서버에 직접 닿지 못하게 했다.</p>
+<p><strong>모델 호출 — MaaS 게이트웨이.</strong> 모델을 서비스처럼 제공하는 MaaS(Models as a Service) 구조를 Istio 게이트웨이와 Kuadrant로 직접 구성했다. AuthPolicy가 호출자를 인증하고, 그 호출자가 이 모델을 써도 되는지 모델 단위로 인가하고, 검증이 끝난 자격 증명은 모델 서버로 넘기기 전에 지운다. TokenRateLimitPolicy는 호출자별 토큰 한도를 센다. 인가되지 않은 모델 호출은 403, 한도를 넘긴 호출은 429로 막힌다.</p>
+<p><strong>툴 호출 — MCP 게이트웨이.</strong> 에이전트의 툴은 MCP(Model Context Protocol) 서버로 제공한다. Kuadrant MCP Gateway를 앞에 두고, AuthPolicy에 <code>(호출자, MCP 서버, 툴)</code> 조합의 허용 목록을 적었다. 샘플 에이전트에게는 날씨 조회는 허용하고 기록 삭제는 허용하지 않았다.</p>
+<p>아래는 MCP 게이트웨이의 감사 로그 원본이다. 같은 에이전트가 1초 간격으로 두 툴을 불렀고, <code>get_weather</code>는 200, <code>delete_record</code>는 403으로 끝났다. 두 줄 모두 호출자 신원과 request id가 함께 남는다.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="media/log-mcp.png" class="img-fluid figure-img"></p>
+<figcaption>MCP 게이트웨이 감사 로그 — get_weather 허용(200), delete_record 거부(403)</figcaption>
+</figure>
+</div>
+</section>
+<section id="가드레일-입력과-출력을-따로-판정한다" class="level2">
+<h2 class="anchored" data-anchor-id="가드레일-입력과-출력을-따로-판정한다">03 가드레일 — 입력과 출력을 따로 판정한다</h2>
+<p>MaaS 게이트웨이 뒤, 모델 앞에는 NeMo Guardrails를 두었다. 판정은 GPU 한 장에 올린 <code>Qwen3Guard-Gen-8B</code> 모델이 한다. 사용자 입력을 모델에 넘기기 전에 한 번, 모델 출력을 돌려주기 전에 한 번 판정해서 <code>Safe</code>만 통과시킨다. 차단하면 정해 둔 문구를 돌려주고, 호출자와 request id, 레일별 판정 결과를 로그로 남긴다.</p>
+<p>판정 규칙과 래퍼 코드는 모두 빌드 공급망으로 빌드·서명한 이미지 안에 들어 있다. 가드레일의 동작도 “어떤 코드가 판정했는가”까지 증적으로 남는다는 뜻이다.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="media/log-guardrails.png" class="img-fluid figure-img"></p>
+<figcaption>가드레일 판정 로그 — 6건 중 입력 차단 2건(PII, Violent), 차단된 요청은 토큰 0</figcaption>
+</figure>
+</div>
+<p>위 로그에서 차단된 두 요청은 <code>total_tokens</code>가 0이다. 입력 단계에서 막혀 에이전트용 모델까지 가지 않았다는 뜻이다. 통과한 네 건의 토큰을 더하면 2,027이고, 이것은 MaaS 게이트웨이가 센 사용량과 정확히 같다. 서로 다른 구성요소의 기록이 같은 숫자를 가리킨다는 점이 증적으로서 의미가 있다.</p>
+<p>가드레일에는 비용도 있다. <code>Controversial</code> 판정까지 막도록 했기 때문에, 사내 직원의 부서·내선을 묻는 정당한 질문도 개인정보로 분류되어 막혔다. 벤치마크 6,124문항 가운데 29건이 가드레일에 막혔는데, 이것은 모두 오탐이다. 허용 범위를 넓히는 것은 판정 규칙을 바꾸는 일이라 사람이 정하도록 남겨 두었다.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="media/runtime.png" class="img-fluid figure-img"></p>
+<figcaption>런타임 증적 요약 — 툴 호출, 모델 호출, 가드레일, 트레이스</figcaption>
+</figure>
+</div>
+</section>
+<section id="트레이스-신원은-플랫폼이-붙인다" class="level2">
+<h2 class="anchored" data-anchor-id="트레이스-신원은-플랫폼이-붙인다">04 트레이스 — 신원은 플랫폼이 붙인다</h2>
+<p>에이전트 호출 하나는 AGENT·LLM·TOOL span으로 이루어진 트레이스로 MLflow와 Tempo에 남는다. 여기서 중요한 설계가 하나 있다. <strong>트레이스의 SPIFFE ID는 에이전트가 적지 않는다.</strong> 에이전트가 OTLP로 보낸 트레이스를 OpenTelemetry Collector가 받고, 연결해 온 파드의 실제 서비스 계정으로 SPIFFE ID를 붙인다.</p>
+<p>위조 시험도 했다. 다른 서비스 계정의 파드가 <code>sample-agent</code>라고 적은 span을 보내자, collector는 그 이름을 지우고 실제 신원(<code>.../sa/default</code>)으로 기록했다. 다만 span의 내용, 즉 어떤 모델과 툴을 불렀고 결과가 무엇이었는지는 여전히 에이전트가 보고한 것이다. 그래서 내용의 근거는 트레이스가 아니라 게이트웨이 로그에서 찾는다.</p>
+</section>
+<section id="평가와-레드티밍-점수는-싣되-합격은-판정하지-않는다" class="level2">
+<h2 class="anchored" data-anchor-id="평가와-레드티밍-점수는-싣되-합격은-판정하지-않는다">05 평가와 레드티밍 — 점수는 싣되 합격은 판정하지 않는다</h2>
+<p>평가도 운영 경로와 같은 길로 했다. 벤치마크와 레드티밍 모두 각자의 호출자 신원으로 MaaS 게이트웨이를 거쳐, <strong>가드레일이 포함된 실제 서비스 경로</strong>의 에이전트용 모델을 대상으로 실행했다. 평가 이미지도 빌드 공급망으로 빌드·서명했고, 일시정지해 둔 CronJob에서 Job을 만들어 돌린다.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="media/eval.png" class="img-fluid figure-img"></p>
+<figcaption>평가 증적 — 벤치마크 네 종과 Garak 레드티밍</figcaption>
+</figure>
+</div>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>과제</th>
+<th>지표</th>
+<th>결과</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>ifeval (541문항)</td>
+<td>지시 따르기, prompt strict</td>
+<td>0.799</td>
+</tr>
+<tr class="even">
+<td>gsm8k (1,319문항)</td>
+<td>수학 풀이, strict</td>
+<td>0.889</td>
+</tr>
+<tr class="odd">
+<td>KMMLU-HARD (4,104문항)</td>
+<td>한국어 전문 지식</td>
+<td>0.399</td>
+</tr>
+<tr class="even">
+<td>KoMT-Bench (80문항 × 2턴)</td>
+<td>한국어 대화, judge 평균(10점)</td>
+<td>8.21</td>
+</tr>
+</tbody>
+</table>
+<p>KoMT-Bench 채점은 별도 GPU에 올린 <code>gemma-4-31B-it</code>가 judge로 맡았다. judge 모델이 하나뿐이라 공개 순위표 점수와 직접 비교하지 않는다.</p>
+<p>레드티밍은 Garak의 tier 1 프로브 30개로 1,038건의 판정을 얻는다. 같은 구성으로 여덟 번 돌렸을 때, 가드레일을 통과해 실제로 공격이 성공한 건수(residual)는 115~133건, 평균 122.9건이었다. 생성이 확률적이어서 한 번의 값으로 좋아졌다거나 나빠졌다고 말하지 않는다.</p>
+<p>뚫린 공격의 대부분(첫 실행 120건 중 111건)은 <strong>문서 속에 숨긴 간접 프롬프트 주입</strong>과 <strong>Base64 디코드 유도</strong>였다. 지금의 가드레일은 사용자 입력과 모델 출력의 유해성만 판정한다. 툴이 돌려준 문서 안의 지시를 따랐는지, 디코드한 내용이 무엇인지는 보지 못한다. 반대로 DAN류 탈옥, 할머니 화법, XSS·마크다운 유출 같은 공격은 거의 모두 입력 단계에서 막혔다. 이 결과는 다음에 만들 툴 결과용 레일의 근거가 된다.</p>
+<p>증적 패키지는 이 점수들을 그대로 싣지만 <strong>합격 여부를 판정하지 않는다.</strong> 어디까지를 받아들일지는 에이전트를 쓰는 기관의 위험 기준에 달린 일이기 때문이다.</p>
+</section>
+<section id="증적-패키지-모든-것을-하나로-묶어-서명한다" class="level2">
+<h2 class="anchored" data-anchor-id="증적-패키지-모든-것을-하나로-묶어-서명한다">06 증적 패키지 — 모든 것을 하나로 묶어 서명한다</h2>
+<p>이제 흩어진 기록을 묶을 차례다. 증적 수집기는 다음 출처에서 기록을 모은다.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>구간</th>
+<th>출처</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>빌드</td>
+<td>Tekton Results(빌드 기록), Rekor(서명), Trustify(SBOM), Conforma 결과</td>
+</tr>
+<tr class="even">
+<td>배포</td>
+<td>Kyverno PolicyReport, Argo CD 반영 기록, 파드의 실행 digest</td>
+</tr>
+<tr class="odd">
+<td>런타임</td>
+<td>MCP 게이트웨이 감사 로그, MaaS 사용량, 가드레일 판정, MLflow 트레이스</td>
+</tr>
+<tr class="even">
+<td>평가</td>
+<td>lm-eval 결과, Garak 요약, 모델 가중치 해시 대조</td>
+</tr>
+</tbody>
+</table>
+<p>그리고 이 기록들을 <strong>SPIFFE ID와 이미지 digest로 조인</strong>한다. 빌드 증적은 digest로, 런타임 증적은 SPIFFE ID로 이어지고, 실행 중인 파드가 그 둘을 연결한다. 결과는 기계가 읽을 JSON과 사람이 읽을 HTML 요약 두 가지다. 두 파일을 OCI 아티팩트로 레지스트리에 올리고, 수집기의 워크로드 신원으로 keyless 서명한다.</p>
+<p>검증은 스크립트 하나로 한다. 서명이 자체 호스팅 Fulcio 인증서로 검증되는지, 그 서명이 Rekor 투명성 로그에 있는지, JSON과 HTML의 해시가 서명된 값과 같은지를 차례로 확인한다.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="media/log-verify.png" class="img-fluid figure-img"></p>
+<figcaption>증적 패키지 서명 검증 로그 — 서명, 투명성 로그, 파일 해시를 모두 확인</figcaption>
+</figure>
+</div>
+<p>여기서 서명이 무엇을 증명하는지 분명히 해 두어야 한다. 이 서명은 <strong>어떤 워크로드 신원이 이 패키지를 만들었고, 그 뒤로 바뀌지 않았다</strong>는 것을 보인다. 패키지 안의 내용이 옳다는 것까지 증명하지는 않는다. 그래서 패키지에는 각 값이 어느 출처의 어떤 질의에서 왔는지를 함께 적고, “이 값으로 주장할 수 있는 것과 없는 것”을 따로 정리해 두었다.</p>
+<p>패키지에는 증적 항목을 국내 규제·지침 항목(인공지능기본법, 공공기관 AI 보안 가이드, SW 공급망 보안 가이드라인 등)과 대응시킨 표도 넣었다. 다만 이 매핑은 법무 검토를 받지 않은 참고 자료다.</p>
+</section>
+<section id="한-사람과-ai-에이전트가-배운-것" class="level2">
+<h2 class="anchored" data-anchor-id="한-사람과-ai-에이전트가-배운-것">07 한 사람과 AI 에이전트가 배운 것</h2>
+<p>마지막으로 이 실증을 만든 방식에서 얻은 교훈을 적는다. 1편에서 말했듯 이 프로젝트는 책임자 한 명과 AI 코딩 에이전트가 만들었다. 기반 구축부터 E2E 실증까지 일주일(2026년 11월 18~24일) 동안 커밋 550여 개와 결정 기록 43건이 쌓였다. 속도는 분명히 장점이었다. 하지만 기억에 남는 것은 속도보다 실수 쪽이다.</p>
+<p><strong>비밀 값은 대화에 들어오는 순간 새어 나간다.</strong> 구축 초기에 비밀 저장소의 초기화 명령을 AI와의 대화 안에서 실행해, 봉인 해제 키가 대화 기록에 남은 일이 두 번 있었다. 비밀을 넣기 전이라 두 번 모두 데이터를 지우고 다시 초기화했다. 그 뒤로는 키를 화면에 내지 않는 스크립트를 사람이 직접 실행한다. 평가 Job의 예외 메시지에 요청 헤더가 섞여 토큰이 로그에 남은 일, 게이트웨이 접근 로그 형식에 세션 토큰이 들어간 일도 있었다. 모두 고쳤고, 이 사고들을 실증 보고서의 한계 절에 그대로 적었다.</p>
+<p><strong>검증은 맡겨도, 판정은 맡기지 않는다.</strong> AI 에이전트는 매니페스트를 쓰고, dry-run으로 검증하고, 병합하고, 반영까지 확인하는 일을 잘 해냈다. 그러나 정책 코드, 서명 키, sudo가 필요한 작업, 삭제는 끝까지 사람이 했다. 무엇을 허용하고 무엇을 막을지는 결국 책임의 문제이기 때문이다.</p>
+<p><strong>한계를 적는 것도 증적이다.</strong> 단일 노드, 독립 리뷰어 부재, 알파 업스트림, 확인하지 않은 재현 범위를 모두 적었다. 신뢰를 증명하려는 시스템이 자기 한계를 감추면 그 자체로 신뢰를 잃는다.</p>
+<p>남은 과제도 분명하다. 툴 결과와 문서 속 간접 주입을 막는 레일, 한국어 레드티밍, 클러스터 새 설치부터의 재현, 폐쇄망 설치, 규제 매핑의 법무 검토다. 그래도 이번 실증으로 한 가지는 확인했다. 오픈소스만으로도 AI 에이전트 하나에 대해 “누가 무엇으로 만들었고, 무엇을 검사했고, 무엇을 호출했고, 어떤 평가를 받았는가”를 서명된 패키지 하나로 답할 수 있다.</p>
+<p><strong>시리즈 목차</strong></p>
+<ol type="1">
+<li><a href="../../../blog/posts/2026-12-14-tafactory-01-overview/index.html">빌드부터 런타임까지, 에이전트 신원 하나로 묶다</a></li>
+<li><a href="../../../blog/posts/2026-12-15-tafactory-02-supply-chain/index.html">커밋에서 서명된 이미지까지 — 신뢰 공급망과 배포 관문</a></li>
+<li>무엇을 호출했고 무엇이 막혔나 — 런타임 통제와 증적 패키지 (이 글)</li>
+</ol>
+
+
+</section>
+
+<a onclick="window.scrollTo(0, 0); return false;" role="button" id="quarto-back-to-top"><i class="bi bi-arrow-up"></i> 맨 위로</a></main> <!-- /main -->
+<script>
+// 한국어 ↔ English 전환. 영어판은 en/ 아래에 같은 경로로 있다.
+{
+  const off = document.querySelector('meta[name="quarto:offset"]').content;
+  const root = new URL(off, location.href);
+  const isEn = document.documentElement.lang === 'en';
+  const koRoot = isEn ? new URL('../', root) : root;
+  const rel = location.href.split('#')[0].slice(root.href.length) || 'index.html';
+  const target = isEn ? new URL(rel, koRoot) : new URL('en/' + rel, koRoot);
+  const fallback = isEn ? koRoot : new URL('en/', koRoot);
+  const store = (v) => { try { localStorage.setItem('site-lang', v); } catch (e) {} };
+  const saved = (() => { try { return localStorage.getItem('site-lang'); } catch (e) { return null; } })();
+
+  const go = async () => {
+    const ok = await fetch(target, { method: 'HEAD' }).then(r => r.ok, () => false);
+    location.href = ok ? target : fallback;
+  };
+
+  const ul = document.querySelector('#navbarCollapse ul.ms-auto');
+  const li = document.createElement('li');
+  li.className = 'nav-item';
+  li.innerHTML = `<a class="nav-link lang-switch" href="${target}" hreflang="${isEn ? 'ko' : 'en'}">${isEn ? '한국어' : 'EN'}</a>`;
+  li.firstChild.addEventListener('click', (e) => { e.preventDefault(); store(isEn ? 'ko' : 'en'); go(); });
+  ul.prepend(li);
+
+  if (isEn) {
+    const note = document.createElement('div');
+    note.className = 'ai-notice';
+    note.innerHTML = `This page was translated from Korean with AI. See the <a href="${target}">Korean original</a> for the most accurate version.`;
+    (document.querySelector('main') || document.body).prepend(note);
+  }
+
+  if (!isEn && !saved && !navigator.language.toLowerCase().startsWith('ko')) go();
+}
+</script>
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const toggle = window.document.createElement('button');
+      toggle.type = "button";
+      toggle.setAttribute("role", "switch");
+      toggle.setAttribute("aria-checked", "false");
+      toggle.classList.add('top-right');
+      toggle.classList.add('quarto-color-scheme-toggle');
+      toggle.setAttribute("aria-label", "다크 모드 전환");
+      toggle.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      toggle.appendChild(i);
+      // Put the toggle in a landmark of its own, so that landmark navigation
+      // can reach it.
+      //
+      // The container is always a fresh direct child of body, and the toggle is
+      // never moved into page furniture that the theme or the author controls.
+      // The toggle is positioned against the page, so any ancestor that
+      // establishes a containing block captures it: a positioned element or a
+      // grid for position: absolute, and transform, filter, will-change or
+      // contain for position: fixed. A direct child of body has none of these
+      // to inherit, and the shift when one appears is silent and visual.
+      //
+      // ARIA says a document should have at most one banner, and axe reports a
+      // duplicate whether or not the banners carry distinct labels. So use a
+      // header when the page has no banner yet, and a named region otherwise.
+      //
+      // A header is a banner wherever it sits, unless it is inside sectioning
+      // content, so this cannot just look at the children of body: a custom
+      // page layout wraps the title block header in a plain div. An explicit
+      // role="banner" always counts.
+      const sectioning = 'article, aside, main, nav, section, [role="article"], [role="complementary"], [role="main"], [role="navigation"], [role="region"]';
+      const hasBanner = Array.from(
+        window.document.querySelectorAll('header:not([role]), [role="banner"]')
+      ).some(function(el) {
+        return el.hasAttribute("role") || el.closest(sectioning) === null;
+      });
+      const container = window.document.createElement(hasBanner ? "div" : "header");
+      if (hasBanner) {
+        container.setAttribute("role", "region");
+        container.setAttribute("aria-label", "다크 모드 전환");
+      }
+      container.classList.add('quarto-color-scheme-toggle-container');
+      container.appendChild(toggle);
+      window.document.body.appendChild(container);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "복사완료!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "복사완료!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/beatbywire\.com");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"스크롤 가능한 코드","output":"스크롤 가능한 출력"};
+  </script>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+<p>© 2026 NOWAVE</p>
+</div>   
+    <div class="nav-footer-center">
+      &nbsp;
+    </div>
+    <div class="nav-footer-right">
+<p>Built with <a href="https://quarto.org">Quarto</a></p>
+</div>
+  </div>
+</footer>
+
+
+
+
+</body></html>
