@@ -3,6 +3,8 @@
 project:
   type: website
   output-dir: ../_site/en
+  # 한국어 원본의 그림 폴더를 영어판 빌드 결과로 복사한다
+  post-render: ../tools/en_media.py
 
 lang: en
 
