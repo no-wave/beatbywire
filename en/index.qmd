@@ -16,9 +16,9 @@ listing:
 ```{=html}
 <section class="home-hero">
   <div class="h1">A Physical AI Technical Book<br>Followed Through in Code</div>
-  <p>One chapter of theory, one hands-on notebook. From simulator to real-robot transfer,<br>every chapter is verified with executable Python code.</p>
+  <p>One page of theory, one hands-on notebook. From simulator to real-robot transfer,<br>every chapter is verified with runnable Python code.</p>
   <div class="pill-row">
-    <a class="pill pill-accent" href="books/index.html">Browse the Books</a>
+    <a class="pill pill-accent" href="books/index.html">Browse the books</a>
     <a class="pill" href="blog/index.html">Blog</a>
   </div>
 </section>
@@ -33,12 +33,12 @@ listing:
     </div>
     <div class="bk-card">
       <div class="bk-top"><span class="bk-vol">02</span><span class="bk-status">Published</span></div>
-      <div class="bk-title">Hands-On Vision Language Action Models</div>
+      <div class="bk-title">Hands-on Vision Language Action Models</div>
       <p class="bk-desc">Train everything yourself, from ACT and Diffusion Policy to VLA.</p>
     </div>
     <a class="bk-card is-live" href="books/sim2real/index.html">
-      <div class="bk-top"><span class="bk-vol">03</span><span class="bk-status">Part 1 Available</span></div>
-      <div class="bk-title">Hands-On Sim2Real</div>
+      <div class="bk-top"><span class="bk-vol">03</span><span class="bk-status">Part 1 online</span></div>
+      <div class="bk-title">Hands-on Sim2Real</div>
       <p class="bk-desc">Measure the gap between simulator and real robot in numbers, and close it.</p>
       <div class="bk-cta">Read online →</div>
     </a>
@@ -46,7 +46,7 @@ listing:
 </section>
 
 <section class="home-section">
-  <div class="sec-head"><h2>Recent Posts</h2><a href="blog/index.html">All posts →</a></div>
+  <div class="sec-head"><h2>Recent posts</h2><a href="blog/index.html">All posts →</a></div>
 ```
 
 ::: {#recent-posts}
