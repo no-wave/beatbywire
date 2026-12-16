@@ -68,9 +68,12 @@ def copy_images(body, src_dir, post):
     """md 본문의 로컬 그림을 media/ 로 복사하고 경로를 media/<이름> 으로 바꾼다."""
     def fix(m):
         url = m[2]
-        if re.match(r"^(https?:|data:|/)", url) or url.startswith("media/"):
+        if re.match(r"^(https?:|data:|/)", url):
             return m[0]
         f = (src_dir / url).resolve()
+        # 원고 폴더에 없는 media/ 경로는 이미 글 폴더에 있는 그림으로 본다
+        if url.startswith("media/") and (not f.exists() or src_dir.resolve() == post.resolve()):
+            return m[0]
         if not f.exists():
             print(f"  그림을 찾지 못했다: {url}")
             return m[0]
