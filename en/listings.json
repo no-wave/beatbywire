@@ -1,6 +1,6 @@
 [
   {
-    "listing": "/index.html",
+    "listing": "/blog/index.html",
     "items": [
       "/blog/posts/2026-12-16-tafactory-03-runtime-evidence/index.html",
       "/blog/posts/2026-12-15-tafactory-02-supply-chain/index.html",
@@ -12,7 +12,7 @@
     ]
   },
   {
-    "listing": "/blog/index.html",
+    "listing": "/index.html",
     "items": [
       "/blog/posts/2026-12-16-tafactory-03-runtime-evidence/index.html",
       "/blog/posts/2026-12-15-tafactory-02-supply-chain/index.html",
