@@ -91,6 +91,26 @@ table { font-size: .95rem; }
 .bk-card.is-live .bk-status { background: $theme; color: $on-theme; }
 a.bk-card:hover { color: $ink; transform: translateY(-2px); box-shadow: $shadow; }
 
+/* ── 소개(about): wire / beat 두 축 카드, 규칙 목록, now 목록 ── */
+.ab-tag { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 13px; color: $accent-text; letter-spacing: .02em; }
+.home-hero .ab-tag { margin-bottom: .9rem; }
+.ab-hero p { line-height: 1.75; }
+.ab-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 1.2rem; max-width: 900px; margin: 0 auto; }
+.ab-card { display: flex; flex-direction: column; padding: 1.6rem 1.6rem 1.4rem; border: 1px solid $line; border-radius: 16px; }
+.ab-card .ab-tag { font-size: 1.5rem; font-weight: 600; margin-bottom: 1.2rem; }
+.ab-title { font-size: 1.2rem; font-weight: 600; letter-spacing: -0.02em; margin-bottom: .5rem; }
+.ab-card p { color: $ink2; font-size: .97rem; margin: 0; }
+.ab-links { margin-top: auto; padding-top: 1.2rem; display: flex; gap: 1rem; }
+.ab-links a { font-size: 14px; font-weight: 600; color: $accent-text; text-decoration: none; }
+.ab-links a:hover { color: $ink; }
+.ab-rules { counter-reset: r; list-style: none; padding: 0; margin: 0; border-top: 1px solid $line; }
+.ab-rules li { counter-increment: r; display: flex; gap: 1.2rem; padding: .95rem 0; border-bottom: 1px solid $line; font-size: 1.02rem; }
+.ab-rules li::before { content: counter(r, decimal-leading-zero); font-family: ui-monospace, "SF Mono", Menlo, monospace; color: $theme; font-weight: 600; min-width: 1.6rem; }
+.ab-now { list-style: none; padding: 0; margin: 0; }
+.ab-now li { padding: .45rem 0 .45rem 1.1rem; position: relative; color: $ink2; }
+.ab-now li::before { content: "›"; position: absolute; left: 0; color: $theme; font-weight: 700; }
+.ab-now a { color: $ink; }
+
 /* ── 글 목록: 날짜 칸 + 제목·요약·태그, 가는 선으로 구분 ── */
 .pl-list { display: flex; flex-direction: column; border-top: 1px solid $line; }
 .pl-row {

@@ -10,7 +10,7 @@ lang: en
 
 website:
   title: "beat by wire"
-  description: "Hands-on books and notes on Physical AI and data science"
+  description: "Run it in code, question it with philosophy — AI books and essays"
   site-url: https://beatbywire.com/en
   page-navigation: true
   back-to-top-navigation: true

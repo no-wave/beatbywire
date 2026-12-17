@@ -15,7 +15,7 @@ lang: ko
 
 website:
   title: "beat by wire"
-  description: "피지컬 AI와 데이터 사이언스를 손으로 익히는 책과 기록"
+  description: "코드로 돌리고, 철학으로 되묻는다 — AI 기술서와 철학 에세이"
   site-url: https://beatbywire.com
   repo-url: https://github.com/no-wave/beatbywire
   page-navigation: true

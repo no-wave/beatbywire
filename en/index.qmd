@@ -15,8 +15,9 @@ listing:
 
 ```{=html}
 <section class="home-hero">
-  <div class="h1">A Physical AI Technical Book<br>Followed Through in Code</div>
-  <p>One page of theory, one hands-on notebook. From simulator to real-robot transfer,<br>every chapter is verified with runnable Python code.</p>
+  <div class="ab-tag">// ai × philosophy</div>
+  <div class="h1">Run it in code,<br>question it with philosophy</div>
+  <p>Hands-on books that build AI,<br>and essays that ask what that AI is.</p>
   <div class="pill-row">
     <a class="pill pill-accent" href="books/index.html">Browse the books</a>
     <a class="pill" href="blog/index.html">Blog</a>

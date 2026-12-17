@@ -15,8 +15,9 @@ listing:
 
 ```{=html}
 <section class="home-hero">
-  <div class="h1">코드로 끝까지 따라가는<br>피지컬 AI 기술서</div>
-  <p>이론 한 장, 실습 노트북 한 편. 시뮬레이터부터 실기 이전까지,<br>모든 장을 실행 가능한 Python 코드로 검증한다.</p>
+  <div class="ab-tag">// ai × philosophy</div>
+  <div class="h1">코드로 돌리고,<br>철학으로 되묻는다</div>
+  <p>AI 를 직접 만들어 보는 기술서와,<br>그 AI 가 무엇인지 묻는 글을 함께 쓴다.</p>
   <div class="pill-row">
     <a class="pill pill-accent" href="books/index.html">책 보러 가기</a>
     <a class="pill" href="blog/index.html">블로그</a>

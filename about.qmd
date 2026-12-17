@@ -1,24 +1,61 @@
 ---
-title: "소개"
+pagetitle: "소개"
+page-layout: full
 toc: false
+title-block-style: none
 sidebar: false
 ---
 
-## 이 사이트는
+```{=html}
+<section class="home-hero ab-hero">
+  <div class="ab-tag">// about</div>
+  <div class="h1">beat by wire</div>
+  <p>fly-by-wire 는 조종간과 날개를 쇠줄 대신 전기 신호로 잇는다.<br>여기서는 박자를 손이 아니라 신호로 맞춘다.<br>코드로 돌리고, 철학으로 되묻는다.</p>
+</section>
 
-피지컬 AI와 데이터 사이언스 기술서를 웹으로 공개하고, 집필 과정에서 생긴 기록을 블로그로 남기는 공간이다.
+<section class="home-section">
+  <div class="ab-grid">
+    <div class="ab-card">
+      <div class="ab-tag">wire</div>
+      <div class="ab-title">AI, 손으로</div>
+      <p>모델을 띄우고, 학습시키고, 일부러 망가뜨려 본다. LLM 서빙, 인과 추론, 능동·연속 학습, 에이전트 신뢰까지. 주장은 돌려 본 코드로만 한다.</p>
+      <div class="ab-links"><a href="books/index.html">Book →</a><a href="blog/index.html">블로그 →</a></div>
+    </div>
+    <div class="ab-card">
+      <div class="ab-tag">beat</div>
+      <div class="ab-title">철학, 머리로</div>
+      <p>그 기계가 무엇인지 다시 묻는다. 존재론, 니힐리즘, 아나키즘, 공론장. 고대부터 현대까지의 철학자들을 불러 지금의 AI 앞에 세운다.</p>
+      <div class="ab-links"><a href="blog/index.html">블로그 →</a></div>
+    </div>
+  </div>
+</section>
 
-- **Book**: 책마다 장 단위로 읽을 수 있다. 이론 장과 실습 노트북이 짝을 이룬다.
-- **블로그**: 책에 다 담지 못한 실험, 도구, 생각을 자유 주제로 쓴다.
+<section class="home-section narrow">
+  <div class="sec-head"><h2>house rules</h2></div>
+  <ol class="ab-rules">
+    <li>돌려 보지 않은 코드는 말하지 않는다.</li>
+    <li>예상과 다른 결과가 본문의 주인공이다.</li>
+    <li>철학은 장식이 아니다. 코드가 답하지 못한 물음에서 시작한다.</li>
+    <li>한 철학자만 부르지 않는다. 지지와 반론과 대안을 같은 테이블에 앉힌다.</li>
+    <li>유행어보다 오래 가는 물음을 고른다.</li>
+  </ol>
+</section>
 
-## 집필 원칙
+<section class="home-section narrow">
+  <div class="sec-head"><h2>now</h2><span class="ab-tag">2026.12</span></div>
+  <ul class="ab-now">
+    <li>중앙-엣지 연속 능동학습 3부작, 블로그 연재 준비 중</li>
+    <li>Physical AI 핸즈온 Sim2Real, 웹에서 1부 공개 중</li>
+    <li>AI와 철학 에세이, 연재 준비 중</li>
+  </ul>
+</section>
 
-1. 모든 주장은 실행한 코드로 확인한다.
-2. 실기 로봇이 없어도 따라올 수 있게 공개 데이터셋과 시뮬레이터로 대신한다.
-3. 결과가 예상과 다르면 그 차이를 본문의 중심에 둔다.
-
-## 연락
-
-- 이메일: jangleviva9@me.com
-- GitHub: [github.com/no-wave](https://github.com/no-wave)
-- LinkedIn: [LinkedIn/josh-ko-kr](https://www.linkedin.com/in/josh-ko-kr)
+<section class="home-section narrow">
+  <div class="sec-head"><h2>연락</h2></div>
+  <ul class="ab-now">
+    <li>이메일 <a href="mailto:jangleviva9@me.com">jangleviva9@me.com</a></li>
+    <li>GitHub <a href="https://github.com/no-wave">github.com/no-wave</a></li>
+    <li>LinkedIn <a href="https://www.linkedin.com/in/josh-ko-kr">josh-ko-kr</a></li>
+  </ul>
+</section>
+```

@@ -1,24 +1,62 @@
 ---
-title: "About"
+pagetitle: "About"
+page-layout: full
 toc: false
+title-block-style: none
 sidebar: false
+translation: manual
 ---
 
-## About This Site
+```{=html}
+<section class="home-hero ab-hero">
+  <div class="ab-tag">// about</div>
+  <div class="h1">beat by wire</div>
+  <p>Fly-by-wire links the stick to the wings with signals instead of cables.<br>Here, the beat is kept by signal, not by hand.<br>Run it in code. Question it with philosophy.</p>
+</section>
 
-This site publishes technical books on Physical AI and data science on the web, and hosts a blog that records what comes up during the writing process.
+<section class="home-section">
+  <div class="ab-grid">
+    <div class="ab-card">
+      <div class="ab-tag">wire</div>
+      <div class="ab-title">AI, by hand</div>
+      <p>Spin models up, train them, break them on purpose. LLM serving, causal inference, active and continual learning, trust for agents. Every claim rests on code that actually ran.</p>
+      <div class="ab-links"><a href="books/index.html">Book →</a><a href="blog/index.html">Blog →</a></div>
+    </div>
+    <div class="ab-card">
+      <div class="ab-tag">beat</div>
+      <div class="ab-title">Philosophy, by head</div>
+      <p>Then ask again what the machine is. Ontology, nihilism, anarchism, the public sphere. Philosophers from antiquity to now, called in to face today's AI.</p>
+      <div class="ab-links"><a href="blog/index.html">Blog →</a></div>
+    </div>
+  </div>
+</section>
 
-- **Book**: Each book can be read chapter by chapter. Every theory chapter is paired with a hands-on notebook.
-- **Blog**: Experiments, tools, and thoughts that did not fit in the books, on any topic.
+<section class="home-section narrow">
+  <div class="sec-head"><h2>house rules</h2></div>
+  <ol class="ab-rules">
+    <li>No talking about code that hasn't been run.</li>
+    <li>The unexpected result is the lead character.</li>
+    <li>Philosophy is not decoration. It starts where the code runs out of answers.</li>
+    <li>Never just one philosopher. Support, objection and alternative sit at the same table.</li>
+    <li>Pick questions that outlast the buzzwords.</li>
+  </ol>
+</section>
 
-## Writing Principles
+<section class="home-section narrow">
+  <div class="sec-head"><h2>now</h2><span class="ab-tag">2026.12</span></div>
+  <ul class="ab-now">
+    <li>Central–edge continual and active learning trilogy, blog series in preparation</li>
+    <li>Hands-on Sim2Real for Physical AI, Part 1 readable online</li>
+    <li>Essays on AI and philosophy, in preparation</li>
+  </ul>
+</section>
 
-1. Every claim is verified with code that has actually been run.
-2. You can follow along without a physical robot, because public datasets and simulators stand in for one.
-3. When a result differs from what was expected, that difference becomes the center of the text.
-
-## Contact
-
-- Email: jangleviva9@me.com
-- GitHub: [github.com/no-wave](https://github.com/no-wave)
-- LinkedIn: [LinkedIn/josh-ko-kr](https://www.linkedin.com/in/josh-ko-kr)
+<section class="home-section narrow">
+  <div class="sec-head"><h2>Contact</h2></div>
+  <ul class="ab-now">
+    <li>Email <a href="mailto:jangleviva9@me.com">jangleviva9@me.com</a></li>
+    <li>GitHub <a href="https://github.com/no-wave">github.com/no-wave</a></li>
+    <li>LinkedIn <a href="https://www.linkedin.com/in/josh-ko-kr">josh-ko-kr</a></li>
+  </ul>
+</section>
+```
