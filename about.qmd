@@ -42,15 +42,6 @@ sidebar: false
 </section>
 
 <section class="home-section narrow">
-  <div class="sec-head"><h2>now</h2><span class="ab-tag">2026.12</span></div>
-  <ul class="ab-now">
-    <li>중앙-엣지 연속 능동학습 3부작, 블로그 연재 준비 중</li>
-    <li>Physical AI 핸즈온 Sim2Real, 웹에서 1부 공개 중</li>
-    <li>AI와 철학 에세이, 연재 준비 중</li>
-  </ul>
-</section>
-
-<section class="home-section narrow">
   <div class="sec-head"><h2>연락</h2></div>
   <ul class="ab-now">
     <li>이메일 <a href="mailto:jangleviva9@me.com">jangleviva9@me.com</a></li>

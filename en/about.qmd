@@ -43,15 +43,6 @@ translation: manual
 </section>
 
 <section class="home-section narrow">
-  <div class="sec-head"><h2>now</h2><span class="ab-tag">2026.12</span></div>
-  <ul class="ab-now">
-    <li>Central–edge continual and active learning trilogy, blog series in preparation</li>
-    <li>Hands-on Sim2Real for Physical AI, Part 1 readable online</li>
-    <li>Essays on AI and philosophy, in preparation</li>
-  </ul>
-</section>
-
-<section class="home-section narrow">
   <div class="sec-head"><h2>Contact</h2></div>
   <ul class="ab-now">
     <li>Email <a href="mailto:jangleviva9@me.com">jangleviva9@me.com</a></li>
