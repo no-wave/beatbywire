@@ -48,9 +48,9 @@ ul.task-list li input[type="checkbox"] {
 <link href="site_libs/quarto-html/quarto-syntax-highlighting-5de16f5e46225c21e2daa90d340bf64f.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-1c17c4642f7f7c29ca149329331b1c10.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="site_libs/bootstrap/bootstrap-dark-cc67557715579b61bf9dd195bc1fe415.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="site_libs/bootstrap/bootstrap-1c17c4642f7f7c29ca149329331b1c10.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-41e17755c862b242d568fc6e3bb985da.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-dark-e5555da15bd91fa68489ec5a4dabae4b.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="site_libs/bootstrap/bootstrap-41e17755c862b242d568fc6e3bb985da.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -81,7 +81,7 @@ ul.task-list li input[type="checkbox"] {
 
 </head>
 
-<body class="nav-fixed fullcontent quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a><script id="quarto-html-before-body" type="application/javascript">
+<body class="nav-fixed quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a><script id="quarto-html-before-body" type="application/javascript">
     const toggleBodyColorMode = (bsSheetEl) => {
       const mode = bsSheetEl.getAttribute("data-mode");
       const bodyEl = window.document.querySelector("body");
@@ -318,59 +318,70 @@ ul.task-list li input[type="checkbox"] {
     </nav>
 </header>
 <!-- content -->
-<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-full page-navbar">
 <!-- sidebar -->
 <!-- margin-sidebar -->
     
 <!-- main -->
-<main class="content" id="quarto-document-content" tabindex="-1">
-
-
-<header id="title-block-header" class="quarto-title-block default">
-<div class="quarto-title">
-<h1 class="title">소개</h1>
-</div>
+<main class="content column-page" id="quarto-document-content" tabindex="-1"><header id="title-block-header" class="quarto-title-block"></header>
 
 
 
-<div class="quarto-title-meta">
 
-    
-  
-    
+
+<section class="home-hero ab-hero">
+  <div class="ab-tag">// about</div>
+  <div class="h1">beat by wire</div>
+  <p>fly-by-wire 는 조종간과 날개를 쇠줄 대신 전기 신호로 잇는다.<br>여기서는 박자를 손이 아니라 신호로 맞춘다.<br>코드로 돌리고, 철학으로 되묻는다.</p>
+</section>
+
+<section class="home-section">
+  <div class="ab-grid">
+    <div class="ab-card">
+      <div class="ab-tag">wire</div>
+      <div class="ab-title">AI, 손으로</div>
+      <p>모델을 띄우고, 학습시키고, 일부러 망가뜨려 본다. LLM 서빙, 인과 추론, 능동·연속 학습, 에이전트 신뢰까지. 주장은 돌려 본 코드로만 한다.</p>
+      <div class="ab-links"><a href="books/index.html">Book →</a><a href="blog/index.html">블로그 →</a></div>
+    </div>
+    <div class="ab-card">
+      <div class="ab-tag">beat</div>
+      <div class="ab-title">철학, 머리로</div>
+      <p>그 기계가 무엇인지 다시 묻는다. 존재론, 니힐리즘, 아나키즘, 공론장. 고대부터 현대까지의 철학자들을 불러 지금의 AI 앞에 세운다.</p>
+      <div class="ab-links"><a href="blog/index.html">블로그 →</a></div>
+    </div>
   </div>
-  
-
-
-</header>
-
-
-<section id="이-사이트는" class="level2">
-<h2 class="anchored" data-anchor-id="이-사이트는">이 사이트는</h2>
-<p>피지컬 AI와 데이터 사이언스 기술서를 웹으로 공개하고, 집필 과정에서 생긴 기록을 블로그로 남기는 공간이다.</p>
-<ul>
-<li><strong>Book</strong>: 책마다 장 단위로 읽을 수 있다. 이론 장과 실습 노트북이 짝을 이룬다.</li>
-<li><strong>블로그</strong>: 책에 다 담지 못한 실험, 도구, 생각을 자유 주제로 쓴다.</li>
-</ul>
 </section>
-<section id="집필-원칙" class="level2">
-<h2 class="anchored" data-anchor-id="집필-원칙">집필 원칙</h2>
-<ol type="1">
-<li>모든 주장은 실행한 코드로 확인한다.</li>
-<li>실기 로봇이 없어도 따라올 수 있게 공개 데이터셋과 시뮬레이터로 대신한다.</li>
-<li>결과가 예상과 다르면 그 차이를 본문의 중심에 둔다.</li>
-</ol>
+
+<section class="home-section narrow">
+  <div class="sec-head"><h2 class="anchored">house rules</h2></div>
+  <ol class="ab-rules">
+    <li>돌려 보지 않은 코드는 말하지 않는다.</li>
+    <li>예상과 다른 결과가 본문의 주인공이다.</li>
+    <li>철학은 장식이 아니다. 코드가 답하지 못한 물음에서 시작한다.</li>
+    <li>한 철학자만 부르지 않는다. 지지와 반론과 대안을 같은 테이블에 앉힌다.</li>
+    <li>유행어보다 오래 가는 물음을 고른다.</li>
+  </ol>
 </section>
-<section id="연락" class="level2">
-<h2 class="anchored" data-anchor-id="연락">연락</h2>
-<ul>
-<li>이메일: jangleviva9@me.com</li>
-<li>GitHub: <a href="https://github.com/no-wave">github.com/no-wave</a></li>
-<li>LinkedIn: <a href="https://www.linkedin.com/in/josh-ko-kr">LinkedIn/josh-ko-kr</a></li>
-</ul>
+
+<section class="home-section narrow">
+  <div class="sec-head"><h2 class="anchored">now</h2><span class="ab-tag">2026.12</span></div>
+  <ul class="ab-now">
+    <li>중앙-엣지 연속 능동학습 3부작, 블로그 연재 준비 중</li>
+    <li>Physical AI 핸즈온 Sim2Real, 웹에서 1부 공개 중</li>
+    <li>AI와 철학 에세이, 연재 준비 중</li>
+  </ul>
+</section>
+
+<section class="home-section narrow">
+  <div class="sec-head"><h2 class="anchored">연락</h2></div>
+  <ul class="ab-now">
+    <li>이메일 <a href="mailto:jangleviva9@me.com">jangleviva9@me.com</a></li>
+    <li>GitHub <a href="https://github.com/no-wave">github.com/no-wave</a></li>
+    <li>LinkedIn <a href="https://www.linkedin.com/in/josh-ko-kr">josh-ko-kr</a></li>
+  </ul>
+</section>
 
 
-</section>
 
 <a onclick="window.scrollTo(0, 0); return false;" role="button" id="quarto-back-to-top"><i class="bi bi-arrow-up"></i> 맨 위로</a></main> <!-- /main -->
 <script>
