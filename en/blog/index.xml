@@ -10,7 +10,565 @@
 <atom:link href="https://beatbywire.com/en/blog/index.xml" rel="self" type="application/rss+xml"/>
 <description>Run it in code, question it with philosophy — AI books and essays</description>
 <generator>quarto-1.11.9</generator>
-<lastBuildDate>Wed, 16 Dec 2026 00:00:00 GMT</lastBuildDate>
+<lastBuildDate>Mon, 21 Dec 2026 00:00:00 GMT</lastBuildDate>
+<item>
+  <title>Looped Transformer, a 4B Language Model That Runs the Same Layers Four Times for Deeper Computation</title>
+  <dc:creator>NOWAVE </dc:creator>
+  <link>https://beatbywire.com/en/blog/posts/2026-12-21-xster-loop/</link>
+  <description><![CDATA[ 
+
+
+
+
+
+<p>Xster Enterprise (hereafter Xster) is NamuAX’s Kubernetes-based platform for operating AI infrastructure. We gave the language model released here the Xster name because we intend to connect the Looped Transformer with Xster and grow the two into a single project. Kubernetes adds resources when work piles up and removes them when things are quiet. Looped transformers work in a similar way. The number of times a block of layers is run can be chosen at inference time, so we can picture a model that spends more computation on hard questions and less on easy ones. A platform that uses resources as needed and a model that uses computation as needed come together under one name. For now, though, Xster-Loop is not actually integrated with Xster. This post introduces the first model we built in preparation for that integration.</p>
+<p>The surest way to make a language model smarter is to make it bigger. Stacking more layers and widening them raises performance, but parameters and memory grow along with it. The looped transformer takes a different path. Instead of stacking new layers, it passes the input through an existing block of layers several times. It keeps the parameters fixed and increases only the computational depth. Ouro is one example of a model trained with a loop structure from scratch.</p>
+<p>Training from scratch takes trillions of tokens. So we replaced the middle 18 layers of the well-trained <strong>Qwen3-4B-Base</strong> with a single repeated block and trained on 26.2B (26.2 billion) more tokens. The model retrofitted this way is <strong>Xster-Loop-4B-ko10</strong>.</p>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;">
+<p>
+<strong>Xster-Loop at a glance</strong>
+</p>
+<p>
+<strong>Architecture</strong> — Layers 9–26 of Qwen3-4B-Base (36 layers) are merged into one repeated block, and the iterations are linked by a 4-stream mHC. It adds 24 parameters.
+</p>
+<p>
+<strong>Release</strong> — Hugging Face namuax/Xster-Loop-4B-ko10 plus 3 others, Apache-2.0
+</p>
+<p>
+<strong>Training</strong> — 26.2B tokens (90% English FineWeb-Edu, 10% Korean FineWeb-2), 8 NVIDIA B300 GPUs
+</p>
+<p>
+<strong>Performance</strong> — With 4 loops (r=4), English average 70.7 → 71.7 and Korean average 54.4 → 54.8 relative to the base model (our own measurements)
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+<section id="why-retrofit" class="level3">
+<h3 class="anchored" data-anchor-id="why-retrofit">Why Retrofit</h3>
+<p>Most loop-model research trains small models from scratch. But in practice the starting point is an already pretrained public model. So there are two things we really want to know: whether converting a well-trained model into a loop model preserves its original abilities, and whether looping adds anything. This work answers those questions at the 4B scale.</p>
+<p>The answer is only half positive. The English and Korean averages exceeded the base model, and were also higher than a control that spent the same training compute without looping. But on tasks that require following several steps, looping did not help. We have no evidence yet to say that Xster-Loop has become a “model that thinks more deeply.” We cover this in detail in Section 6.</p>
+</section>
+<section id="the-underlying-methodology-where-to-put-the-repetition" class="level3">
+<h3 class="anchored" data-anchor-id="the-underlying-methodology-where-to-put-the-repetition">The Underlying Methodology: Where to Put the Repetition</h3>
+<p>Xster-Loop came out of the looped transformer research carried out by the AI Division. The research asked where to place the computation spent on inference, and examined four methodologies that drew attention in 2026. The common keyword is repetition (recursion). Looped transformers repeat layers, RLM repeats model calls, and WSP repeats weight edits. FIG 1 summarizes where each of the four methodologies repeats.</p>
+<p><img src="https://beatbywire.com/en/blog/posts/2026-12-21-xster-loop/media/image1.png" class="img-fluid"></p>
+<ul>
+<li><p><strong>Looped Transformer</strong> — Passes the same block of layers through several times to gain computational depth without adding parameters. The number of loops can be chosen at inference time. It is the backbone of Xster-Loop.</p></li>
+<li><p><strong>mHC</strong> — Widens the residual flow into several streams and constrains the matrix that mixes the streams so that its rows and columns each sum to 1, which stabilizes training. Xster-Loop links one iteration to the next this way (Section 2).</p></li>
+</ul>
+<p><img src="https://beatbywire.com/en/blog/posts/2026-12-21-xster-loop/media/image2.png" class="img-fluid"></p>
+<ul>
+<li><p><strong>RLM (Recursive Language Model)</strong> — Instead of reading a long input all at once, it keeps the input as a variable in a Python REPL, and the model writes code to inspect pieces and, when needed, calls itself or a smaller model again. It repeats outside the model.</p></li>
+<li><p><strong>WSP (Weight-Space Programming)</strong> — Without gradient descent, a language model reads and edits the weights of another model. It changes a model by editing instead of training.</p></li>
+</ul>
+<p>Of these, the ones applied directly to Xster-Loop are the looped transformer and mHC. RLM and WSP were covered in other branches of the same research. In the RLM branch, we compared whether to spend the same computation on iteration inside the model or on recursive calls outside it, and we also tested Xster-Loop as a sub-model within RLM. In the WSP branch, we used WSP to edit the per-loop routers of an MoE model that had loops attached without training.</p>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;">
+<p>
+<strong>Results from the other branches</strong>
+</p>
+<p>
+<strong>RLM</strong> — Strong on the task of finding a single fact in a long document. But this held only for models trained the RLM way; a model that had not been trained that way and was placed in the RLM framework had low accuracy. On tasks that require following several steps in a chain, it was lower than a regular model of the same size as the input grew longer.
+</p>
+<p>
+<strong>RLM + small models</strong> — When the root was a model trained with RLM, accuracy stayed almost the same even when sub-calls were handed to 1–3B small models. But sub-calls account for only a small share of total computation, so the computation saved was around 5–25%.
+</p>
+<p>
+<strong>WSP</strong> — On three MoE models, router editing did not beat the training-free baseline. LLM editing, random editing, and deterministic editing all matched the baseline’s accuracy to within 0.3 points.
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+</section>
+<section id="xster-loop-overview-rewriting-layers-instead-of-stacking-them" class="level2">
+<h2 class="anchored" data-anchor-id="xster-loop-overview-rewriting-layers-instead-of-stacking-them">01 Xster-Loop Overview: Rewriting Layers Instead of Stacking Them</h2>
+<p>In a regular transformer, the input passes through each layer once. Xster-Loop leaves the first 9 layers and the last 9 layers as they are, and groups the middle 18 layers into a <strong>repeated block</strong> that is run r times. r is chosen at inference time with set_loops().</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 35%">
+<col style="width: 28%">
+<col style="width: 35%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;"><strong>Item</strong></th>
+<th style="text-align: left;"><strong>Qwen3-4B-Base</strong></th>
+<th style="text-align: left;"><strong>Xster-Loop-4B-ko10</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><strong>Parameters</strong></td>
+<td style="text-align: left;">4.0B</td>
+<td style="text-align: left;">4.0B (+24)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><strong>Layer passes (r=4)</strong></td>
+<td style="text-align: left;">36</td>
+<td style="text-align: left;">9 + 18×4 + 9 = 90</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><strong>Compute per query</strong></td>
+<td style="text-align: left;">1×</td>
+<td style="text-align: left;">about 2.36× (r=4)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><strong>Training context length</strong></td>
+<td style="text-align: left;">32K</td>
+<td style="text-align: left;">2,048 tokens</td>
+</tr>
+</tbody>
+</table>
+<p>The retrofit starts from outputs identical to the base model. Because mHC is initialized to values equivalent to the identity, the r=1 model before training performs the same computation as the base model. Training is a process of gradually moving away from this starting point so that the model becomes accustomed to looping.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="https://beatbywire.com/en/blog/posts/2026-12-21-xster-loop/media/image3.png" class="img-fluid figure-img"></p>
+<figcaption>Xster-Loop architecture: 9 front layers, an 18-layer repeated block run r times, 9 back layers</figcaption>
+</figure>
+</div>
+</section>
+<section id="how-it-works-four-streams-and-the-repeated-block" class="level2">
+<h2 class="anchored" data-anchor-id="how-it-works-four-streams-and-the-repeated-block">02 How It Works: Four Streams and the Repeated Block</h2>
+<p>If you simply run the same layers several times, the representation tends to drift in one direction or the values tend to grow as you repeat. So Xster-Loop places an <strong>mHC (manifold-constrained hyper-connections)</strong> between iterations.</p>
+<ul>
+<li><p><strong>Replicate</strong> — The representation entering the repeated block is replicated into four streams. The streams are kept in FP32.</p></li>
+<li><p><strong>Read</strong> — At each iteration, the four streams are combined by a weighted average and fed into the 18 layers.</p></li>
+<li><p><strong>Write and mix</strong> — The change in the layers’ output is split and added to the four streams, and the streams are mixed with a 4×4 matrix normalized (Sinkhorn) so that its rows and columns each sum to 1. Thanks to this normalization, the magnitude of the stream average is preserved even as iterations increase.</p></li>
+<li><p><strong>Output</strong> — When the last iteration ends, the average of the four streams is passed to the last 9 layers.</p></li>
+</ul>
+<p>The learned values are the 4×4 mixing matrix, 4 read weights, and 4 write weights, 24 in total. In this training run, we fixed the mixing matrix at its initial value and trained only the read and write weights.</p>
+<p>During generation, a separate KV cache is kept for each iteration. This is because even for the same layer, the keys and values of the first iteration differ from those of the fourth. We also confirmed that generation with the cache and generation recomputed from scratch without the cache produce the same tokens. In exchange, the KV cache memory of the repeated block grows by a factor of r.</p>
+</section>
+<section id="training-a-curriculum-that-increases-the-number-of-loops" class="level2">
+<h2 class="anchored" data-anchor-id="training-a-curriculum-that-increases-the-number-of-loops">03 Training: A Curriculum That Increases the Number of Loops</h2>
+<p>Training with r=4 from the start would begin from a point too far from the base model. So we increased the number of loops in stages. The full 114,441 steps were divided into four phases, and each step is 128 sequences of 2,048 tokens (262,144 tokens).</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;"><strong>Phase</strong></th>
+<th style="text-align: left;"><strong>Share</strong></th>
+<th style="text-align: left;"><strong>Loops</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><strong>Phase 1</strong></td>
+<td style="text-align: left;">first 30%</td>
+<td style="text-align: left;">r=1</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><strong>Phase 2</strong></td>
+<td style="text-align: left;">next 30%</td>
+<td style="text-align: left;">r=2</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><strong>Phase 3</strong></td>
+<td style="text-align: left;">next 30%</td>
+<td style="text-align: left;">r=4 ← released checkpoint (step 100,000)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><strong>Phase 4</strong></td>
+<td style="text-align: left;">last 10%</td>
+<td style="text-align: left;">alternating r=1 and r=4</td>
+</tr>
+</tbody>
+</table>
+<p>The model adapts to the r it is currently being trained with. When the r=4 phase begins, the r=4 score rises and the r=1 score drops sharply. In the final alternating phase, r=1 recovers while the r=4 and Korean scores dip slightly.</p>
+<section id="why-we-mixed-in-10-korean" class="level3">
+<h3 class="anchored" data-anchor-id="why-we-mixed-in-10-korean">Why We Mixed in 10% Korean</h3>
+<p>A 4B model trained with the same setup on 30B (30 billion) tokens of English only reached an English average of 71.6, but its Korean average collapsed from 54.4 to 31.6. Before training, we set the criterion that “the Korean average must not fall below the base model.” The only 4B model that cleared this criterion is this one, trained with Korean mixed in.</p>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;">
+<p>
+<strong>How we chose the released checkpoint</strong>
+</p>
+<p>
+The released checkpoint is not the last step but <strong>step 100,000 (about 26.2B tokens)</strong>. In the full evaluation, it scored higher than the last step (English 71.1, Korean 51.0) in both English and Korean.
+</p>
+<p>
+Because the checkpoint was chosen by looking at evaluation scores, the scores below include some selection effect. Also, because this checkpoint came from the r=4 phase, it is <strong>for r=4 only</strong>.
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+</section>
+</section>
+<section id="benchmarks-comparison-with-the-base-model-and-a-same-compute-control" class="level2">
+<h2 class="anchored" data-anchor-id="benchmarks-comparison-with-the-base-model-and-a-same-compute-control">04 Benchmarks: Comparison with the Base Model and a Same-Compute Control</h2>
+<p>There are two points of comparison. One is the base model, Qwen3-4B-Base. The other is the <strong>control</strong>, a model with the same structure and data but trained without looping (r=1), with its training compute (FLOPs) matched to the full training of the loop model. The control spends the compute that would go to looping on seeing more data instead (48.4B tokens). If we beat the control, we can say the improvement came from “spending it on looping” rather than from “spending more compute.”</p>
+<p>Evaluation used lm-evaluation-harness (batch size 32, max length 4,096). We measured it ourselves by loading the released Hugging Face files as they are.</p>
+<p>Scores by task are in the table below.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 30%">
+<col style="width: 22%">
+<col style="width: 25%">
+<col style="width: 22%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;"><strong>Task</strong></th>
+<th style="text-align: left;"><strong>Qwen3-4B-Base</strong></th>
+<th style="text-align: left;"><strong>Xster-Loop (r=4)</strong></th>
+<th style="text-align: left;"><strong>Control (r=1)</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><strong>MMLU</strong></td>
+<td style="text-align: left;">71.2</td>
+<td style="text-align: left;">67.8</td>
+<td style="text-align: left;">64.9</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><strong>ARC-Easy</strong></td>
+<td style="text-align: left;">76.1</td>
+<td style="text-align: left;">79.8</td>
+<td style="text-align: left;">79.7</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><strong>ARC-Challenge</strong></td>
+<td style="text-align: left;">51.6</td>
+<td style="text-align: left;">57.2</td>
+<td style="text-align: left;">55.7</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><strong>PIQA</strong></td>
+<td style="text-align: left;">77.7</td>
+<td style="text-align: left;">79.0</td>
+<td style="text-align: left;">78.7</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><strong>WinoGrande</strong></td>
+<td style="text-align: left;">70.6</td>
+<td style="text-align: left;">68.5</td>
+<td style="text-align: left;">66.5</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><strong>HellaSwag</strong></td>
+<td style="text-align: left;">73.7</td>
+<td style="text-align: left;">74.0</td>
+<td style="text-align: left;">73.3</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><strong>GSM8K</strong></td>
+<td style="text-align: left;">74.1</td>
+<td style="text-align: left;">75.7</td>
+<td style="text-align: left;">63.2</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><strong>KMMLU</strong></td>
+<td style="text-align: left;">50.0</td>
+<td style="text-align: left;">44.3</td>
+<td style="text-align: left;">41.8</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><strong>HAE-RAE</strong></td>
+<td style="text-align: left;">58.9</td>
+<td style="text-align: left;">65.4</td>
+<td style="text-align: left;">60.1</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><strong>English average (top 7)</strong></td>
+<td style="text-align: left;"><strong>70.7</strong></td>
+<td style="text-align: left;"><strong>71.7</strong></td>
+<td style="text-align: left;"><strong>68.9</strong></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><strong>Korean average (bottom 2)</strong></td>
+<td style="text-align: left;"><strong>54.4</strong></td>
+<td style="text-align: left;"><strong>54.8</strong></td>
+<td style="text-align: left;"><strong>51.0</strong></td>
+</tr>
+</tbody>
+</table>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="https://beatbywire.com/en/blog/posts/2026-12-21-xster-loop/media/image4.png" class="img-fluid figure-img"></p>
+<figcaption>Accuracy by task: base model, Xster-Loop (r=4), same-compute control (r=1)</figcaption>
+</figure>
+</div>
+<p>Looking only at the averages, everything went up, but by task some went up and some went down.</p>
+<ul>
+<li><p><strong>Tasks that went up</strong> — ARC-Challenge (+5.6), HAE-RAE (+6.5), ARC-Easy (+3.7), GSM8K (+1.6). These are reasoning problems and Korean vocabulary and commonsense problems.</p></li>
+<li><p><strong>Tasks that went down</strong> — KMMLU (−5.7), MMLU (−3.4), WinoGrande (−2.1). On tasks that test knowledge, scores fell during continued pretraining, and looping did not make up for it.</p></li>
+<li><p><strong>Compared with the control</strong> — Higher by +2.8 in English and +3.8 in Korean. The gap is largest on GSM8K (75.7 vs.&nbsp;63.2). On these benchmarks, spending the same compute on looping worked better than spending it on seeing more data.</p></li>
+</ul>
+<p>Scores re-measured with the converted files matched the scores measured during training to within 0.6 points per task, and the English and Korean averages were identical. However, this is only the fluctuation from re-measuring the same model. If training were repeated, scores could move more, so differences of around 1 point in the averages should be read with caution.</p>
+</section>
+<section id="usage-guide-from-loading-to-changing-the-number-of-loops" class="level2">
+<h2 class="anchored" data-anchor-id="usage-guide-from-loading-to-changing-the-number-of-loops">05 Usage Guide: From Loading to Changing the Number of Loops</h2>
+<section id="step-1.-install" class="level3">
+<h3 class="anchored" data-anchor-id="step-1.-install">STEP 1. Install</h3>
+<p>transformers 5.25 or later and PyTorch are required.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1" style="background: #f1f3f5;"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb1-1"><span class="ex" style="color: null;
+background-color: null;
+font-style: inherit;">pip</span> install <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"transformers&gt;=5.25"</span> torch accelerate</span></code></pre></div></div>
+</section>
+<section id="step-2.-load-and-generate" class="level3">
+<h3 class="anchored" data-anchor-id="step-2.-load-and-generate">STEP 2. Load and Generate</h3>
+<p>The repeated block is not part of the standard Qwen3 architecture, so trust_remote_code=True is required. The code that runs in this case is a single file in the repository, modeling_loop_qwen3.py. It uses only PyTorch with no external communication, but we recommend reading this file once before loading.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">import</span> torch</span>
+<span id="cb2-2"><span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">from</span> transformers <span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">import</span> AutoModelForCausalLM, AutoTokenizer</span>
+<span id="cb2-3"></span>
+<span id="cb2-4">repo <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"namuax/Xster-Loop-4B-ko10"</span></span>
+<span id="cb2-5">tok <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> AutoTokenizer.from_pretrained(repo, trust_remote_code<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="va" style="color: #111111;
+background-color: null;
+font-style: inherit;">True</span>)</span>
+<span id="cb2-6">model <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> AutoModelForCausalLM.from_pretrained(</span>
+<span id="cb2-7">    repo, trust_remote_code<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="va" style="color: #111111;
+background-color: null;
+font-style: inherit;">True</span>, dtype<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>torch.bfloat16).cuda()</span>
+<span id="cb2-8">model.set_loops(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">4</span>)   <span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># 공개 체크포인트는 r=4로 쓴다</span></span>
+<span id="cb2-9"></span>
+<span id="cb2-10">ids <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> tok(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"대한민국의 수도는"</span>, return_tensors<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"pt"</span>).input_ids.cuda()</span>
+<span id="cb2-11">out <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> model.generate(ids, max_new_tokens<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">40</span>, do_sample<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="va" style="color: #111111;
+background-color: null;
+font-style: inherit;">False</span>)</span>
+<span id="cb2-12"><span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">print</span>(tok.decode(out[<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>], skip_special_tokens<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="va" style="color: #111111;
+background-color: null;
+font-style: inherit;">True</span>))</span></code></pre></div></div>
+<p>Running it continues the sentence as follows.</p>
+<pre class="text"><code>대한민국의 수도는 서울이다. 서울은 대한민국의 정치, 경제, 문화, 교통의 중심지로,
+대한민국의 수도로서의 역할을 수행하고 있다. 서울은</code></pre>
+</section>
+<section id="step-3.-try-changing-the-number-of-loops" class="level3">
+<h3 class="anchored" data-anchor-id="step-3.-try-changing-the-number-of-loops">STEP 3. Try Changing the Number of Loops</h3>
+<p>You can change r with set_loops(). However, because the released checkpoint came from the r=4 phase, lowering r speeds things up but makes the output much worse. If you feed in the same prompt and change only r, the difference is immediately visible.</p>
+<pre class="text"><code>[r=1] 대한민국의 수도는 서울이지만, 그 역사의 시작은 부로. 부로의 역사가 …(깨진 글자가 이어짐)
+[r=2] 대한민국의 수도는 서울이다. 서울은 대한민국의 수도이자, 대한민국의 행정구역 중
+      가장 큰 도지사직을 갖는 …
+[r=4] 대한민국의 수도는 서울이다. 서울은 대한민국의 정치, 경제, 문화, 교통의 중심지로, …</code></pre>
+<p>The speeds measured on a single B300 GPU are shown in FIG 4. The absolute generation speeds are low because they are based on the default transformers implementation. A serving engine raises them substantially, but the ratios across r stay similar.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="https://beatbywire.com/en/blog/posts/2026-12-21-xster-loop/media/image5.png" class="img-fluid figure-img"></p>
+<figcaption>Input processing time and generation speed by number of loops r</figcaption>
+</figure>
+</div>
+</section>
+<section id="step-4.-reproduce-the-scores-yourself" class="level3">
+<h3 class="anchored" data-anchor-id="step-4.-reproduce-the-scores-yourself">STEP 4. Reproduce the Scores Yourself</h3>
+<p>Just pass the loaded model to lm-evaluation-harness as is.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">import</span> lm_eval</span>
+<span id="cb5-2"><span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">from</span> lm_eval.models.huggingface <span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">import</span> HFLM</span>
+<span id="cb5-3"></span>
+<span id="cb5-4">lm <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> HFLM(pretrained<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>model, tokenizer<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>tok, batch_size<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">32</span>, max_length<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">4096</span>)</span>
+<span id="cb5-5">res <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> lm_eval.simple_evaluate(model<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>lm, tasks<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>[<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"arc_challenge"</span>, <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"gsm8k"</span>, <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"haerae"</span>])</span>
+<span id="cb5-6"><span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">print</span>(res[<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"results"</span>])</span></code></pre></div></div>
+</section>
+<section id="the-four-models" class="level3">
+<h3 class="anchored" data-anchor-id="the-four-models">The Four Models</h3>
+<p>We have uploaded four models to the NamuAX account on Hugging Face (<a href="https://huggingface.co/namuax/models" class="uri">https://huggingface.co/namuax/models</a>). Apart from the main model, they are for comparison and research.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 30%">
+<col style="width: 35%">
+<col style="width: 34%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;"><strong>Model</strong></th>
+<th style="text-align: left;"><strong>Hugging Face</strong></th>
+<th style="text-align: left;"><strong>Role</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><strong>Xster-Loop-4B-ko10</strong></td>
+<td style="text-align: left;">namuax/Xster-Loop-4B-ko10</td>
+<td style="text-align: left;">Main model. English and Korean, r=4</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><strong>Xster-Loop-1.7B-10B</strong></td>
+<td style="text-align: left;">namuax/Xster-Loop-1.7B-10B</td>
+<td style="text-align: left;">1.7B English-only, r=4. Korean is lower than the base model</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><strong>Xster-Loop-4B-ko10-R1-cm</strong></td>
+<td style="text-align: left;">namuax/Xster-Loop-4B-ko10-R1-cm</td>
+<td style="text-align: left;">Same-compute control (r=1) for the main model, for research</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><strong>Xster-Loop-1.7B-15B-R1-cm</strong></td>
+<td style="text-align: left;">namuax/Xster-Loop-1.7B-15B-R1-cm</td>
+<td style="text-align: left;">Same-compute control (r=1) for the 1.7B model, for research</td>
+</tr>
+</tbody>
+</table>
+</section>
+</section>
+<section id="four-things-to-know-before-using-it" class="level2">
+<h2 class="anchored" data-anchor-id="four-things-to-know-before-using-it">06 Four Things to Know Before Using It</h2>
+<p>There are four things you should know before using Xster-Loop.</p>
+<ul>
+<li><p><strong>Inference cost</strong> — At r=4, compute per query is about 2.36× that of r=1. In measurements as well, processing a 2,048-token input took 2.4× as long, and the KV cache memory of the repeated block grows 4×. Nor can you reduce r to save cost, because the released checkpoint is for r=4 only.</p></li>
+<li><p><strong>Deep reasoning</strong> — On a synthetic task where the answer requires following several steps (a copy chain that traces a variable’s value through 2–4 steps in context), the same-compute control (r=1) scored 7–8 points higher than the loop model (r=4) (average over depths 2–4, based on the last checkpoint). The released step 100,000 was also lower than or equal to a model trained on the same number of tokens with r=1. On the 1.7B model, the loop model won instead. Even though the benchmark averages rose, we cannot say that looping produced “deeper reasoning.”</p></li>
+<li><p><strong>Context length</strong> — It was trained only on 2,048-token sequences. On a task of finding one fact in a 3,500-token document, accuracy fell to 0.44 (1.00 for the base model). To handle long documents, it would need to be retrained on longer sequences.</p></li>
+<li><p><strong>Base model</strong> — This is a base model that has not been tuned to follow instructions or hold conversations. It is a model that continues text, so using it for chat or in a service requires instruction tuning (SFT).</p></li>
+</ul>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;">
+<p>
+<strong>When reading the Korean scores</strong>
+</p>
+<p>
+The Korean average is the mean of two tasks, KMMLU and HAE-RAE. In this model, the two tasks moved in opposite directions. HAE-RAE rose 6.5 points and KMMLU fell 5.7 points.
+</p>
+<p>
+The 0.4-point rise in the average is the result of the two changes nearly canceling out. So it is more accurate to read this as “mixing in Korean during training preserved Korean ability” than as “Korean got better.”
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+</section>
+<section id="conclusion-rewriting-instead-of-stacking" class="level2">
+<h2 class="anchored" data-anchor-id="conclusion-rewriting-instead-of-stacking">07 Conclusion: Rewriting Instead of Stacking</h2>
+<p>We replaced the middle layers of a public 4B model with a repeated block and trained on 26.2B more tokens, producing a loop model whose English and Korean averages are both higher than the base model. They are also higher than a control that spent the same training compute without looping. But we could not confirm at 4B the expectation that looping produces deep reasoning, and the price was a 2.4× increase in inference compute.</p>
+<p>Going forward, we plan to work with Xster to test a serving setup that selects the number of loops according to query difficulty and cluster load. For that, we first need a checkpoint that works evenly across multiple values of r. We will also continue working on retraining with longer sequences to lift the context-length limit, and on instruction tuning to build a model that can actually hold conversations. If you would like to try the loop model yourself or discuss integration with Xster, please get in touch below.</p>
+<p><strong>Contact</strong> — <a href="https://www.namuax.com">www.namuax.com</a></p>
+</section>
+<section id="references" class="level2">
+<h2 class="anchored" data-anchor-id="references">References</h2>
+<ul>
+<li>Xster-Loop models (<a href="https://huggingface.co/namuax" class="uri">https://huggingface.co/namuax</a>) — Xster-Loop-4B-ko10, Xster-Loop-1.7B-10B, Xster-Loop-4B-ko10-R1-cm, Xster-Loop-1.7B-15B-R1-cm</li>
+<li>Qwen Team, Qwen3-4B-Base model card (<a href="https://huggingface.co/Qwen/Qwen3-4B-Base" class="uri">https://huggingface.co/Qwen/Qwen3-4B-Base</a>)</li>
+<li>HuggingFaceFW, FineWeb-Edu (<a href="https://huggingface.co/datasets/HuggingFaceFW/fineweb-edu" class="uri">https://huggingface.co/datasets/HuggingFaceFW/fineweb-edu</a>) · FineWeb-2 (<a href="https://huggingface.co/datasets/HuggingFaceFW/fineweb-2" class="uri">https://huggingface.co/datasets/HuggingFaceFW/fineweb-2</a>) datasets</li>
+<li>Recursive Language Models (<a href="https://arxiv.org/abs/2512.24601" class="uri">https://arxiv.org/abs/2512.24601</a>)</li>
+<li>Sparks of Weight-Space Programming (MIT, 2026-11) · Self-WSP (<a href="https://arxiv.org/abs/2611.28833" class="uri">https://arxiv.org/abs/2611.28833</a>) · Forward WSP (<a href="https://arxiv.org/abs/2611.34612" class="uri">https://arxiv.org/abs/2611.34612</a>)</li>
+<li>Ouro: Scaling Latent Reasoning via Looped Language Models (<a href="https://arxiv.org/abs/2510.25741" class="uri">https://arxiv.org/abs/2510.25741</a>)</li>
+<li>mHC: Manifold-Constrained Hyper-Connections (<a href="https://arxiv.org/abs/2512.24880" class="uri">https://arxiv.org/abs/2512.24880</a>)</li>
+<li>McLeish et al., Retrofitting loops onto pretrained models (<a href="https://arxiv.org/abs/2511.07384" class="uri">https://arxiv.org/abs/2511.07384</a>)</li>
+<li>EleutherAI, lm-evaluation-harness (<a href="https://github.com/EleutherAI/lm-evaluation-harness" class="uri">https://github.com/EleutherAI/lm-evaluation-harness</a>)</li>
+</ul>
+
+
+</section>
+
+<a onclick="window.scrollTo(0, 0); return false;" id="quarto-back-to-top"><i class="bi bi-arrow-up"></i> Back to top</a> ]]></description>
+  <category>xster</category>
+  <category>looped-transformer</category>
+  <category>llm</category>
+  <guid>https://beatbywire.com/en/blog/posts/2026-12-21-xster-loop/</guid>
+  <pubDate>Mon, 21 Dec 2026 00:00:00 GMT</pubDate>
+</item>
 <item>
   <title>Trusted Agent Factory ③ What Was Called, What Was Blocked: Runtime Control and the Evidence Package</title>
   <dc:creator>NOWAVE </dc:creator>

@@ -1,55 +1,59 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://beatbywire.com/en/blog/index.html</loc>
-    <lastmod>2026-12-17T08:02:42.460Z</lastmod>
-  </url>
-  <url>
-    <loc>https://beatbywire.com/en/blog/posts/2026-12-07-laya-anyjev-onpremise/index.html</loc>
-    <lastmod>2026-12-17T08:02:42.462Z</lastmod>
-  </url>
-  <url>
-    <loc>https://beatbywire.com/en/blog/posts/2026-12-10-hvme-causal/index.html</loc>
-    <lastmod>2026-12-17T08:02:42.462Z</lastmod>
-  </url>
-  <url>
-    <loc>https://beatbywire.com/en/blog/posts/2026-12-06-efficient-ai/index.html</loc>
-    <lastmod>2026-12-17T08:02:42.461Z</lastmod>
-  </url>
-  <url>
     <loc>https://beatbywire.com/en/index.html</loc>
-    <lastmod>2026-12-17T08:02:42.459Z</lastmod>
-  </url>
-  <url>
-    <loc>https://beatbywire.com/en/books/sim2real/ch03.html</loc>
-    <lastmod>2026-12-17T08:02:42.460Z</lastmod>
-  </url>
-  <url>
-    <loc>https://beatbywire.com/en/about.html</loc>
-    <lastmod>2026-12-17T08:02:42.459Z</lastmod>
+    <lastmod>2026-12-21T11:31:34.568Z</lastmod>
   </url>
   <url>
     <loc>https://beatbywire.com/en/books/sim2real/index.html</loc>
-    <lastmod>2026-12-17T08:02:42.460Z</lastmod>
+    <lastmod>2026-12-21T11:31:34.575Z</lastmod>
   </url>
   <url>
-    <loc>https://beatbywire.com/en/books/index.html</loc>
-    <lastmod>2026-12-17T08:02:42.460Z</lastmod>
-  </url>
-  <url>
-    <loc>https://beatbywire.com/en/blog/posts/2026-12-15-tafactory-02-supply-chain/index.html</loc>
-    <lastmod>2026-12-17T08:02:42.461Z</lastmod>
-  </url>
-  <url>
-    <loc>https://beatbywire.com/en/blog/posts/2026-12-16-tafactory-03-runtime-evidence/index.html</loc>
-    <lastmod>2026-12-17T08:02:42.461Z</lastmod>
-  </url>
-  <url>
-    <loc>https://beatbywire.com/en/blog/posts/2026-12-14-tafactory-01-overview/index.html</loc>
-    <lastmod>2026-12-17T08:02:42.462Z</lastmod>
+    <loc>https://beatbywire.com/en/about.html</loc>
+    <lastmod>2026-12-21T11:31:34.568Z</lastmod>
   </url>
   <url>
     <loc>https://beatbywire.com/en/blog/posts/2026-12-09-llmd-routing/index.html</loc>
-    <lastmod>2026-12-17T08:02:42.462Z</lastmod>
+    <lastmod>2026-12-21T11:31:34.573Z</lastmod>
+  </url>
+  <url>
+    <loc>https://beatbywire.com/en/blog/posts/2026-12-15-tafactory-02-supply-chain/index.html</loc>
+    <lastmod>2026-12-21T11:31:34.572Z</lastmod>
+  </url>
+  <url>
+    <loc>https://beatbywire.com/en/blog/posts/2026-12-10-hvme-causal/index.html</loc>
+    <lastmod>2026-12-21T11:31:34.571Z</lastmod>
+  </url>
+  <url>
+    <loc>https://beatbywire.com/en/blog/posts/2026-12-07-laya-anyjev-onpremise/index.html</loc>
+    <lastmod>2026-12-21T11:31:34.570Z</lastmod>
+  </url>
+  <url>
+    <loc>https://beatbywire.com/en/blog/posts/2026-12-14-tafactory-01-overview/index.html</loc>
+    <lastmod>2026-12-21T11:31:34.570Z</lastmod>
+  </url>
+  <url>
+    <loc>https://beatbywire.com/en/blog/posts/2026-12-06-efficient-ai/index.html</loc>
+    <lastmod>2026-12-21T11:31:34.571Z</lastmod>
+  </url>
+  <url>
+    <loc>https://beatbywire.com/en/blog/posts/2026-12-21-xster-loop/index.html</loc>
+    <lastmod>2026-12-21T11:31:34.572Z</lastmod>
+  </url>
+  <url>
+    <loc>https://beatbywire.com/en/blog/posts/2026-12-16-tafactory-03-runtime-evidence/index.html</loc>
+    <lastmod>2026-12-21T11:31:34.573Z</lastmod>
+  </url>
+  <url>
+    <loc>https://beatbywire.com/en/blog/index.html</loc>
+    <lastmod>2026-12-21T11:31:34.569Z</lastmod>
+  </url>
+  <url>
+    <loc>https://beatbywire.com/en/books/sim2real/ch03.html</loc>
+    <lastmod>2026-12-21T11:31:34.574Z</lastmod>
+  </url>
+  <url>
+    <loc>https://beatbywire.com/en/books/index.html</loc>
+    <lastmod>2026-12-21T11:31:34.569Z</lastmod>
   </url>
 </urlset>

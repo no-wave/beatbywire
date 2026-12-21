@@ -10,7 +10,560 @@
 <atom:link href="https://beatbywire.com/blog/index.xml" rel="self" type="application/rss+xml"/>
 <description>코드로 돌리고, 철학으로 되묻는다 — AI 기술서와 철학 에세이</description>
 <generator>quarto-1.11.9</generator>
-<lastBuildDate>Wed, 16 Dec 2026 00:00:00 GMT</lastBuildDate>
+<lastBuildDate>Mon, 21 Dec 2026 00:00:00 GMT</lastBuildDate>
+<item>
+  <title>Looped Transformer, 같은 층을 네 번 돌려 더 깊게 계산하는 4B 언어 모델</title>
+  <dc:creator>NOWAVE </dc:creator>
+  <link>https://beatbywire.com/blog/posts/2026-12-21-xster-loop/</link>
+  <description><![CDATA[ 
+
+
+
+
+
+<p>Xster Enterprise(이하 Xster)는 나무AX의 쿠버네티스 기반 AI 인프라 운영 플랫폼이다. 이번에 공개하는 언어 모델에 Xster라는 이름을 붙인 것은 루프 트랜스포머(Looped Transformer)를 Xster와 이어 하나의 프로젝트로 키워 가려 하기 때문이다. 쿠버네티스는 일이 몰리면 자원을 늘리고 한가하면 줄인다. 루프 트랜스포머도 비슷하다. 같은 층 묶음을 몇 번 돌릴지 추론할 때 정할 수 있으니, 어려운 질문에는 계산을 더 쓰고 쉬운 질문에는 덜 쓰는 모델을 그려 볼 수 있다. 자원을 필요한 만큼 쓰는 플랫폼과 계산을 필요한 만큼 쓰는 모델이 한 이름 아래 모인 셈이다. 다만 지금의 Xster-Loop는 Xster와 실제로 연동되어 있지 않다. 이 글은 그 연계를 준비하며 만든 첫 모델을 소개한다.</p>
+<p>언어 모델을 똑똑하게 만드는 가장 확실한 방법은 모델을 키우는 것이다. 층을 더 쌓고 폭을 넓히면 성능이 오르지만, 그만큼 파라미터와 메모리도 늘어난다. 루프 트랜스포머는 다른 길을 간다. 층을 새로 쌓지 않고 이미 있는 층 묶음을 여러 번 통과시킨다. 파라미터는 그대로 두고 계산 깊이만 늘리는 방식이다. 처음부터 루프 구조로 학습한 모델로는 Ouro 같은 사례가 있다.</p>
+<p>처음부터 학습하려면 수조 토큰이 필요하다. 그래서 저희는 이미 잘 학습된 <strong>Qwen3-4B-Base</strong>의 가운데 18개 층을 반복 블록 하나로 바꾸고 262억(26.2B) 토큰을 더 학습했다. 이렇게 개조(retrofit)한 모델이 <strong>Xster-Loop-4B-ko10</strong>다.</p>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;">
+<p>
+<strong>Xster-Loop 한눈에 보기</strong>
+</p>
+<p>
+<strong>구성</strong> — Qwen3-4B-Base(36층)의 9~26번 층을 반복 블록 하나로 묶고, 반복 사이를 4-스트림 mHC로 잇는다. 추가 파라미터는 24개다.
+</p>
+<p>
+<strong>공개</strong> — Hugging Face namuax/Xster-Loop-4B-ko10 외 3종, Apache-2.0
+</p>
+<p>
+<strong>학습</strong> — 26.2B 토큰(영어 FineWeb-Edu 90%, 한국어 FineWeb-2 10%), NVIDIA B300 8장
+</p>
+<p>
+<strong>성능</strong> — 반복 4회(r=4)에서 영어 평균 70.7 → 71.7, 한국어 평균 54.4 → 54.8 (원 모델 대비, 자체 측정)
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+<section id="왜-개조인가" class="level3">
+<h3 class="anchored" data-anchor-id="왜-개조인가">왜 개조인가</h3>
+<p>루프 모델 연구는 대부분 작은 모델을 처음부터 학습한다. 하지만 실무의 출발점은 이미 사전학습된 공개 모델이다. 그래서 정말 궁금한 것은 두 가지다. 잘 학습된 모델을 루프 모델로 바꿔도 원래 능력을 잃지 않는지, 그리고 반복이 무언가를 더해 주는지다. 이번 작업은 이 질문에 4B 규모에서 답해 본 것이다.</p>
+<p>답은 절반만 긍정적이다. 영어·한국어 평균은 원 모델을 넘었고, 같은 학습 계산량을 반복 없이 쓴 대조군보다도 높았다. 하지만 여러 단계를 따라가야 하는 과제에서는 반복이 도움이 되지 않았다. Xster-Loop가 “더 깊이 생각하는 모델”이 되었다고 말할 근거는 아직 없다. 이 점은 6절에서 자세히 다룬다.</p>
+</section>
+<section id="바탕이-된-방법론-반복을-어디에-둘-것인가" class="level3">
+<h3 class="anchored" data-anchor-id="바탕이-된-방법론-반복을-어디에-둘-것인가">바탕이 된 방법론 — 반복을 어디에 둘 것인가</h3>
+<p>Xster-Loop는 AI본부가 진행한 루프 트랜스포머 연구에서 나왔다. 이 연구는 추론에 쓰는 계산을 어디에 둘지 묻고, 2026년에 주목받은 방법론 넷을 함께 다뤘다. 공통 열쇠말은 반복(재귀)다. 루프 트랜스포머는 층을, RLM은 모델 호출을, WSP는 가중치 수정을 되풀이한다. 네 방법론이 각각 어디서 반복하는지는 FIG 1에 정리했다.</p>
+<p><img src="https://beatbywire.com/blog/posts/2026-12-21-xster-loop/media/image1.png" class="img-fluid"></p>
+<ul>
+<li><p><strong>Looped Transformer</strong> — 같은 층 묶음을 여러 번 통과시켜 파라미터를 늘리지 않고 계산 깊이를 얻는다. 반복 횟수는 추론할 때 고를 수 있다. Xster-Loop의 뼈대다</p></li>
+<li><p><strong>mHC</strong> — 잔차 흐름을 여러 갈래로 넓히고, 갈래를 섞는 행렬을 행과 열의 합이 1인 꼴로 묶어 학습을 안정시킨다. Xster-Loop는 반복과 반복 사이를 이 방식으로 잇는다(2절)</p></li>
+</ul>
+<p><img src="https://beatbywire.com/blog/posts/2026-12-21-xster-loop/media/image2.png" class="img-fluid"></p>
+<ul>
+<li><p><strong>RLM(Recursive Language Model)</strong> — 긴 입력을 한 번에 읽지 않고 파이썬 REPL의 변수로 둔 채, 모델이 코드를 써서 조각을 살피고 필요하면 자기 자신이나 더 작은 모델을 다시 부른다. 모델 바깥에서 반복하는 방법이다</p></li>
+<li><p><strong>WSP(Weight-Space Programming)</strong> — 경사하강 없이 언어 모델이 다른 모델의 가중치를 읽고 고친다. 학습 대신 편집으로 모델을 바꾸는 방법이다</p></li>
+</ul>
+<p>이 가운데 Xster-Loop에 직접 적용한 것은 루프 트랜스포머와 mHC다. RLM과 WSP는 같은 연구의 다른 갈래에서 다뤘다. RLM 갈래에서는 같은 계산을 모델 안의 반복에 쓸지 모델 밖의 재귀 호출에 쓸지 견줬고, Xster-Loop도 RLM의 하위 모델로 넣어 시험했다. WSP 갈래에서는 학습 없이 루프를 붙인 MoE 모델의 루프별 라우터를 WSP로 편집했다.</p>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;">
+<p>
+<strong>다른 갈래에서 나온 결과</strong>
+</p>
+<p>
+<strong>RLM</strong> — 긴 문서에서 사실 하나를 찾는 과제에서는 강했다. 다만 RLM 방식으로 학습한 모델일 때만 그랬고, 학습하지 않은 모델을 RLM 틀에 넣으면 정답률이 낮았다. 여러 단계를 이어 따라가는 과제에서는 입력이 길어질수록 같은 크기의 일반 모델보다 낮았다.
+</p>
+<p>
+<strong>RLM + 소형 모델</strong> — 루트를 RLM으로 학습한 모델로 두면 하위 호출을 1~3B 소형 모델에 맡겨도 정답률이 거의 그대로였다. 하지만 하위 호출이 전체 계산에서 차지하는 몫이 작아 아낀 계산은 5~25% 정도였다.
+</p>
+<p>
+<strong>WSP</strong> — MoE 세 모델에서 라우터 편집은 학습 없는 기준선을 넘지 못했다. LLM 편집, 무작위 편집, 결정론적 편집 모두 정답률이 기준선과 0.3점 안에서 같았다.
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+</section>
+<section id="xster-loop-개요-층을-쌓는-대신-다시-쓴다" class="level2">
+<h2 class="anchored" data-anchor-id="xster-loop-개요-층을-쌓는-대신-다시-쓴다">01 Xster-Loop 개요 — 층을 쌓는 대신 다시 쓴다</h2>
+<p>일반 트랜스포머에서는 입력이 층을 한 번씩 지나간다. Xster-Loop는 앞 9개 층과 뒤 9개 층은 그대로 두고, 가운데 18개 층을 <strong>반복 블록</strong>으로 묶어 r번 통과시킨다. r은 추론할 때 set_loops()로 고른다.</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;"><strong>항목</strong></th>
+<th style="text-align: left;"><strong>Qwen3-4B-Base</strong></th>
+<th style="text-align: left;"><strong>Xster-Loop-4B-ko10</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><strong>파라미터</strong></td>
+<td style="text-align: left;">4.0B</td>
+<td style="text-align: left;">4.0B (+24)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><strong>층 통과 횟수 (r=4)</strong></td>
+<td style="text-align: left;">36</td>
+<td style="text-align: left;">9 + 18×4 + 9 = 90</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><strong>질의당 계산량</strong></td>
+<td style="text-align: left;">1배</td>
+<td style="text-align: left;">약 2.36배 (r=4)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><strong>학습 문맥 길이</strong></td>
+<td style="text-align: left;">32K</td>
+<td style="text-align: left;">2,048토큰</td>
+</tr>
+</tbody>
+</table>
+<p>개조는 원 모델과 똑같은 출력에서 시작한다. mHC를 항등에 해당하는 값으로 초기화해 두었기 때문에 학습 전 r=1 모델은 원 모델과 같은 계산을 한다. 학습은 이 출발점에서 모델이 반복에 익숙해지도록 조금씩 옮겨 가는 과정이다.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="https://beatbywire.com/blog/posts/2026-12-21-xster-loop/media/image3.png" class="img-fluid figure-img"></p>
+<figcaption>Xster-Loop 구조: 앞 층 9개, 반복 블록 18개 층을 r번, 뒤 층 9개</figcaption>
+</figure>
+</div>
+</section>
+<section id="동작-원리-네-갈래-흐름과-반복-블록" class="level2">
+<h2 class="anchored" data-anchor-id="동작-원리-네-갈래-흐름과-반복-블록">02 동작 원리 — 네 갈래 흐름과 반복 블록</h2>
+<p>같은 층을 그냥 여러 번 돌리면 반복할수록 표현이 한쪽으로 쏠리거나 값이 커지기 쉽다. 그래서 Xster-Loop는 반복 사이에 <strong>mHC(manifold-constrained hyper-connections)</strong>를 둔다.</p>
+<ul>
+<li><p><strong>복제</strong> — 반복 블록에 들어온 표현을 네 갈래 흐름(스트림)으로 복제한다. 스트림은 FP32로 유지한다</p></li>
+<li><p><strong>읽기</strong> — 반복할 때마다 네 스트림을 가중 평균해 18개 층에 넣는다</p></li>
+<li><p><strong>쓰기와 섞기</strong> — 층의 출력 변화분을 네 스트림에 나눠 더하고, 행과 열의 합이 1이 되도록 정규화한(Sinkhorn) 4×4 행렬로 스트림끼리 섞는다. 이 정규화 덕분에 반복이 늘어도 스트림 평균의 크기가 유지된다</p></li>
+<li><p><strong>내보내기</strong> — 마지막 반복이 끝나면 네 스트림의 평균을 뒤 9개 층으로 넘긴다</p></li>
+</ul>
+<p>학습되는 값은 4×4 혼합 행렬, 읽기 가중치 4개, 쓰기 가중치 4개로 모두 24개다. 이번 학습에서는 혼합 행렬을 초깃값으로 고정하고 읽기·쓰기 가중치만 학습했다.</p>
+<p>생성할 때는 반복마다 KV 캐시를 따로 둔다. 같은 층이라도 첫 번째 반복과 네 번째 반복의 키·값이 다르기 때문이다. 캐시를 쓴 생성과 캐시 없이 처음부터 다시 계산한 생성이 같은 토큰을 내는 것도 확인했다. 대신 반복 블록의 KV 캐시 메모리는 r배가 된다.</p>
+</section>
+<section id="학습-반복-횟수를-늘려-가는-커리큘럼" class="level2">
+<h2 class="anchored" data-anchor-id="학습-반복-횟수를-늘려-가는-커리큘럼">03 학습 — 반복 횟수를 늘려 가는 커리큘럼</h2>
+<p>처음부터 r=4로 학습하면 원 모델에서 너무 멀리 떨어진 곳에서 출발하게 된다. 그래서 반복 횟수를 단계적으로 늘렸다. 전체 114,441스텝을 네 구간으로 나눴고, 한 스텝은 2,048토큰 문장 128개(262,144토큰)다.</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;"><strong>구간</strong></th>
+<th style="text-align: left;"><strong>비중</strong></th>
+<th style="text-align: left;"><strong>반복 횟수</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><strong>1구간</strong></td>
+<td style="text-align: left;">처음 30%</td>
+<td style="text-align: left;">r=1</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><strong>2구간</strong></td>
+<td style="text-align: left;">다음 30%</td>
+<td style="text-align: left;">r=2</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><strong>3구간</strong></td>
+<td style="text-align: left;">그다음 30%</td>
+<td style="text-align: left;">r=4 ← 공개 체크포인트(step 100,000)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><strong>4구간</strong></td>
+<td style="text-align: left;">마지막 10%</td>
+<td style="text-align: left;">r=1과 r=4를 번갈아</td>
+</tr>
+</tbody>
+</table>
+<p>모델은 지금 학습하는 r에 맞춰진다. r=4 구간에 들어서면 r=4 점수가 오르고 r=1 점수는 크게 떨어진다. 마지막 교대 구간에서는 r=1이 회복되는 대신 r=4와 한국어 점수가 조금 내려간다.</p>
+<section id="한국어를-10-섞은-이유" class="level3">
+<h3 class="anchored" data-anchor-id="한국어를-10-섞은-이유">한국어를 10% 섞은 이유</h3>
+<p>같은 설정으로 영어만 300억(30B) 토큰 학습한 4B 모델은 영어 평균이 71.6까지 올랐지만 한국어 평균은 54.4에서 31.6으로 무너졌다. 저희는 학습 전에 “한국어 평균이 원 모델 아래로 내려가면 안 된다”는 기준을 정해 두었다. 이 기준을 넘은 4B 모델은 한국어를 섞은 이번 모델뿐이다.</p>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;">
+<p>
+<strong>공개 체크포인트를 고른 방법</strong>
+</p>
+<p>
+공개한 체크포인트는 마지막 스텝이 아니라 <strong>step 100,000(약 26.2B 토큰)</strong>다. 전체 평가에서 마지막 스텝(영어 71.1, 한국어 51.0)보다 영어·한국어 모두 높았기 때문이다.
+</p>
+<p>
+평가 점수를 보고 고른 체크포인트이므로 아래 점수에는 그만큼의 선택 효과가 섞여 있다. 또 이 체크포인트는 r=4 구간에서 나왔기 때문에 <strong>r=4 전용</strong>다.
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+</section>
+</section>
+<section id="벤치마크-원-모델-같은-계산량-대조군과-비교한다" class="level2">
+<h2 class="anchored" data-anchor-id="벤치마크-원-모델-같은-계산량-대조군과-비교한다">04 벤치마크 — 원 모델, 같은 계산량 대조군과 비교한다</h2>
+<p>비교 대상은 둘이다. 하나는 원 모델 Qwen3-4B-Base다. 다른 하나는 <strong>대조군</strong>으로, 구조와 데이터는 같지만 반복 없이(r=1) 학습하면서 학습 계산량(FLOPs)을 루프 모델 전체 학습과 맞춘 모델이다. 대조군은 반복에 쓸 계산을 데이터를 더 보는 데 쓴 셈이다(48.4B 토큰). 대조군을 이기면 “계산을 더 써서 좋아졌다”가 아니라 “반복에 써서 좋아졌다”고 말할 수 있다.</p>
+<p>평가는 lm-evaluation-harness로 했다(배치 32, 최대 길이 4,096). 공개한 Hugging Face 파일을 그대로 불러 직접 쟀다.</p>
+<p>과제별 점수는 아래 표와 같다.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 30%">
+<col style="width: 22%">
+<col style="width: 25%">
+<col style="width: 22%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;"><strong>과제</strong></th>
+<th style="text-align: left;"><strong>Qwen3-4B-Base</strong></th>
+<th style="text-align: left;"><strong>Xster-Loop (r=4)</strong></th>
+<th style="text-align: left;"><strong>대조군 (r=1)</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><strong>MMLU</strong></td>
+<td style="text-align: left;">71.2</td>
+<td style="text-align: left;">67.8</td>
+<td style="text-align: left;">64.9</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><strong>ARC-Easy</strong></td>
+<td style="text-align: left;">76.1</td>
+<td style="text-align: left;">79.8</td>
+<td style="text-align: left;">79.7</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><strong>ARC-Challenge</strong></td>
+<td style="text-align: left;">51.6</td>
+<td style="text-align: left;">57.2</td>
+<td style="text-align: left;">55.7</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><strong>PIQA</strong></td>
+<td style="text-align: left;">77.7</td>
+<td style="text-align: left;">79.0</td>
+<td style="text-align: left;">78.7</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><strong>WinoGrande</strong></td>
+<td style="text-align: left;">70.6</td>
+<td style="text-align: left;">68.5</td>
+<td style="text-align: left;">66.5</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><strong>HellaSwag</strong></td>
+<td style="text-align: left;">73.7</td>
+<td style="text-align: left;">74.0</td>
+<td style="text-align: left;">73.3</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><strong>GSM8K</strong></td>
+<td style="text-align: left;">74.1</td>
+<td style="text-align: left;">75.7</td>
+<td style="text-align: left;">63.2</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><strong>KMMLU</strong></td>
+<td style="text-align: left;">50.0</td>
+<td style="text-align: left;">44.3</td>
+<td style="text-align: left;">41.8</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><strong>HAE-RAE</strong></td>
+<td style="text-align: left;">58.9</td>
+<td style="text-align: left;">65.4</td>
+<td style="text-align: left;">60.1</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><strong>영어 평균 (위 7개)</strong></td>
+<td style="text-align: left;"><strong>70.7</strong></td>
+<td style="text-align: left;"><strong>71.7</strong></td>
+<td style="text-align: left;"><strong>68.9</strong></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><strong>한국어 평균 (아래 2개)</strong></td>
+<td style="text-align: left;"><strong>54.4</strong></td>
+<td style="text-align: left;"><strong>54.8</strong></td>
+<td style="text-align: left;"><strong>51.0</strong></td>
+</tr>
+</tbody>
+</table>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="https://beatbywire.com/blog/posts/2026-12-21-xster-loop/media/image4.png" class="img-fluid figure-img"></p>
+<figcaption>과제별 정확도: 원 모델, Xster-Loop(r=4), 같은 계산량 대조군(r=1)</figcaption>
+</figure>
+</div>
+<p>평균만 보면 모두 올랐지만 과제별로는 오른 것과 내려간 것이 섞여 있다.</p>
+<ul>
+<li><p><strong>오른 과제</strong> — ARC-Challenge(+5.6), HAE-RAE(+6.5), ARC-Easy(+3.7), GSM8K(+1.6). 추론 문제와 한국어 어휘·상식 문제다</p></li>
+<li><p><strong>내려간 과제</strong> — KMMLU(−5.7), MMLU(−3.4), WinoGrande(−2.1). 지식을 묻는 과제는 계속 사전학습을 거치며 점수가 떨어졌고, 반복이 이를 메우지 못했다</p></li>
+<li><p><strong>대조군과 비교</strong> — 영어 +2.8, 한국어 +3.8 높다. GSM8K에서 차이가 가장 크다(75.7 대 63.2). 같은 계산을 데이터를 더 보는 데 쓰기보다 반복에 쓰는 쪽이 이 벤치마크들에서는 나았다</p></li>
+</ul>
+<p>변환한 파일로 다시 잰 점수는 학습 중에 잰 점수와 과제별로 0.6점 안에서 일치했고, 영어·한국어 평균은 같았다. 다만 이것은 같은 모델을 다시 잰 흔들림이다. 학습을 다시 하면 점수가 더 크게 움직일 수 있으니 평균에서 1점 안팎의 차이는 조심해서 읽어야 한다.</p>
+</section>
+<section id="사용-가이드-불러오기부터-반복-횟수-바꾸기까지" class="level2">
+<h2 class="anchored" data-anchor-id="사용-가이드-불러오기부터-반복-횟수-바꾸기까지">05 사용 가이드 — 불러오기부터 반복 횟수 바꾸기까지</h2>
+<section id="step-1.-설치하기" class="level3">
+<h3 class="anchored" data-anchor-id="step-1.-설치하기">STEP 1. 설치하기</h3>
+<p>transformers 5.25 이상과 PyTorch가 필요하다.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1" style="background: #f1f3f5;"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb1-1"><span class="ex" style="color: null;
+background-color: null;
+font-style: inherit;">pip</span> install <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"transformers&gt;=5.25"</span> torch accelerate</span></code></pre></div></div>
+</section>
+<section id="step-2.-불러와서-생성하기" class="level3">
+<h3 class="anchored" data-anchor-id="step-2.-불러와서-생성하기">STEP 2. 불러와서 생성하기</h3>
+<p>반복 블록은 표준 Qwen3 구조에 없어서 trust_remote_code=True가 필요하다. 이때 실행되는 코드는 저장소의 modeling_loop_qwen3.py 파일 하나다. 외부 통신 없이 PyTorch만 쓰므로, 불러오기 전에 이 파일을 한 번 읽어 보기를 권한다.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">import</span> torch</span>
+<span id="cb2-2"><span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">from</span> transformers <span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">import</span> AutoModelForCausalLM, AutoTokenizer</span>
+<span id="cb2-3"></span>
+<span id="cb2-4">repo <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"namuax/Xster-Loop-4B-ko10"</span></span>
+<span id="cb2-5">tok <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> AutoTokenizer.from_pretrained(repo, trust_remote_code<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="va" style="color: #111111;
+background-color: null;
+font-style: inherit;">True</span>)</span>
+<span id="cb2-6">model <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> AutoModelForCausalLM.from_pretrained(</span>
+<span id="cb2-7">    repo, trust_remote_code<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="va" style="color: #111111;
+background-color: null;
+font-style: inherit;">True</span>, dtype<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>torch.bfloat16).cuda()</span>
+<span id="cb2-8">model.set_loops(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">4</span>)   <span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># 공개 체크포인트는 r=4로 쓴다</span></span>
+<span id="cb2-9"></span>
+<span id="cb2-10">ids <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> tok(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"대한민국의 수도는"</span>, return_tensors<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"pt"</span>).input_ids.cuda()</span>
+<span id="cb2-11">out <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> model.generate(ids, max_new_tokens<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">40</span>, do_sample<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="va" style="color: #111111;
+background-color: null;
+font-style: inherit;">False</span>)</span>
+<span id="cb2-12"><span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">print</span>(tok.decode(out[<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>], skip_special_tokens<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="va" style="color: #111111;
+background-color: null;
+font-style: inherit;">True</span>))</span></code></pre></div></div>
+<p>실행하면 다음과 같이 문장을 이어 쓴다.</p>
+<pre class="text"><code>대한민국의 수도는 서울이다. 서울은 대한민국의 정치, 경제, 문화, 교통의 중심지로,
+대한민국의 수도로서의 역할을 수행하고 있다. 서울은</code></pre>
+</section>
+<section id="step-3.-반복-횟수-바꿔-보기" class="level3">
+<h3 class="anchored" data-anchor-id="step-3.-반복-횟수-바꿔-보기">STEP 3. 반복 횟수 바꿔 보기</h3>
+<p>set_loops()로 r을 바꿀 수 있다. 하지만 공개 체크포인트는 r=4 구간에서 나왔기 때문에 r을 줄이면 속도는 빨라져도 출력이 크게 나빠진다. 같은 질문을 r만 바꿔 넣으면 차이가 바로 보인다.</p>
+<pre class="text"><code>[r=1] 대한민국의 수도는 서울이지만, 그 역사의 시작은 부로. 부로의 역사가 …(깨진 글자가 이어짐)
+[r=2] 대한민국의 수도는 서울이다. 서울은 대한민국의 수도이자, 대한민국의 행정구역 중
+      가장 큰 도지사직을 갖는 …
+[r=4] 대한민국의 수도는 서울이다. 서울은 대한민국의 정치, 경제, 문화, 교통의 중심지로, …</code></pre>
+<p>B300 GPU 1장에서 잰 속도는 FIG 4와 같다. 생성 속도의 절대값은 transformers 기본 구현 기준이라 낮게 나온다. 서빙 엔진을 쓰면 크게 오르지만 r에 따른 비율은 비슷하게 유지된다.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="https://beatbywire.com/blog/posts/2026-12-21-xster-loop/media/image5.png" class="img-fluid figure-img"></p>
+<figcaption>반복 횟수 r별 입력 처리 시간과 생성 속도</figcaption>
+</figure>
+</div>
+</section>
+<section id="step-4.-점수-직접-재현하기" class="level3">
+<h3 class="anchored" data-anchor-id="step-4.-점수-직접-재현하기">STEP 4. 점수 직접 재현하기</h3>
+<p>불러온 모델을 lm-evaluation-harness에 그대로 넘기면 된다.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">import</span> lm_eval</span>
+<span id="cb5-2"><span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">from</span> lm_eval.models.huggingface <span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">import</span> HFLM</span>
+<span id="cb5-3"></span>
+<span id="cb5-4">lm <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> HFLM(pretrained<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>model, tokenizer<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>tok, batch_size<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">32</span>, max_length<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">4096</span>)</span>
+<span id="cb5-5">res <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> lm_eval.simple_evaluate(model<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>lm, tasks<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>[<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"arc_challenge"</span>, <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"gsm8k"</span>, <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"haerae"</span>])</span>
+<span id="cb5-6"><span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">print</span>(res[<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"results"</span>])</span></code></pre></div></div>
+</section>
+<section id="모델-네-가지" class="level3">
+<h3 class="anchored" data-anchor-id="모델-네-가지">모델 네 가지</h3>
+<p>Hugging Face 나무AX 계정(<a href="https://huggingface.co/namuax/models" class="uri">https://huggingface.co/namuax/models</a>)에 모델 네 가지를 올렸다. 메인 모델 말고는 비교와 연구를 위한 모델이다.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 30%">
+<col style="width: 35%">
+<col style="width: 34%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;"><strong>모델</strong></th>
+<th style="text-align: left;"><strong>Hugging Face</strong></th>
+<th style="text-align: left;"><strong>역할</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><strong>Xster-Loop-4B-ko10</strong></td>
+<td style="text-align: left;">namuax/Xster-Loop-4B-ko10</td>
+<td style="text-align: left;">메인 모델. 영어·한국어, r=4</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><strong>Xster-Loop-1.7B-10B</strong></td>
+<td style="text-align: left;">namuax/Xster-Loop-1.7B-10B</td>
+<td style="text-align: left;">1.7B 영어 전용, r=4. 한국어는 원 모델보다 낮음</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><strong>Xster-Loop-4B-ko10-R1-cm</strong></td>
+<td style="text-align: left;">namuax/Xster-Loop-4B-ko10-R1-cm</td>
+<td style="text-align: left;">메인 모델의 같은 계산량 대조군(r=1), 연구용</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><strong>Xster-Loop-1.7B-15B-R1-cm</strong></td>
+<td style="text-align: left;">namuax/Xster-Loop-1.7B-15B-R1-cm</td>
+<td style="text-align: left;">1.7B 모델의 같은 계산량 대조군(r=1), 연구용</td>
+</tr>
+</tbody>
+</table>
+</section>
+</section>
+<section id="쓰기-전에-알아-둘-네-가지" class="level2">
+<h2 class="anchored" data-anchor-id="쓰기-전에-알아-둘-네-가지">06 쓰기 전에 알아 둘 네 가지</h2>
+<p>Xster-Loop를 쓰기 전에 네 가지를 알아 둬야 한다.</p>
+<ul>
+<li><p><strong>추론 비용</strong> — r=4는 질의당 계산량이 r=1의 약 2.36배다. 실측으로도 2,048토큰 입력 처리에 2.4배가 걸렸고, 반복 블록의 KV 캐시 메모리도 4배가 된다. 그렇다고 r을 줄여 쓸 수도 없다. 공개 체크포인트는 r=4 전용이다</p></li>
+<li><p><strong>깊이 추론</strong> — 여러 단계를 따라가야 답이 나오는 합성 과제(문맥 안에서 변수 값을 2~4단계 따라가는 copy 연쇄)에서는 같은 계산량 대조군(r=1)이 루프 모델(r=4)보다 7~8점 높았다(깊이 2~4 평균, 마지막 체크포인트 기준). 공개한 step 100,000도 같은 토큰 수를 r=1로 학습한 모델보다 낮거나 같았다. 1.7B 모델에서는 반대로 루프 모델이 이겼다. 벤치마크 평균이 올랐다고 반복이 “더 깊은 추론”을 만들었다고 볼 수는 없다</p></li>
+<li><p><strong>문맥 길이</strong> — 2,048토큰 길이로만 학습했다. 3,500토큰 문서에서 한 가지 사실을 찾는 과제에서는 정답률이 0.44로 떨어졌다(원 모델 1.00). 긴 문서를 다루려면 더 긴 문장으로 다시 학습해야 한다</p></li>
+<li><p><strong>기반 모델</strong> — 지시를 따르거나 대화하도록 튜닝하지 않은 기반(Base) 모델이다. 문장을 이어 쓰는 모델이므로 채팅이나 서비스에 쓰려면 지시 튜닝(SFT)을 거쳐야 한다</p></li>
+</ul>
+<table>
+<colgroup>
+<col style="width: 100%">
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;">
+<p>
+<strong>한국어 점수를 읽을 때</strong>
+</p>
+<p>
+한국어 평균은 KMMLU와 HAE-RAE 두 과제의 평균이다. 이번 모델에서는 두 과제가 반대로 움직였다. HAE-RAE는 6.5점 올랐고 KMMLU는 5.7점 내려갔다.
+</p>
+<p>
+평균이 0.4점 오른 것은 두 변화가 거의 상쇄된 결과다. 그래서 “한국어가 좋아졌다”보다 “한국어를 섞어 학습해 한국어 능력을 지켰다”고 읽는 것이 정확하다.
+</p>
+</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+</section>
+<section id="결론-쌓지-않고-다시-쓰는-길" class="level2">
+<h2 class="anchored" data-anchor-id="결론-쌓지-않고-다시-쓰는-길">07 결론 — 쌓지 않고 다시 쓰는 길</h2>
+<p>공개된 4B 모델의 가운데 층을 반복 블록으로 바꾸고 26.2B 토큰을 더 학습해, 영어·한국어 평균이 모두 원 모델보다 높은 루프 모델을 만들었다. 같은 학습 계산량을 반복 없이 쓴 대조군보다도 높다. 하지만 반복이 깊이 추론을 만든다는 기대는 4B에서 확인하지 못했고, 그 대가로 추론 계산이 2.4배 늘었다.</p>
+<p>앞으로는 Xster와 연계해 질의 난이도와 클러스터 부하에 맞춰 반복 횟수를 고르는 서빙을 시험하려 한다. 그러려면 여러 r에서 고르게 동작하는 체크포인트가 먼저 있어야 한다. 더 긴 문장으로 학습해 문맥 길이 제약을 풀고, 지시 튜닝으로 실제 대화할 수 있는 모델을 만드는 일도 이어 간다. 루프 모델을 직접 시험해 보거나 Xster와의 연계를 함께 논의하고 싶다면 아래로 연락하면 된다.</p>
+<p><strong>문의</strong> — <a href="https://www.namuax.com">www.namuax.com</a></p>
+</section>
+<section id="references" class="level2">
+<h2 class="anchored" data-anchor-id="references">References</h2>
+<ul>
+<li>Xster-Loop 모델 (<a href="https://huggingface.co/namuax" class="uri">https://huggingface.co/namuax</a>) — Xster-Loop-4B-ko10, Xster-Loop-1.7B-10B, Xster-Loop-4B-ko10-R1-cm, Xster-Loop-1.7B-15B-R1-cm</li>
+<li>Qwen Team, Qwen3-4B-Base 모델 카드 (<a href="https://huggingface.co/Qwen/Qwen3-4B-Base" class="uri">https://huggingface.co/Qwen/Qwen3-4B-Base</a>)</li>
+<li>HuggingFaceFW, FineWeb-Edu (<a href="https://huggingface.co/datasets/HuggingFaceFW/fineweb-edu" class="uri">https://huggingface.co/datasets/HuggingFaceFW/fineweb-edu</a>) · FineWeb-2 (<a href="https://huggingface.co/datasets/HuggingFaceFW/fineweb-2" class="uri">https://huggingface.co/datasets/HuggingFaceFW/fineweb-2</a>) 데이터셋</li>
+<li>Recursive Language Models (<a href="https://arxiv.org/abs/2512.24601" class="uri">https://arxiv.org/abs/2512.24601</a>)</li>
+<li>Sparks of Weight-Space Programming (MIT, 2026-11) · Self-WSP (<a href="https://arxiv.org/abs/2611.28833" class="uri">https://arxiv.org/abs/2611.28833</a>) · Forward WSP (<a href="https://arxiv.org/abs/2611.34612" class="uri">https://arxiv.org/abs/2611.34612</a>)</li>
+<li>Ouro: Scaling Latent Reasoning via Looped Language Models (<a href="https://arxiv.org/abs/2510.25741" class="uri">https://arxiv.org/abs/2510.25741</a>)</li>
+<li>mHC: Manifold-Constrained Hyper-Connections (<a href="https://arxiv.org/abs/2512.24880" class="uri">https://arxiv.org/abs/2512.24880</a>)</li>
+<li>McLeish et al., 사전학습 모델의 루프 개조 (<a href="https://arxiv.org/abs/2511.07384" class="uri">https://arxiv.org/abs/2511.07384</a>)</li>
+<li>EleutherAI, lm-evaluation-harness (<a href="https://github.com/EleutherAI/lm-evaluation-harness" class="uri">https://github.com/EleutherAI/lm-evaluation-harness</a>)</li>
+</ul>
+
+
+</section>
+
+<a onclick="window.scrollTo(0, 0); return false;" id="quarto-back-to-top"><i class="bi bi-arrow-up"></i> 맨 위로</a> ]]></description>
+  <category>xster</category>
+  <category>looped-transformer</category>
+  <category>llm</category>
+  <guid>https://beatbywire.com/blog/posts/2026-12-21-xster-loop/</guid>
+  <pubDate>Mon, 21 Dec 2026 00:00:00 GMT</pubDate>
+</item>
 <item>
   <title>Trusted Agent Factory ③ 무엇을 호출했고 무엇이 막혔나, 런타임 통제와 증적 패키지</title>
   <dc:creator>NOWAVE </dc:creator>
