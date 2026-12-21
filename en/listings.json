@@ -1,6 +1,6 @@
 [
   {
-    "listing": "/index.html",
+    "listing": "/blog/index.html",
     "items": [
       "/blog/posts/2026-12-21-xster-loop/index.html",
       "/blog/posts/2026-12-16-tafactory-03-runtime-evidence/index.html",
@@ -13,7 +13,7 @@
     ]
   },
   {
-    "listing": "/blog/index.html",
+    "listing": "/index.html",
     "items": [
       "/blog/posts/2026-12-21-xster-loop/index.html",
       "/blog/posts/2026-12-16-tafactory-03-runtime-evidence/index.html",

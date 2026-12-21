@@ -9,7 +9,7 @@
 <link>https://beatbywire.com/blog/</link>
 <atom:link href="https://beatbywire.com/blog/index.xml" rel="self" type="application/rss+xml"/>
 <description>코드로 돌리고, 철학으로 되묻는다 — AI 기술서와 철학 에세이</description>
-<generator>quarto-1.11.9</generator>
+<generator>quarto-1.11.10</generator>
 <lastBuildDate>Mon, 21 Dec 2026 00:00:00 GMT</lastBuildDate>
 <item>
   <title>Looped Transformer, 같은 층을 네 번 돌려 더 깊게 계산하는 4B 언어 모델</title>

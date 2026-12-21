@@ -9,7 +9,7 @@
 <link>https://beatbywire.com/en/blog/</link>
 <atom:link href="https://beatbywire.com/en/blog/index.xml" rel="self" type="application/rss+xml"/>
 <description>Run it in code, question it with philosophy — AI books and essays</description>
-<generator>quarto-1.11.9</generator>
+<generator>quarto-1.11.10</generator>
 <lastBuildDate>Mon, 21 Dec 2026 00:00:00 GMT</lastBuildDate>
 <item>
   <title>Looped Transformer, a 4B Language Model That Runs the Same Layers Four Times for Deeper Computation</title>
