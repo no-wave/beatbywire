@@ -17,7 +17,7 @@ listing:
 <section class="home-hero">
   <div class="ab-tag">// ai × philosophy</div>
   <div class="h1">Run it in code,<br>question it with philosophy</div>
-  <p>I write technical books on building AI hands-on,<br>alongside essays that ask what that AI actually is.</p>
+  <p>I write technical books on building AI hands-on,<br>alongside essays asking what that AI is.</p>
   <div class="pill-row">
     <a class="pill pill-accent" href="blog/index.html">Blog</a>
     <a class="pill" href="about.html">About</a>
@@ -25,7 +25,7 @@ listing:
 </section>
 
 <section class="home-section">
-  <div class="sec-head"><h2>Recent posts</h2><a href="blog/index.html">All posts →</a></div>
+  <div class="sec-head"><h2>Recent Posts</h2><a href="blog/index.html">All posts →</a></div>
 ```
 
 ::: {#recent-posts}
