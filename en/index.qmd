@@ -19,30 +19,8 @@ listing:
   <div class="h1">Run it in code,<br>question it with philosophy</div>
   <p>I write technical books on building AI hands-on,<br>alongside essays that ask what that AI actually is.</p>
   <div class="pill-row">
-    <a class="pill pill-accent" href="books/index.html">Browse the books</a>
-    <a class="pill" href="blog/index.html">Blog</a>
-  </div>
-</section>
-
-<section class="home-section">
-  <div class="sec-head"><h2>Series</h2><a href="books/index.html">All books →</a></div>
-  <div class="bk-grid">
-    <div class="bk-card">
-      <div class="bk-top"><span class="bk-vol">01</span><span class="bk-status">Published</span></div>
-      <div class="bk-title">World Foundation Model Cookbook</div>
-      <p class="bk-desc">A cookbook for working with World Foundation Models in Python.</p>
-    </div>
-    <div class="bk-card">
-      <div class="bk-top"><span class="bk-vol">02</span><span class="bk-status">Published</span></div>
-      <div class="bk-title">Hands-On Vision Language Action Models</div>
-      <p class="bk-desc">Train everything yourself, from ACT and Diffusion Policy to VLA.</p>
-    </div>
-    <a class="bk-card is-live" href="books/sim2real/index.html">
-      <div class="bk-top"><span class="bk-vol">03</span><span class="bk-status">Part 1 online</span></div>
-      <div class="bk-title">Hands-On Sim2Real</div>
-      <p class="bk-desc">Measure the gap between simulator and real robot in numbers, then close it.</p>
-      <div class="bk-cta">Read on the web →</div>
-    </a>
+    <a class="pill pill-accent" href="blog/index.html">Blog</a>
+    <a class="pill" href="about.html">About</a>
   </div>
 </section>
 
